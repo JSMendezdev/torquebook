@@ -83,17 +83,36 @@ of the name (for example a stored lower-case key column included in the unique c
 rule 4 to hold at the database level.
 
 ## Scope checks still to add
-Build step 2 (2026-10-31) enforces the ROLE part of the permission table in the backend
-(`RolePermissions`). These scope checks cannot exist until the data they depend on does, and
-are NOT enforced yet:
-- **Step 3 (org structure):** "own department" for Department Manager (view, assign, and the
-  post-MVP inspection and spot-check rows); "own work center" for Supervisor (view, assign,
-  spot check). Needs department/work center on the user account and on the data being touched.
-- **Step 3/4:** the Department Manager's equipment rights (proposed) are scoped to own department.
+Build step 2 (2026-10-31) enforced the ROLE part of the permission table (`RolePermissions`).
+Build step 3 (2026-10-31) added department and work-center SCOPE for viewing the organization
+structure (`OrgScope`, used by the /org page): Administrator = whole business; Department
+Manager = own department and its work centers/people; Supervisor = own work center and its
+people; Technician = no org view; users without the assignment their scope needs see nothing;
+nobody ever sees another business. `OrgScope.canAccessDepartment/canAccessWorkCenter` are the
+checks later features must reuse.
+
+Still NOT enforced (the data does not exist yet):
+- **Step 4 (equipment):** equipment access scoped by department / work center.
 - **Step 6 (assignment):** "assigned maintenance" means assigned to the logged-in user; a
   Supervisor may assign only within their work center, a Department Manager only within their
-  department.
+  department (use `OrgScope`).
 - **Step 7 (completion):** a Technician may record completion only on maintenance assigned to
   them; a Supervisor only within their work center.
-Until these are added, a role holding a permission holds it with no scope limit, so no
-scoped feature may be built before its scope check.
+- Post-MVP: inspection and spot-check scope for Department Manager / Supervisor.
+Until these are added, no scoped feature may be built before its scope check.
+
+## Build step 3 notes (2026-10-31)
+- "Create a work center" was added as its own permission, `CREATE_WORK_CENTER`, Administrator
+  only, as instructed. It is not in the original approved table; see the matrix below.
+- Name rules (Input validation rules) apply to departments and work centers; work center names
+  are unique per business (not only per department).
+- Database enforcement also includes a CHECK that the name is non-empty and already trimmed.
+
+## Equipment and work-center permissions (PROPOSED, not coded, awaiting approval)
+| Capability | Admin | Dept Manager | Supervisor | Technician |
+|---|---|---|---|---|
+| Create a work center | Y (coded) | N | N | N |
+| Rename / retire a work center | Y | N | N | N |
+| Register equipment | Y | Y, own department | N | N |
+| Edit / retire equipment | Y | Y, own department | N | N |
+| View equipment | Y, all | Y, own department | Y, own work center | Only equipment on maintenance assigned to them |

@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. Evidence: 23 automated tests pass (`./mvnw test`). Done so far: login with a generic error message, four seeded demo roles, and backend enforcement of the ROLE part of the permission table, shown through an admin-only placeholder page. NOT done: department/work-center scope checks (they need the org structure, build step 3), and every feature from build step 3 onward. This is not an MVP yet.
+**Status:** in development. Evidence: 104 automated tests pass (`./mvnw test`). Done so far: build steps 1-3 (login, backend role permissions, organizational structure: departments, work centers, users assigned to them, name validation, department/work-center scope on the organization page). NOT done: equipment, task cards, tasks, assignment, completion, history (build steps 4-8), and scope checks for features that do not exist yet. This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -38,12 +38,17 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Record completed maintenance | Y* | N* | Y | Y |
 | Assign maintenance | Y | Y* | Y | N |
 | Create a department | Y | N | N | N |
+| Create a work center (added in step 3) | Y | N | N | N |
 | Create or revise a task card | Y | N* | N | N |
 | Trigger a quality inspection (post-MVP) | Y | Y* | N | N |
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
 | Manage user accounts and roles | Y* | N | N | N |
 
-Enforcement note: the table above is enforced by role only. Scope (own department / own work center / assigned to me) is not enforced yet; see REQUIREMENTS.md, "Scope checks still to add".
+Enforcement note: the table is enforced by role in the backend. Department / work-center scope is enforced for the organization page only; scope for equipment, assignment and completion comes with those features. See REQUIREMENTS.md, "Scope checks still to add".
+
+## Seeded demo organization (fictional)
+Departments: Shop Floor (work centers Bay A, Bay B) and Facilities (work center Building Systems).
+demo.admin: none (org-wide) | demo.manager: Shop Floor | demo.supervisor and demo.tech: Shop Floor / Bay A.
 
 ## Stack and version choice
 Java 24, Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
