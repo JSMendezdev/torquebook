@@ -6,6 +6,7 @@ import com.torquebook.domain.DepartmentRepository;
 import com.torquebook.domain.WorkCenterRepository;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.InvalidNameException;
+import com.torquebook.org.OrgScope;
 import com.torquebook.org.OrgService;
 import com.torquebook.security.Permission;
 import com.torquebook.security.RolePermissions;
@@ -25,22 +26,26 @@ public class OrgController {
     private final DepartmentRepository departments;
     private final WorkCenterRepository workCenters;
     private final OrgService org;
+    private final OrgScope scope;
 
     public OrgController(AppUserRepository users, DepartmentRepository departments,
-                         WorkCenterRepository workCenters, OrgService org) {
+                         WorkCenterRepository workCenters, OrgService org,
+                         OrgScope scope) {
         this.users = users;
         this.departments = departments;
         this.workCenters = workCenters;
         this.org = org;
+        this.scope = scope;
     }
 
-    @PreAuthorize("hasAuthority('VIEW_ORG_WIDE')")
+    // Role check here; what the page shows is limited by OrgScope (department / work center).
+    @PreAuthorize("hasAnyAuthority('VIEW_ORG_WIDE', 'VIEW_DEPARTMENT', 'VIEW_WORK_CENTER')")
     @GetMapping("/org")
     String view(Principal principal, Model model) {
         AppUser me = current(principal);
-        model.addAttribute("departments", departments.findByBusinessOrderByName(me.getBusiness()));
-        model.addAttribute("workCenters", workCenters.findByBusinessOrderByName(me.getBusiness()));
-        model.addAttribute("people", users.findByBusinessOrderByUsername(me.getBusiness()));
+        model.addAttribute("departments", scope.departmentsVisibleTo(me));
+        model.addAttribute("workCenters", scope.workCentersVisibleTo(me));
+        model.addAttribute("people", scope.usersVisibleTo(me));
         model.addAttribute("canCreate", RolePermissions.has(me.getRole(), Permission.CREATE_DEPARTMENT));
         return "org";
     }
