@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Log in</title></head>
+<body>
+<h1>TorqueBook</h1>
+<p th:if="${param.error}">Wrong username or password.</p>
+<p th:if="${param.logout}">You have been logged out.</p>
+<form th:action="@{/login}" method="post">
+    <p><label>Username <input type="text" name="username" autofocus></label></p>
+    <p><label>Password <input type="password" name="password"></label></p>
+    <p><button type="submit">Log in</button></p>
+</form>
+<p><small>Local demo only. Fictional data.</small></p>
+</body>
+</html>

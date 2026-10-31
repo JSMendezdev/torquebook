@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Dashboard</title></head>
+<body>
+<h1>TorqueBook dashboard</h1>
+<p>Signed in as <strong th:text="${user.displayName}">Name</strong></p>
+<p>Role: <strong th:text="${user.role.label}">Role</strong></p>
+<p>Business: <span th:text="${user.business.name}">Business</span></p>
+<form th:action="@{/logout}" method="post"><button type="submit">Log out</button></form>
+</body>
+</html>

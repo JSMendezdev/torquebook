@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** planning (no code yet; documents only).
+**Status:** in development. Evidence: project builds and 8 automated tests pass (`./mvnw test`) for login with the Administrator and Technician demo accounts. Not an MVP yet: only build step 1 (authentication) has a first slice.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -43,9 +43,25 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
 | Manage user accounts and roles | Y* | N | N | N |
 
-## Planned stack
-Java, Spring Boot, Spring Security, Spring Data JPA, Thymeleaf, JUnit, Maven, H2.
+## Stack and version choice
+Java 24, Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
 
-## Demo users
-Not created yet. When added they will be fictional, local-demo-only accounts with obviously
-fake passwords, stored hashed.
+Why 4.1.2: it is the current stable release offered by start.spring.io (2026-10-31). Spring Boot 3.5's open-source support ended in June 2026, and 4.x changed starter names and Security APIs, so the project follows 4.x conventions (e.g. `spring-boot-starter-webmvc`).
+Java: start.spring.io lists 17/21/25/27 but not 24; the project was generated with 21 and `java.version` set to 24, which builds and passes tests on the installed JDK 24.
+
+## Run it
+```bash
+./mvnw spring-boot:run
+```
+Then open http://localhost:8080 . The database is in memory, so it resets on every start.
+
+## Demo users (LOCAL DEMO ONLY, fictional, fake passwords, stored as BCrypt hashes)
+| Username | Password | Role |
+|---|---|---|
+| demo.admin | demo-only-admin-pw | Administrator |
+| demo.manager | demo-only-manager-pw | Department Manager |
+| demo.supervisor | demo-only-supervisor-pw | Work Center Supervisor |
+| demo.tech | demo-only-tech-pw | Technician |
+
+The four task cards (TC-001 to TC-004) are not seeded yet; they arrive with build step 5.
+
