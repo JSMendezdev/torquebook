@@ -3,8 +3,8 @@
 <head><meta charset="UTF-8"><title>TorqueBook - Log in</title></head>
 <body>
 <h1>TorqueBook</h1>
-<p th:if="${param.error}">Wrong username or password.</p>
-<p th:if="${param.logout}">You have been logged out.</p>
+<p th:if="${param.error}" id="login-error" role="alert">Incorrect username or password.</p>
+<p th:if="${param.logout}" id="logout-message">You have been logged out.</p>
 <form th:action="@{/login}" method="post">
     <p><label>Username <input type="text" name="username" autofocus></label></p>
     <p><label>Password <input type="password" name="password"></label></p>
