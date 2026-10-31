@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Organization</title></head>
+<body>
+<h1>Organization</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<h2>Departments</h2>
+<ul><li th:each="d : ${departments}" th:text="${d.name}">Dept</li></ul>
+<form th:if="${canCreate}" th:action="@{/org/departments}" method="post">
+    <label>New department <input type="text" name="name"></label>
+    <button type="submit">Create department</button>
+</form>
+
+<h2>Work centers</h2>
+<ul><li th:each="w : ${workCenters}" th:text="${w.name + ' (' + w.department.name + ')'}">WC</li></ul>
+<form th:if="${canCreate}" th:action="@{/org/work-centers}" method="post">
+    <label>New work center <input type="text" name="name"></label>
+    <label>in department
+        <select name="departmentId">
+            <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}">Dept</option>
+        </select></label>
+    <button type="submit">Create work center</button>
+</form>
+
+<h2>People</h2>
+<ul><li th:each="u : ${people}"
+        th:text="${u.displayName + ' - ' + u.role.label + ' - ' + (u.department != null ? u.department.name : '-') + ' / ' + (u.workCenter != null ? u.workCenter.name : '-')}">Person</li></ul>
+
+<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</body>
+</html>

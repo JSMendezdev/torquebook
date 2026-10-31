@@ -35,11 +35,12 @@ class RolePermissionsTests {
     }
 
     @Test
-    void onlyAdministratorHasOrgWideViewCreateDepartmentAndManageUsers() {
+    void onlyAdministratorHasOrgWideViewCreateDepartmentWorkCenterAndManageUsers() {
         for (Role role : Role.values()) {
             boolean admin = role == Role.ADMINISTRATOR;
             assertThat(RolePermissions.has(role, VIEW_ORG_WIDE)).isEqualTo(admin);
             assertThat(RolePermissions.has(role, CREATE_DEPARTMENT)).isEqualTo(admin);
+            assertThat(RolePermissions.has(role, CREATE_WORK_CENTER)).isEqualTo(admin);
             assertThat(RolePermissions.has(role, MANAGE_USERS)).isEqualTo(admin);
         }
     }

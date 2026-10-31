@@ -9,6 +9,7 @@ public enum Permission {
     RECORD_COMPLETION("Record completed maintenance"),
     ASSIGN_MAINTENANCE("Assign maintenance"),
     CREATE_DEPARTMENT("Create a department"),
+    CREATE_WORK_CENTER("Create a work center (Administrator only; added in step 3)"),
     MANAGE_TASK_CARDS("Create or revise a task card"),
     TRIGGER_INSPECTION("Trigger a quality inspection (post-MVP)"),
     RECORD_SPOT_CHECK("Record a spot check (post-MVP)"),
