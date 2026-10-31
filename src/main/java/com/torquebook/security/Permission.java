@@ -1,0 +1,22 @@
+package com.torquebook.security;
+
+/** One thing a user might be allowed to do. Mirrors the rows of the approved permission table. */
+public enum Permission {
+    VIEW_ORG_WIDE("View maintenance org-wide"),
+    VIEW_DEPARTMENT("View maintenance in own department"),
+    VIEW_WORK_CENTER("View maintenance in own work center"),
+    VIEW_ASSIGNED("View assigned maintenance"),
+    RECORD_COMPLETION("Record completed maintenance"),
+    ASSIGN_MAINTENANCE("Assign maintenance"),
+    CREATE_DEPARTMENT("Create a department"),
+    MANAGE_TASK_CARDS("Create or revise a task card"),
+    TRIGGER_INSPECTION("Trigger a quality inspection (post-MVP)"),
+    RECORD_SPOT_CHECK("Record a spot check (post-MVP)"),
+    MANAGE_USERS("Manage user accounts and roles");
+
+    private final String label;
+
+    Permission(String label) { this.label = label; }
+
+    public String getLabel() { return label; }
+}

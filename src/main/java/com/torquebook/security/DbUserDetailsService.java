@@ -2,6 +2,10 @@ package com.torquebook.security;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -26,9 +30,15 @@ public class DbUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) {
         AppUser u = users.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
+        // Authorities come only from the stored role: ROLE_<role> plus one per permission.
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
+        for (Permission p : RolePermissions.forRole(u.getRole())) {
+            authorities.add(new SimpleGrantedAuthority(p.name()));
+        }
         return User.withUsername(u.getUsername())
                 .password(u.getPasswordHash())
-                .roles(u.getRole().name()) // becomes authority ROLE_ADMINISTRATOR etc.
+                .authorities(authorities)
                 .disabled(!u.isEnabled())
                 .build();
     }

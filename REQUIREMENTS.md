@@ -81,3 +81,19 @@ Design note (implementation detail, to confirm when first built): a plain unique
 on (business_id, name) is case-sensitive, so the database also needs a case-insensitive form
 of the name (for example a stored lower-case key column included in the unique constraint) for
 rule 4 to hold at the database level.
+
+## Scope checks still to add
+Build step 2 (2026-10-31) enforces the ROLE part of the permission table in the backend
+(`RolePermissions`). These scope checks cannot exist until the data they depend on does, and
+are NOT enforced yet:
+- **Step 3 (org structure):** "own department" for Department Manager (view, assign, and the
+  post-MVP inspection and spot-check rows); "own work center" for Supervisor (view, assign,
+  spot check). Needs department/work center on the user account and on the data being touched.
+- **Step 3/4:** the Department Manager's equipment rights (proposed) are scoped to own department.
+- **Step 6 (assignment):** "assigned maintenance" means assigned to the logged-in user; a
+  Supervisor may assign only within their work center, a Department Manager only within their
+  department.
+- **Step 7 (completion):** a Technician may record completion only on maintenance assigned to
+  them; a Supervisor only within their work center.
+Until these are added, a role holding a permission holds it with no scope limit, so no
+scoped feature may be built before its scope check.
