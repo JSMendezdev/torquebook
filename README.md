@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. Evidence: project builds and 8 automated tests pass (`./mvnw test`) for login with the Administrator and Technician demo accounts. Not an MVP yet: only build step 1 (authentication) has a first slice.
+**Status:** in development. Evidence: 23 automated tests pass (`./mvnw test`). Done so far: login with a generic error message, four seeded demo roles, and backend enforcement of the ROLE part of the permission table, shown through an admin-only placeholder page. NOT done: department/work-center scope checks (they need the org structure, build step 3), and every feature from build step 3 onward. This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -42,6 +42,8 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Trigger a quality inspection (post-MVP) | Y | Y* | N | N |
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
 | Manage user accounts and roles | Y* | N | N | N |
+
+Enforcement note: the table above is enforced by role only. Scope (own department / own work center / assigned to me) is not enforced yet; see REQUIREMENTS.md, "Scope checks still to add".
 
 ## Stack and version choice
 Java 24, Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
