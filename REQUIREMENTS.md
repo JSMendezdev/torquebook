@@ -59,3 +59,25 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-10-31 | Role names changed to generic names: Administrator, Department Manager, Work Center Supervisor, Technician (replacing the original Navy-inspired role names; owner to fill in the exact old names if wanted for the record) | Avoid military terminology/branding |
 | 2026-10-31 | Divisions level of the hierarchy postponed (not in MVP) | Scope control; hierarchy is Business > Departments > Work Centers > Users |
 | 2026-10-31 | "Task cards" renamed "maintenance task cards" (generic) | Avoid military terminology |
+
+## Input validation rules
+Added 2026-10-31. Applies to department names now, and to work center and equipment names
+when those features are built.
+
+1. Trim leading and trailing spaces before validating or saving.
+2. Reject empty or whitespace-only names.
+3. Reject names longer than 100 characters (measured after trimming).
+4. Reject a duplicate name within the same business, compared case-insensitively
+   ("Garage" and "garage" are duplicates). The same name in a different business is allowed.
+5. Enforce all of this in two places: in the application code (so the user gets a clear
+   message) and in the database (NOT NULL, a length limit, and a unique constraint on
+   business_id plus name), so bad data cannot get in even if the code is bypassed.
+6. Every feature that accepts text input must include tests for these cases: leading/trailing
+   spaces trimmed, empty, whitespace-only, 101 characters rejected, exactly 100 accepted,
+   duplicate in the same business (including different letter case) rejected, and the same
+   name in another business accepted.
+
+Design note (implementation detail, to confirm when first built): a plain unique constraint
+on (business_id, name) is case-sensitive, so the database also needs a case-insensitive form
+of the name (for example a stored lower-case key column included in the unique constraint) for
+rule 4 to hold at the database level.

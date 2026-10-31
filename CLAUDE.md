@@ -44,3 +44,13 @@ prototype. Java target: 24 (the installed JDK; decided 2026-10-31).
 1 authentication, 2 role-based permissions, 3 organizational structure, 4 equipment
 registration, 5 task creation, 6 task assignment, 7 completion tracking and dashboard,
 8 maintenance history. Inspections, spot checks and analytics are NOT in the MVP.
+
+## Input validation rules
+Full text in REQUIREMENTS.md ("Input validation rules"). Summary for names (departments now;
+work centers and equipment later):
+- Trim leading/trailing spaces; reject empty or whitespace-only; reject over 100 characters;
+  reject a duplicate name within the same business (case-insensitive).
+- Enforce in application code AND in the database (NOT NULL, length limit, unique constraint
+  on business_id plus name; make the uniqueness case-insensitive at the database level too).
+- Every feature that accepts text input must include tests for these cases. A text-input
+  feature without them is not complete.
