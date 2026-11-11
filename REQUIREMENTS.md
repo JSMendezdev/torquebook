@@ -116,3 +116,25 @@ Until these are added, no scoped feature may be built before its scope check.
 | Register equipment | Y | Y, own department | N | N |
 | Edit / retire equipment | Y | Y, own department | N | N |
 | View equipment | Y, all | Y, own department | Y, own work center | Only equipment on maintenance assigned to them |
+
+## Planned: scale and deployment
+Status: **PLANNED, NOT IMPLEMENTED.** Added 2026-11-11. Nothing in this section is built or
+tested. Do not build infrastructure for it during the MVP; design new features so they do not
+block it.
+
+**Scale target (planned):** TorqueBook must eventually support 300-1000 users per business.
+
+**Design rules that follow from the target (apply to new features from Step 4 on):**
+- Lists that grow with the business (equipment, users, the organization page) are paginated
+  and searchable.
+- Database indexes on `business_id` and on the department and work center foreign keys.
+- No query loads a whole table into memory; scope and search are applied in the database query.
+
+**Required before any real deployment (all planned, none implemented):**
+| Requirement | Status |
+|---|---|
+| PostgreSQL instead of H2 | Planned, not implemented |
+| Bulk user import | Planned, not implemented |
+| Password reset | Planned, not implemented |
+| Load testing to confirm 1000 users | Planned, not implemented |
+| Removing the demo users | Planned, not implemented |
