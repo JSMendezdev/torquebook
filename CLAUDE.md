@@ -38,7 +38,7 @@ Use generic role names and "maintenance task cards". All sample data is fictiona
 ## Stack
 Java + Spring Boot, Spring Security, Spring Data JPA, Thymeleaf (server-rendered, no
 JavaScript), JUnit 5, Maven (via the project's `mvnw` wrapper). Database: H2 for the
-prototype. Java target: 24 (the installed JDK; decided 2026-10-31).
+prototype. Java target: 25 LTS (Temurin; moved from 24 on 2026-11-12).
 
 ## MVP build order (keep this order)
 1 authentication, 2 role-based permissions, 3 organizational structure, 4 equipment

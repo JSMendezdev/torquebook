@@ -59,10 +59,10 @@ Seeded equipment (fictional, matches sample task cards TC-001 to TC-004; no page
 | EQ-004 | Hydraulic Pump | HP-7 | Bay B |
 
 ## Stack and version choice
-Java 24, Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
+Java 25 (LTS), Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
 
 Why 4.1.2: it is the current stable release offered by start.spring.io (2026-10-31). Spring Boot 3.5's open-source support ended in June 2026, and 4.x changed starter names and Security APIs, so the project follows 4.x conventions (e.g. `spring-boot-starter-webmvc`).
-Java: start.spring.io lists 17/21/25/27 but not 24; the project was generated with 21 and `java.version` set to 24, which builds and passes tests on the installed JDK 24.
+Java: the project started on Java 24 (a short-lived release that no longer gets updates) and moved to Java 25, a long-term-support release, on 2026-11-12. All tests pass on Java 25.
 
 ## Run it
 ```bash
