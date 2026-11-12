@@ -46,11 +46,14 @@ registration, 5 task creation, 6 task assignment, 7 completion tracking and dash
 8 maintenance history. Inspections, spot checks and analytics are NOT in the MVP.
 
 ## Input validation rules
-Full text in REQUIREMENTS.md ("Input validation rules"). Summary for names (departments now;
-work centers and equipment later):
-- Trim leading/trailing spaces; reject empty or whitespace-only; reject over 100 characters;
-  reject a duplicate name within the same business (case-insensitive).
+Full text in REQUIREMENTS.md ("Input validation rules"). Summary:
+- Department and work center names: trim leading/trailing spaces; reject empty or
+  whitespace-only; reject over 100 characters; reject a duplicate name within the same business
+  (case-insensitive).
+- Equipment (changed 2026-11-11): the name and the equipment code follow the trim / empty /
+  100-character rules. Only the equipment CODE must be unique per business (case-insensitive).
+  Equipment NAMES may repeat, because shops have identical machines in different bays.
 - Enforce in application code AND in the database (NOT NULL, length limit, unique constraint
-  on business_id plus name; make the uniqueness case-insensitive at the database level too).
+  on business_id plus the lower-case key of the unique field).
 - Every feature that accepts text input must include tests for these cases. A text-input
   feature without them is not complete.
