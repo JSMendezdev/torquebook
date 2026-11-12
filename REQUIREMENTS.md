@@ -24,7 +24,7 @@ status, completion notes. Schema not final.
 registration, 5 task creation, 6 task assignment, 7 completion tracking and dashboard,
 8 maintenance history. Later (not MVP): inspections, spot checks, analytics.
 
-## Permission matrix (PROPOSED, awaiting approval)
+## Permission matrix (Approved Oct 31, 2026)
 Scope always applies: Dept Manager acts only in their department, Supervisor only in their
 work center. Seniority does not automatically grant lower-level capabilities.
 Principle for defaults: least privilege.
@@ -61,6 +61,9 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-10-31 | "Task cards" renamed "maintenance task cards" (generic) | Avoid military terminology |
 | 2026-11-11 | Equipment permission proposal approved with changes: "Rename / retire a department: Administrator only" added; "Edit / retire equipment" split so retiring is Administrator-only | Owner decision |
 | 2026-11-11 | Equipment code added as a required field, unique per business | Owner decision after equipment research |
+| 2026-11-12 | New permission SCHEDULE_MAINTENANCE approved (Administrator; Department Manager, own department; Supervisor, own work center). Not in the Oct 31 table | Owner decision: the Oct 31 table had no row for scheduling a maintenance task |
+| 2026-11-12 | Cut from the MVP and moved to Post-MVP: task-card create/edit forms, the automatic next task after completion, the per-equipment history page | Owner decision to fit the December 2026 target |
+| 2026-11-12 | The MVP build order step 5 "task creation" now means: four fixed seeded task cards, plus manually scheduled maintenance tasks | Owner decision |
 | 2026-11-11 | Equipment names no longer need to be unique per business (this narrows Input validation rule 4 for equipment: the duplicate rule applies to the equipment code, not the name) | Owner decision: shops have identical machines in different bays |
 | 2026-11-11 | New planned requirement: support 300-1000 users per business (see "Planned: scale and deployment") | Owner decision |
 
@@ -130,8 +133,8 @@ pages. Steps 1, 2 and 3 are now all browser-verified by the owner.
 UI findings from that test. **Planned fixes for Step 4 Part B, not implemented:**
 | Finding | Planned fix | Status |
 |---|---|---|
-| There is no Log out link on the inner pages (Organization, Departments, Work centers, People); Log out exists only on the dashboard | Show Log out on every page | Planned for Part B |
-| The "Admin-only placeholder page" link shows on the dashboard for roles that cannot use it (seen as Department Manager and Technician). The server correctly returns 403 | Hide the link for roles without the permission; the server check stays | Planned for Part B |
+| There is no Log out link on the inner pages (Organization, Departments, Work centers, People); Log out exists only on the dashboard | One shared navigation header on all pages, with Log out on every page | Planned for Part B3 |
+| The "Admin-only placeholder page" link shows on the dashboard for roles that cannot use it (seen as Department Manager and Technician). The server correctly returns 403 | The shared header hides the admin-only link for non-admins; the server check stays | Planned for Part B3 |
 
 ## Build step 3 notes (2026-10-31)
 - "Create a work center" was added as its own permission, `CREATE_WORK_CENTER`, Administrator
@@ -187,11 +190,105 @@ Owner decisions:
 Defaults proposed by Claude and not objected to (change by telling Claude):
 - Optional fields (manufacturer, model, serial number): trimmed, blank stored as NULL, max 100
   characters, no uniqueness rule.
-- Retired is final in the first prototype (no un-retire); retired equipment is read-only and
-  hidden from the default list.
+- Retired is final (confirmed as an owner decision on 2026-11-12; see "Decisions for steps
+  4-8"); retired equipment is read-only and hidden from the default list.
 - Equipment outside the user's scope returns 404, not 403.
 - New permissions: VIEW_EQUIPMENT, REGISTER_EQUIPMENT, EDIT_EQUIPMENT, RETIRE_EQUIPMENT.
 - A Technician sees no equipment until Step 6 (assignment) exists.
+
+## Decisions for steps 4-8 (2026-11-12)
+Owner decisions recorded 2026-11-12. The recommended defaults in
+`docs/DESIGN_STEPS_5_TO_8.md` are accepted, with the changes below. None of this is built yet.
+
+### Permission approved Nov 12, 2026 (separate from the Oct 31 table)
+| Capability | Admin | Dept Manager | Supervisor | Technician |
+|---|---|---|---|---|
+| Schedule maintenance (`SCHEDULE_MAINTENANCE`) | Y | Y, own department | Y, own work center | N |
+
+### MVP scope after cuts
+- **Kept:** the four seeded task cards (read-only), manual scheduling, assignment, completion,
+  the dashboard with upcoming and overdue tasks, and the main maintenance history list.
+- **Cut, moved to Post-MVP:** task-card create/edit forms; the automatic next task after
+  completion; the per-equipment history page.
+
+### Scheduling
+- Due dates are entered manually.
+- The dashboard shows upcoming and overdue tasks.
+- A card's frequency is informational until recurrence is built (Post-MVP).
+- At most one open task per machine and card. This counts only open statuses; COMPLETED and
+  CANCELLED tasks do not count.
+
+### Task cards
+- The four seeded cards are fixed in the MVP.
+- Completion records store the card code, title and revision.
+- If seeded card text ever changes, the revision number must increase. Old instructions are
+  never silently overwritten. A full snapshot of the steps is Post-MVP.
+- Every user in the business may read cards. This grants no access to equipment or tasks
+  outside the user's scope.
+
+### Equipment
+- Retired equipment cannot be reactivated. Its details are locked. Its history stays readable.
+  Its open tasks are cancelled automatically.
+- Equipment cannot be moved to another work center while it has open tasks; the page shows a
+  clear message (Part C2).
+
+### History
+- A record keeps the work center where the work was done. Department Managers and Supervisors
+  see history by that recorded work center (and its department). After equipment moves, the
+  new work center's Supervisor does not see the old records; the Administrator and the
+  Department Manager of the recorded department do.
+- Technicians see only records they completed, within their business.
+- No edits to completion records in the MVP. Append-only corrections are a future requirement.
+- "Keep forever" is the local-demo default, not a production retention policy.
+
+### Implementation rules
+- Completion and retirement are each atomic: all changes are saved together or none.
+- Submitting a completion twice must not create two records.
+- Seeded sample tasks use due dates relative to today, so there is always one overdue and one
+  upcoming task.
+- Part B3 adds one shared navigation header to all pages. It includes Log out on every page
+  and hides the admin-only link for non-admins, which fixes both UI findings from the Step 3
+  browser test.
+
+### Step 4 parts still to build (split recorded for planning)
+| Part | Content |
+|---|---|
+| B1 | Equipment permissions; paginated, searchable, scoped equipment list |
+| B2 | Equipment detail page; out-of-scope returns 404 |
+| B3 | Shared navigation header on all pages (Log out everywhere; admin-only link hidden) |
+| C1 | Register equipment (role and scope checked on the server) |
+| C2 | Edit equipment, including moving it to another work center |
+| C3 | Retire equipment (Administrator only, atomic, details locked afterwards) |
+
+Dependency note: maintenance tasks do not exist until Step 5. The rules "no move while there
+are open tasks" (C2) and "retiring cancels open tasks" (C3) are therefore completed and tested
+in Step 5 Part 5D, when the task table exists.
+
+### December demo: definition of done
+Shown live:
+1. One complete workflow: schedule a task, assign it, complete it, view it in history.
+2. One overdue task.
+3. One denied action.
+
+### Timeline after the cuts (estimate, 2026-11-12)
+18 build parts remain: Step 4 (6: B1, B2, B3, C1, C2, C3), Step 5 (4: 5A, 5B, 5D, 5E),
+Step 6 (3), Step 7 (3), Step 8 (2). With one session to rehearse the demo that is
+**19 sessions**. From 2026-11-14 to 2026-12-31 there are 21 Thursday/Saturday/Sunday
+sessions, so the buffer is 2 sessions. Coursework, finals and the holidays come out of that
+same calendar. This is an estimate, not a commitment.
+
+## Post-MVP
+Not in the MVP. Listed so they are not lost.
+- Task-card create and edit forms (cut 2026-11-12).
+- Automatic next task after completion; recurrence from the card frequency (cut 2026-11-12).
+- Per-equipment history page (cut 2026-11-12).
+- Full snapshot of a card's steps on each completion record.
+- Append-only corrections to completion records.
+- A production retention policy for records.
+- Inspections, spot checks, analytics (from the original plan).
+- Divisions (postponed from the original plan).
+- From Step 4: parent/child equipment, categories, custom fields, barcodes, photos, parts,
+  bulk import.
 
 ## Planned: scale and deployment
 Status: **PLANNED, NOT IMPLEMENTED.** Added 2026-11-11. Nothing in this section is built or

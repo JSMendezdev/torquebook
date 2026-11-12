@@ -1,9 +1,58 @@
 # Design proposal: build steps 5 to 8
 
-**Status: PROPOSAL. Nothing here is decided or built.** Written 2026-11-12 for the owner to
-review. Every "open decision" lists a recommended default; none is chosen until the owner
-says so. Steps 5-8 come after Step 4 Parts B and C (equipment pages), which are also not
-built yet.
+**Status: DECISIONS RECORDED 2026-11-12. Nothing here is built.** This document was written
+as a proposal. On 2026-11-12 the owner accepted the recommended defaults with the changes in
+the next section. Where the text below still says "proposed", read it together with that
+section; `REQUIREMENTS.md` ("Decisions for steps 4-8") is the authoritative record.
+
+## Owner decisions (2026-11-12)
+
+**Cut from the MVP, moved to Post-MVP**
+- Task-card create/edit forms (Part 5C and the routes `GET /task-cards/new`,
+  `POST /task-cards`, `GET /task-cards/{id}/edit`, `POST /task-cards/{id}`,
+  `POST /task-cards/{id}/retire`).
+- The automatic next task after completion (Part 7D, decision 7.1).
+- The per-equipment history page (Part 8C, route `GET /equipment/{id}/history`).
+- The main maintenance history list (Step 8) is KEPT.
+
+**Scheduling**
+- Due dates are entered manually. The dashboard shows upcoming and overdue tasks.
+- The card frequency is informational until recurrence is built (Post-MVP).
+- `SCHEDULE_MAINTENANCE` is approved (2026-11-12): Administrator, Department Manager (own
+  department), Supervisor (own work center).
+- "At most one open task per machine and card" counts only open statuses, not COMPLETED or
+  CANCELLED.
+
+**Task cards**
+- The four seeded cards are fixed in the MVP.
+- Completion records store the card code, title and revision.
+- If seeded card text ever changes, the revision number must increase; old instructions are
+  never silently overwritten. A full step snapshot is Post-MVP.
+- Every user in the business may read cards; this grants no access to out-of-scope equipment
+  or tasks.
+
+**Equipment**
+- Retired equipment cannot be reactivated; its details are locked; its history stays readable;
+  its open tasks are cancelled automatically.
+- Equipment cannot be moved to another work center while it has open tasks; a clear message
+  is shown (Step 4 Part C2, completed in 5D when tasks exist).
+
+**History**
+- Records keep the work center where the work was done. Managers and Supervisors see history
+  by that recorded work center (and its department). After a move, the new work center's
+  Supervisor does not see the old records; the Administrator and the Department Manager do.
+- Technicians see only records they completed, within their business.
+- No edits to completion records in the MVP; append-only corrections are a future requirement.
+- "Keep forever" is the local-demo default, not a production retention policy.
+
+**Implementation rules**
+- Completion and retirement are each atomic.
+- Submitting a completion twice must not create two records.
+- Seeded sample tasks use due dates relative to today, so there is always one overdue and one
+  upcoming task.
+
+**December demo definition of done:** one complete workflow (schedule, assign, complete, view
+history), plus one overdue task and one denied action, shown live.
 
 Sources: `REQUIREMENTS.md` (approved permission table, "Planned: scale and deployment",
 "Security requirements", "Input validation rules") and the four sample task cards.
@@ -132,21 +181,21 @@ server.
 ### Split into 30-minute parts
 - **5A** Task card data, rules, database constraints, seed the four cards.
 - **5B** Card list and detail pages (read only).
-- **5C** Card create, revise and retire forms.
-- **5D** Maintenance task data, scheduling service, scope checks.
-- **5E** Task list, detail, schedule and cancel pages.
+- **5C** ~~Card create, revise and retire forms.~~ CUT from the MVP (2026-11-12).
+- **5D** Maintenance task data, scheduling service, scope checks; also completes the Step 4 rules "no move while there are open tasks" and "retiring cancels open tasks".
+- **5E** Task list, detail, schedule and cancel pages; seeded sample tasks with due dates relative to today.
 
 ### Open decisions for Step 5
-| # | Decision | Recommended default |
+| # | Decision | Recommended default (accepted 2026-11-12 unless the row says otherwise) |
 |---|---|---|
-| 5.1 | Who may schedule (create) a maintenance task? The approved table has no row for it. | A new permission `SCHEDULE_MAINTENANCE` with the same holders as "Assign maintenance": Administrator, Department Manager (own department), Supervisor (own work center). |
-| 5.2 | Who may read task cards? | Every logged-in user of the business may read ACTIVE cards; a Technician needs the steps to do the work. |
+| 5.1 | Who may schedule (create) a maintenance task? The approved table has no row for it. | APPROVED 2026-11-12: new permission `SCHEDULE_MAINTENANCE`: Administrator, Department Manager (own department), Supervisor (own work center). |
+| 5.2 | Who may read task cards? | DECIDED: every user in the business may read cards; this grants no access to out-of-scope equipment or tasks. |
 | 5.3 | How does a card relate to equipment? | The card has free text "applies to"; the real link is made when a task is scheduled. No enforced model match in the MVP. |
 | 5.4 | Tools, materials, safety: text fields or separate tables? | One text field each. |
 | 5.5 | Which frequencies? | Weekly, monthly, quarterly, semiannual, annual. |
-| 5.6 | When a card is revised, what do old records show? | Keep one current version plus a `revision` number; each completion record stores the card code, title and revision it was done under. Full version history is postponed. |
-| 5.7 | May the same card be open twice on the same machine? | No: at most one OPEN task per equipment and card. |
-| 5.8 | Seed sample tasks as well as cards? | Yes: one open task per demo machine, with one overdue and one due this week, so the dashboard has something to show. |
+| 5.6 | When a card is revised, what do old records show? | DECIDED: the four seeded cards are fixed in the MVP; records store code, title and revision; any change to seeded card text must raise the revision. A full step snapshot is Post-MVP. |
+| 5.7 | May the same card be open twice on the same machine? | DECIDED: no, at most one open task per machine and card, counting only open statuses (not COMPLETED or CANCELLED). |
+| 5.8 | Seed sample tasks as well as cards? | DECIDED: yes, with due dates relative to today so there is always one overdue and one upcoming task. |
 
 ---
 
@@ -200,7 +249,7 @@ No new table (see open decision 6.3).
 - **6C** Technician scope: own tasks and the equipment on them.
 
 ### Open decisions for Step 6
-| # | Decision | Recommended default |
+| # | Decision | Recommended default (accepted 2026-11-12 unless the row says otherwise) |
 |---|---|---|
 | 6.1 | Which roles can be given a task? | Roles that may record completion in that work center: Technician and Supervisor. |
 | 6.2 | Must the assignee belong to the equipment's work center? | Yes. Cross-work-center help is postponed. |
@@ -279,17 +328,17 @@ Dashboard content, all scoped in the query and paged:
 - **7A** `maintenance_record`, the completion service, transaction and double-completion tests.
 - **7B** Completion form and confirmation.
 - **7C** Dashboard counts and lists per role.
-- **7D** Next-task creation, only if decision 7.1 is "yes".
+- **7D** ~~Next-task creation.~~ CUT from the MVP (2026-11-12).
 
 ### Open decisions for Step 7
-| # | Decision | Recommended default |
+| # | Decision | Recommended default (accepted 2026-11-12 unless the row says otherwise) |
 |---|---|---|
-| 7.1 | After a completion, create the next task automatically from the card's frequency? | Yes. This is what makes it preventive maintenance. Next due date = completion date + frequency. |
+| 7.1 | After a completion, create the next task automatically from the card's frequency? | DECIDED: NO in the MVP (cut 2026-11-12). Due dates are entered manually; frequency is informational. Recurrence is Post-MVP. |
 | 7.2 | Are completion notes required? | Optional, up to 2000 characters. |
 | 7.3 | May a Supervisor complete any open task in their work center, or only tasks assigned to them? | Any open task in their work center. |
-| 7.4 | Can a completion be corrected afterwards? | No edits in the MVP. Records are write-once; an "amendment" feature is postponed. |
-| 7.5 | If equipment later moves to another work center, who sees its old records? | The record keeps the work center where the work was done, and history scope uses that. |
-| 7.6 | What happens to open tasks when equipment is retired? | They are cancelled automatically in the same transaction. |
+| 7.4 | Can a completion be corrected afterwards? | DECIDED: no edits in the MVP. Append-only corrections are a future requirement. |
+| 7.5 | If equipment later moves to another work center, who sees its old records? | DECIDED: the record keeps the work center where the work was done. The new work center's Supervisor does not see old records; the Administrator and the Department Manager do. Also: equipment cannot move while it has open tasks. |
+| 7.6 | What happens to open tasks when equipment is retired? | DECIDED: cancelled automatically, atomically with the retirement. Retired equipment cannot be reactivated. |
 | 7.7 | Per-step checkboxes, or one sign-off? | One sign-off with notes. |
 | 7.8 | Which time zone decides "today" and "overdue"? | One application setting for the whole installation. |
 
@@ -335,22 +384,31 @@ All three are read-only. There are no POST routes in this step.
 ### Split into 30-minute parts
 - **8A** History queries, scope, indexes, tests.
 - **8B** History list and record detail pages.
-- **8C** Per-equipment history page, linked from the equipment detail page.
+- **8C** ~~Per-equipment history page.~~ CUT from the MVP (2026-11-12).
 
 ### Open decisions for Step 8
-| # | Decision | Recommended default |
+| # | Decision | Recommended default (accepted 2026-11-12 unless the row says otherwise) |
 |---|---|---|
-| 8.1 | What history does a Technician see? | Only records they completed themselves. |
+| 8.1 | What history does a Technician see? | DECIDED: only records they completed, within their business. |
 | 8.2 | Export to a file (CSV)? | Postponed. |
-| 8.3 | How long are records kept? | Forever; nothing is deleted in the MVP. |
+| 8.3 | How long are records kept? | DECIDED: kept forever as the local-demo default; this is not a production retention policy. |
 
 ---
 
-## Timeline note
+## Timeline note (updated 2026-11-12 after the cuts)
 
-This proposal is 14 parts (5A-5E, 6A-6C, 7A-7C, 8A-8C), or 15 if 7D is approved. Step 4 Parts B and C still
-come first. At three sessions a week from 2026-11-12 there are roughly 20 sessions before the
-end of December 2026. That fits only if almost every part takes one session and nothing
-slips, so it is tight. If time runs short, the parts that could be cut or simplified with the
-least damage are 5C (card forms: the four cards are seeded), 7D (automatic next task) and 8C
-(per-equipment history). That choice is the owner's.
+Remaining build parts: **18**.
+| Step | Parts | Count |
+|---|---|---|
+| Step 4 (equipment pages) | B1, B2, B3, C1, C2, C3 | 6 |
+| Step 5 (cards and scheduling) | 5A, 5B, 5D, 5E | 4 |
+| Step 6 (assignment) | 6A, 6B, 6C | 3 |
+| Step 7 (completion and dashboard) | 7A, 7B, 7C | 3 |
+| Step 8 (history list) | 8A, 8B | 2 |
+
+Plus one session to rehearse the December demo: **19 sessions**.
+
+From 2026-11-14 to 2026-12-31 there are 21 Thursday/Saturday/Sunday sessions, so the buffer
+is 2 sessions. Coursework, finals and the holidays come out of the same calendar. Before the
+cuts the estimate was 21 to 22 sessions for the same 21 slots. This is an estimate, not a
+commitment.
