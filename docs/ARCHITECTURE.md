@@ -1,0 +1,305 @@
+# TorqueBook architecture guide
+
+A guide for explaining TorqueBook in an interview. It describes only what exists in the code
+as of 2026-11-12 (build steps 1-3, and Step 4 Parts A and D). Anything not built is marked
+**(planned)**. Project status: in development, not an MVP.
+
+Each section ends with a **Mentor note** that names the industry terms.
+
+---
+
+## 1. The big picture
+
+TorqueBook is a web application for tracking preventive maintenance in a small shop. A user
+opens a browser, logs in, and sees only what their role and assignment allow. There is no
+JavaScript: the server builds each HTML page and sends it whole.
+
+Today it can: log users in, enforce four roles, manage departments and work centers, list
+people, and store equipment records. Equipment pages, task cards, tasks, assignment,
+completion and history are **(planned)**.
+
+```
+  Browser  (plain HTML forms and links; holds only a session cookie)
+     |
+     |  HTTP request
+     v
++----------------------------------------------------------------------+
+| Spring Security filter chain     security/SecurityConfig.java        |
+|   "Is this request logged in? Is the CSRF token present?"            |
++----------------------------------------------------------------------+
+     |
+     v
++----------------------------------------------------------------------+
+| Controllers (web/)               PageController, OrgController, ...  |
+|   Read the request, check the role (@PreAuthorize), call a service,  |
+|   pick a template. No business rules and no SQL here.                |
++----------------------------------------------------------------------+
+     |
+     v
++----------------------------------------------------------------------+
+| Services (org/, equipment/)      OrgService, OrgScope,               |
+|                                  EquipmentService                    |
+|   The rules: validation, duplicates, who may see which rows.         |
++----------------------------------------------------------------------+
+     |
+     v
++----------------------------------------------------------------------+
+| Repositories (domain/*Repository)                                    |
+|   Java interfaces. Spring Data JPA writes the SQL for them.          |
++----------------------------------------------------------------------+
+     |
+     v
++----------------------------------------------------------------------+
+| Database (H2, in memory)                                             |
+|   Tables, NOT NULL, CHECK and unique constraints, indexes.           |
++----------------------------------------------------------------------+
+     ^
+     |  The page is rendered by Thymeleaf templates (resources/templates)
+     |  from the data the controller put in the "model".
+```
+
+How this compares to what you know:
+- A **controller** is like the `main` of one URL: it receives the input and decides what runs.
+- A **service** is an ordinary class holding the logic, like a class in a C++ or Java program.
+- A **repository** is like a DAO (data access object), except you write only the interface.
+- Spring creates one object of each of these at startup and passes them to each other through
+  constructors. You never write `new OrgService(...)`.
+
+**Mentor note.** This is a layered architecture: each layer talks only to the one below it.
+The benefit is that a rule lives in exactly one place and can be tested without a browser.
+The tradeoff is more files for a small feature. Spring's part is called inversion of control:
+the framework constructs your objects and calls your methods, like a library calling a
+callback or a virtual function you override. Passing collaborators through constructors is
+dependency injection. Server-built pages are called server-side rendering.
+
+---
+
+## 2. One request, end to end
+
+### 2a. Logging in
+
+1. **Startup** (once). `TorqueBookApplication.main` starts the embedded web server. Hibernate
+   creates the tables from the entity classes in `domain/`. `DemoDataSeeder.run` inserts the
+   fictional business, departments, work centers, four machines and four users if the database
+   is empty.
+2. **The login page.** The browser asks for `/login`. `SecurityConfig.filterChain` lists
+   `/login` as public, so the request reaches `PageController.login`, which returns the
+   template `login.html`. The form contains a hidden CSRF token that Thymeleaf added.
+3. **Submitting the form.** The browser POSTs username, password and the token to `/login`.
+   None of our controllers handles this; Spring Security's own login filter does.
+4. **Loading the account.** The filter calls `DbUserDetailsService.loadUserByUsername`. It
+   calls `AppUserRepository.findByUsername` (one `SELECT` on `app_user`) and builds the list
+   of authorities from the stored role: `ROLE_DEPARTMENT_MANAGER` plus one authority for each
+   permission that `RolePermissions.forRole` returns.
+5. **Checking the password.** Spring Security compares the typed password with the stored
+   hash using the `PasswordEncoder` bean from `SecurityConfig.passwordEncoder` (BCrypt).
+6. **The session.** On success the user's name and authorities are stored in a server-side
+   session and the browser gets a new session cookie. The browser never holds the role.
+   The user is redirected to `/dashboard`, served by `PageController.dashboard`.
+   On failure the user is sent to `/login?error`, which shows the same message whether the
+   username or the password was wrong.
+
+### 2b. A Department Manager opens the People page
+
+The demo manager is assigned to the department "Shop Floor".
+
+1. The browser asks for `/org/people`, sending the session cookie.
+2. **Filter chain** (`SecurityConfig.filterChain`). The session is found, so the rule
+   `anyRequest().authenticated()` passes. Without a session the user would be redirected to
+   `/login`.
+3. **Role check.** `OrgController.people` is marked
+   `@PreAuthorize("hasAnyAuthority('VIEW_ORG_WIDE', 'VIEW_DEPARTMENT', 'VIEW_WORK_CENTER')")`.
+   Spring checks this before the method body runs. A manager has `VIEW_DEPARTMENT`, so it
+   passes. A Technician has none of the three and would get the 403 page (`error/403.html`).
+4. **Who is asking.** `OrgController.current` reloads the `AppUser` from the database with
+   `AppUserRepository.findByUsername`. The department comes from this stored row, not from the
+   request.
+5. **Scope.** The controller calls `OrgScope.usersVisibleTo(me, q, page)`.
+   - `SearchText.containsPattern(q)` turns the search box text into a safe pattern.
+   - `Paging.page(page, ...)` builds a request for one page of 25 rows.
+   - The manager is not org-wide but has `VIEW_DEPARTMENT` and a department, so `OrgScope`
+     calls `AppUserRepository.searchInDepartment(business, department, pattern, pageable)`.
+6. **The database does the work.** That repository method runs a query equivalent to:
+   `SELECT ... FROM app_user WHERE business_id = ? AND department_id = ? AND (lower(display_name)
+   LIKE ? OR lower(username) LIKE ?) ORDER BY username LIMIT 25`, plus a `COUNT` for the page
+   numbers. Only the manager's department, and only 25 rows, ever leave the database.
+7. **Rendering.** The controller puts the `Page` and the cleaned search text in the model and
+   returns `org-people`. Thymeleaf fills `org-people.html`, using the search box and the
+   Previous/Next links from `fragments.html`, and sends HTML back.
+
+**Mentor note.** Two different questions are answered in two different places.
+Authentication ("who are you?") happens once, at login. Authorization ("may you do this?")
+happens on every request, in two halves: the role half in `@PreAuthorize`, and the scope half
+in the query that `OrgScope` chooses. Because the role and department come from the stored
+account on the server, changing a value in the browser cannot widen access. Terms:
+authentication, authorization, session, CSRF (cross-site request forgery), role-based access
+control (RBAC), and data scoping or row-level access.
+
+---
+
+## 3. Packages and files
+
+### `com.torquebook` (top level)
+| File | What it does | Why it exists |
+|---|---|---|
+| `TorqueBookApplication` | The `main` method; starts Spring Boot | Entry point |
+| `DemoDataSeeder` | Inserts fictional demo data at startup when the database is empty | So the prototype can be tried without a setup screen. Must be removed before deployment **(planned)** |
+
+### `domain/` : the data
+| File | What it does | Why it exists |
+|---|---|---|
+| `Business` | One company (`id`, `name`) | Every other table points to it, so more than one business can share the app later |
+| `Department` | `id`, `business`, `name`, `nameKey` | Top level of the organization |
+| `WorkCenter` | `id`, `business`, `department`, `name`, `nameKey` | A team inside a department |
+| `AppUser` | `id`, `business`, `username`, `passwordHash`, `displayName`, `role`, `department`, `workCenter`, `enabled` | The stored account; the source of role and scope |
+| `Role` | Enum: `ADMINISTRATOR`, `DEPARTMENT_MANAGER`, `WORK_CENTER_SUPERVISOR`, `TECHNICIAN` | The four generic roles |
+| `Equipment` | `id`, `business`, `workCenter`, `name`, `nameKey`, `equipmentCode`, `codeKey`, `manufacturer`, `model`, `serialNumber`, `status` | One machine. No pages show it yet **(planned)** |
+| `EquipmentStatus` | Enum: `ACTIVE`, `OUT_OF_SERVICE`, `RETIRED` | Equipment is retired, never deleted |
+| `Option` | A record of `id` and `name` | Dropdown choices without loading whole rows |
+| `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation |
+
+`nameKey` and `codeKey` hold the lower-case form of the name or code. The unique constraints
+use them, so "Garage" and "garage" count as the same.
+
+### `security/` : login and permissions
+| File | What it does | Why it exists |
+|---|---|---|
+| `SecurityConfig` | Which URLs are public, how login and logout work, the BCrypt hasher, and `@EnableMethodSecurity` | The single place that configures Spring Security |
+| `DbUserDetailsService` | Loads an account by username and turns its role into authorities | Tells Spring Security where accounts live |
+| `Permission` | Enum with one constant per row of the permission table | Controllers check permissions, never role names |
+| `RolePermissions` | A static table: role to set of permissions | The approved permission table, in one place |
+
+### `org/` : organization rules
+| File | What it does | Why it exists |
+|---|---|---|
+| `NameRules` | Trims, rejects empty and over-100 text, builds the lower-case key | One copy of the text rules for every name and code |
+| `OrgService` | Creates departments and work centers | Validation and duplicate checks before saving |
+| `OrgScope` | Decides which rows a user may see and picks the matching query | The scope half of authorization |
+| `SearchText` | Turns search text into an escaped `LIKE` pattern | So `%` and `_` typed by a user are plain text |
+| `Paging` | Page size (25) and dropdown limit (200) | The browser cannot ask for a bigger page |
+| `ConstraintErrors` | Reads which database constraint an error names | To say "duplicate" only when that is true |
+| `InvalidNameException`, `DuplicateNameException` | The two rule failures | Controllers turn them into messages |
+
+### `equipment/`
+| File | What it does | Why it exists |
+|---|---|---|
+| `EquipmentInput` | A record of the raw text typed for one machine | Carries five strings as one value |
+| `EquipmentService` | `register`: validate, check the code is unique, save | The equipment rules. It does not yet check who is calling; that arrives with the pages **(planned, Step 4 Part C)** |
+
+### `web/` : controllers
+| File | Routes |
+|---|---|
+| `PageController` | `GET /login`, `GET /`, `GET /dashboard` |
+| `OrgController` | `GET /org`, `GET /org/departments`, `GET /org/work-centers`, `GET /org/people`, `POST /org/departments`, `POST /org/work-centers` |
+| `AdminPlaceholderController` | `GET /admin/placeholder` (a placeholder page that proves the 403) |
+
+### `resources/`
+- `application.properties`: the app name and `spring.jpa.open-in-view=false`. Nothing else.
+- `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
+  `org-people`, `admin-placeholder`, `error/403`, and `fragments` (search box and pager).
+
+### Tests (`src/test`)
+237 automated tests (2026-11-12). They cover login, the permission table, the name rules in
+code, the same rules straight against the database, indexes, scope per role, paging, search,
+the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
+method has no page limit.
+
+**Mentor note.** The packages follow responsibilities: data (`domain`), access control
+(`security`), rules (`org`, `equipment`), HTTP (`web`). A class has one reason to change,
+which is the single-responsibility principle. Entities are plain Java classes mapped to tables
+by annotations; that mapping is object-relational mapping (ORM), done here by Hibernate
+through the JPA standard. The tradeoff of ORM is convenience against control: you write less
+SQL but must understand what it generates.
+
+---
+
+## 4. Design decisions and tradeoffs
+
+### 4.1 Permissions are decided on the server
+- **What.** The role is read from `app_user` at login. Every protected route has
+  `@PreAuthorize` with a permission name. Hiding a form in a page is cosmetic only.
+- **Why.** Anything the browser sends can be forged. The server is the only trusted place.
+- **Tradeoff.** Authorities are computed at login, so a role change takes effect at the next
+  login. Refreshing them live is **(planned)**. Permission names in `@PreAuthorize` are
+  strings, so a typo is caught by tests, not the compiler.
+- **Mentor note.** "Never trust the client." Controllers ask for a permission
+  (`MANAGE_USERS`), not a role, so changing who may do something means editing one table.
+  Terms: RBAC, least privilege, defense in depth.
+
+### 4.2 Scope lives in the database query
+- **What.** `OrgScope` picks one query per scope level: whole business, one department, or
+  one work center. The `WHERE` clause does the filtering.
+- **Why.** The first version loaded every row for the business and filtered in Java. That is
+  a linear scan plus building every object. With an index the database finds 25 rows the way
+  binary search finds an element in a sorted array.
+- **Tradeoff.** More repository methods, and scope logic is split between `OrgScope` (which
+  query) and the repository (the query text). Tests check both together.
+- **Mentor note.** A user with no assignment sees nothing, never everything: deny by default.
+  Every query also filters by `business_id`, which is what makes multi-tenancy safe. Terms:
+  predicate pushdown, multi-tenancy, IDOR (insecure direct object reference), which is what
+  happens when a server trusts an ID from the browser without checking scope.
+
+### 4.3 Validation in the code and in the database
+- **What.** `NameRules` and the services reject bad text with a clear message. The tables
+  also have NOT NULL, length limits, CHECK constraints (trimmed and non-empty) and unique
+  constraints. Tests write straight to the database to prove it refuses bad data by itself.
+- **Why.** The service gives friendly messages. The database is the last line of defense if
+  any code path skips the service.
+- **Tradeoff.** The rules exist twice and must stay in sync.
+- **Mentor note.** The duplicate check in a service is check-then-insert: two requests at the
+  same moment can both pass it. The unique constraint is what actually guarantees uniqueness,
+  like a mutex guarantees what an `if` cannot. Terms: data integrity constraints, race
+  condition, time-of-check to time-of-use (TOCTOU).
+
+### 4.4 Retire instead of delete
+- **What.** `Equipment` has a status and no delete path. Retiring is Administrator-only
+  **(the retire action itself is planned, Step 4 Part C)**.
+- **Why.** Maintenance history must keep pointing at the machine it was done on. A `DELETE`
+  would orphan or cascade-delete that history.
+- **Tradeoff.** Old rows stay forever and every list must remember to hide retired rows.
+- **Mentor note.** Terms: soft delete, referential integrity, audit trail.
+
+### 4.5 H2 now, PostgreSQL planned
+- **What.** The prototype uses H2, a database that runs inside the application's memory.
+  Hibernate creates the tables at startup. All data is lost when the app stops.
+- **Why.** Zero setup, which matters in 30-minute sessions, and fast tests.
+- **Tradeoff.** Not usable for real data. PostgreSQL, migration scripts and a least-privilege
+  database user are **(planned, required before deployment)**. H2 indexes foreign keys
+  automatically and PostgreSQL does not, so the indexes are declared explicitly now.
+- **Mentor note.** The repositories and entities do not change when the database does; that
+  is the point of JPA. Terms: in-memory database, schema migration, portability.
+
+### 4.6 Pagination and indexes
+- **What.** Every list returns 25 rows per page, sorted by a stable key, with a search box.
+  Indexes exist on `business_id` and on the department and work center foreign keys.
+- **Why.** The planned target is 300-1000 users per business. A page with 1000 names is
+  unusable long before the server struggles.
+- **Tradeoff.** A count query per page, and "contains" search (`%text%`) cannot use an
+  ordinary index, so it scans the business's rows. At this size that is milliseconds.
+- **Mentor note.** A composite index that starts with `business_id` also serves "all rows of
+  this business", like a phone book sorted by last name finds everyone with that name. Terms:
+  pagination, LIMIT/OFFSET, composite index, leftmost prefix, N+1 query problem.
+
+### 4.7 Java 25 LTS and Spring Boot 4.1.2
+- **What.** The project started on Java 24 and moved to Java 25 on 2026-11-12. Spring Boot
+  4.1.2 was the current stable release when the project was generated.
+- **Why.** Java 24 was a short-lived release that no longer gets fixes. Java 25 is a
+  long-term-support release.
+- **Tradeoff.** None found: all tests passed unchanged after the move.
+- **Mentor note.** Running on a supported version is a security practice, not only a
+  convenience. Terms: LTS (long-term support), dependency management.
+
+---
+
+## 5. What is not built yet (so you are not caught out)
+
+- Equipment pages, registration, editing and retiring: Step 4 Parts B and C **(planned)**.
+- Task cards, tasks, assignment, completion, dashboard content, history: steps 5-8 **(planned)**.
+- Before any real deployment **(all planned)**: HTTPS, login lockout and rate limiting, audit
+  logs, secrets management, removing the demo users, PostgreSQL, backups.
+- Known limits today: permissions are fixed at login; the demo seeder runs in every
+  environment; there is no way to create or disable a user; error pages other than 403 are
+  the framework's defaults.
+
+The full lists are in `REQUIREMENTS.md` ("Security requirements" and "Planned: scale and
+deployment").
