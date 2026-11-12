@@ -122,6 +122,17 @@ Until these are added, no scoped feature may be built before its scope check.
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
 
+## Step 3 browser test and UI findings (2026-11-12)
+**Step 3 browser test: all checks passed.** Verified by the owner on 2026-11-12 as
+Administrator, Department Manager, Supervisor and Technician, using the Part D organization
+pages. Steps 1, 2 and 3 are now all browser-verified by the owner.
+
+UI findings from that test. **Planned fixes for Step 4 Part B, not implemented:**
+| Finding | Planned fix | Status |
+|---|---|---|
+| There is no Log out link on the inner pages (Organization, Departments, Work centers, People); Log out exists only on the dashboard | Show Log out on every page | Planned for Part B |
+| The "Admin-only placeholder page" link shows on the dashboard for roles that cannot use it (seen as Department Manager and Technician). The server correctly returns 403 | Hide the link for roles without the permission; the server check stays | Planned for Part B |
+
 ## Build step 3 notes (2026-10-31)
 - "Create a work center" was added as its own permission, `CREATE_WORK_CENTER`, Administrator
   only, as instructed. It is not in the original approved table; see the matrix below.
