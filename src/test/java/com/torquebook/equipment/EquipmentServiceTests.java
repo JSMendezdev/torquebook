@@ -95,22 +95,41 @@ class EquipmentServiceTests {
         assertThat(valueOf(f, register(f, a, "x".repeat(100)))).hasSize(100);
     }
 
-    @ParameterizedTest @EnumSource(Field.class)
-    void rejectsDuplicateInSameBusiness(Field f) {
-        register(f, a, "Pump 7");
-        assertThatThrownBy(() -> register(f, a, "Pump 7")).isInstanceOf(DuplicateNameException.class);
+    // ---- duplicates: the CODE must be unique per business, the NAME need not be ----
+    @Test
+    void rejectsDuplicateCodeInSameBusiness() {
+        register(Field.CODE, a, "EQ-7");
+        assertThatThrownBy(() -> register(Field.CODE, a, "EQ-7")).isInstanceOf(DuplicateNameException.class);
     }
 
-    @ParameterizedTest @EnumSource(Field.class)
-    void rejectsDuplicateWithDifferentLetterCase(Field f) {
-        register(f, a, "Pump 7");
-        assertThatThrownBy(() -> register(f, a, "pUMP 7")).isInstanceOf(DuplicateNameException.class);
+    @Test
+    void rejectsDuplicateCodeWithDifferentLetterCase() {
+        register(Field.CODE, a, "EQ-7");
+        assertThatThrownBy(() -> register(Field.CODE, a, "eq-7")).isInstanceOf(DuplicateNameException.class);
     }
 
-    @ParameterizedTest @EnumSource(Field.class)
-    void rejectsDuplicateThatOnlyDiffersBySpaces(Field f) {
-        register(f, a, "Pump 7");
-        assertThatThrownBy(() -> register(f, a, "  pump 7 ")).isInstanceOf(DuplicateNameException.class);
+    @Test
+    void rejectsDuplicateCodeThatOnlyDiffersBySpaces() {
+        register(Field.CODE, a, "EQ-7");
+        assertThatThrownBy(() -> register(Field.CODE, a, "  eq-7 ")).isInstanceOf(DuplicateNameException.class);
+    }
+
+    @Test
+    void allowsIdenticalNamesInSameBusiness() {
+        Equipment first = register(Field.NAME, a, "Air Compressor");
+        Equipment second = register(Field.NAME, a, "Air Compressor");
+        Equipment third = register(Field.NAME, a, "  AIR compressor ");
+        assertThat(second.getName()).isEqualTo("Air Compressor");
+        assertThat(third.getName()).isEqualTo("AIR compressor");
+        assertThat(java.util.Set.of(first.getId(), second.getId(), third.getId())).hasSize(3);
+    }
+
+    @Test
+    void identicalNamesStillNeedDifferentCodes() {
+        service.register(a, wcA, new EquipmentInput("Air Compressor", "EQ-1", null, null, null));
+        assertThatThrownBy(() -> service.register(a, wcA,
+                new EquipmentInput("Air Compressor", "eq-1", null, null, null)))
+                .isInstanceOf(DuplicateNameException.class);
     }
 
     @ParameterizedTest @EnumSource(Field.class)
@@ -123,9 +142,6 @@ class EquipmentServiceTests {
     void errorMessagesSayWhichFieldIsWrong() {
         assertThatThrownBy(() -> register(Field.NAME, a, " ")).hasMessage("Equipment name is required.");
         assertThatThrownBy(() -> register(Field.CODE, a, " ")).hasMessage("Equipment code is required.");
-        register(Field.NAME, a, "Pump 7");
-        assertThatThrownBy(() -> register(Field.NAME, a, "pump 7"))
-                .hasMessage("Equipment named \"pump 7\" already exists.");
         register(Field.CODE, a, "EQ-9");
         assertThatThrownBy(() -> register(Field.CODE, a, "eq-9"))
                 .hasMessage("Equipment code \"eq-9\" is already in use.");

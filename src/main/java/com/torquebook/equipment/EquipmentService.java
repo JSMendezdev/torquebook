@@ -36,9 +36,7 @@ public class EquipmentService {
         String model = NameRules.normalizeOptional(input.model(), "Model");
         String serial = NameRules.normalizeOptional(input.serialNumber(), "Serial number");
 
-        if (equipment.existsByBusinessAndNameKey(business, NameRules.key(name))) {
-            throw duplicateName(name);
-        }
+        // Names may repeat (identical machines in different bays); only the code must be unique.
         if (equipment.existsByBusinessAndCodeKey(business, NameRules.key(code))) {
             throw duplicateCode(code);
         }
@@ -47,7 +45,7 @@ public class EquipmentService {
                     new Equipment(business, workCenter, name, code, manufacturer, model, serial));
         } catch (DataIntegrityViolationException e) {
             // Two requests racing past the checks above: the database is the final guard.
-            throw translate(e, name, code);
+            throw translate(e, code);
         }
     }
 
@@ -56,15 +54,10 @@ public class EquipmentService {
      * of assuming every integrity error is a duplicate. Anything unrecognised is rethrown
      * unchanged so a real bug is not hidden behind a "duplicate" message.
      */
-    static RuntimeException translate(DataIntegrityViolationException e, String name, String code) {
+    static RuntimeException translate(DataIntegrityViolationException e, String code) {
         String detail = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);
-        if (detail.contains(Equipment.UK_NAME)) return duplicateName(name);
         if (detail.contains(Equipment.UK_CODE)) return duplicateCode(code);
         return e;
-    }
-
-    private static DuplicateNameException duplicateName(String name) {
-        return new DuplicateNameException("Equipment named \"" + name + "\" already exists.");
     }
 
     private static DuplicateNameException duplicateCode(String code) {

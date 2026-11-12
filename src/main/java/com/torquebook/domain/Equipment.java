@@ -18,20 +18,26 @@ import org.hibernate.annotations.Check;
 /**
  * One machine, living in exactly one work center (its department is reached through the work
  * center, so it is not stored twice). Rules are enforced in EquipmentService AND here in the
- * database: NOT NULL, max 100, trimmed non-empty CHECKs, and name and code each unique per
- * business ignoring letter case (via the lower-case *_key columns).
+ * database: NOT NULL, max 100, trimmed non-empty CHECKs, and the equipment CODE unique per
+ * business ignoring letter case (via the lower-case code_key column).
  *
- * Indexes: both unique constraints start with business_id, so they also serve "all equipment
- * of this business"; work_center_id gets its own index because scope filters on it (H2 adds
- * one for every foreign key by itself, PostgreSQL does not).
+ * Names are NOT unique: a shop can own identical machines in different bays, and the code is
+ * what tells them apart. name_key (the lower-case name) is kept for case-insensitive search
+ * and sorting.
+ *
+ * Indexes: the code's unique constraint and idx_equipment_business_name both start with
+ * business_id, so they serve "all equipment of this business" (the second one in name
+ * order); work_center_id gets its own index because scope filters on it (H2 adds one for
+ * every foreign key by itself, PostgreSQL does not).
  */
 @Entity
 @Table(name = "equipment",
-        uniqueConstraints = {
-            @UniqueConstraint(name = Equipment.UK_NAME, columnNames = {"business_id", "name_key"}),
-            @UniqueConstraint(name = Equipment.UK_CODE, columnNames = {"business_id", "code_key"})
-        },
-        indexes = @Index(name = "idx_equipment_work_center", columnList = "work_center_id"))
+        uniqueConstraints =
+            @UniqueConstraint(name = Equipment.UK_CODE, columnNames = {"business_id", "code_key"}),
+        indexes = {
+            @Index(name = "idx_equipment_work_center", columnList = "work_center_id"),
+            @Index(name = "idx_equipment_business_name", columnList = "business_id, name_key")
+        })
 @Check(constraints = "LENGTH(TRIM(name)) > 0 AND name = TRIM(name)"
         + " AND LENGTH(TRIM(equipment_code)) > 0 AND equipment_code = TRIM(equipment_code)"
         + " AND (manufacturer IS NULL OR (LENGTH(TRIM(manufacturer)) > 0 AND manufacturer = TRIM(manufacturer)))"
@@ -39,7 +45,6 @@ import org.hibernate.annotations.Check;
         + " AND (serial_number IS NULL OR (LENGTH(TRIM(serial_number)) > 0 AND serial_number = TRIM(serial_number)))")
 public class Equipment {
 
-    public static final String UK_NAME = "uk_equipment_business_name";
     public static final String UK_CODE = "uk_equipment_business_code";
 
     @Id

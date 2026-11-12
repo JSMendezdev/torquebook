@@ -61,11 +61,13 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-10-31 | "Task cards" renamed "maintenance task cards" (generic) | Avoid military terminology |
 | 2026-11-11 | Equipment permission proposal approved with changes: "Rename / retire a department: Administrator only" added; "Edit / retire equipment" split so retiring is Administrator-only | Owner decision |
 | 2026-11-11 | Equipment code added as a required field, unique per business | Owner decision after equipment research |
+| 2026-11-11 | Equipment names no longer need to be unique per business (this narrows Input validation rule 4 for equipment: the duplicate rule applies to the equipment code, not the name) | Owner decision: shops have identical machines in different bays |
 | 2026-11-11 | New planned requirement: support 300-1000 users per business (see "Planned: scale and deployment") | Owner decision |
 
 ## Input validation rules
-Added 2026-10-31. Applies to department names now, and to work center and equipment names
-when those features are built.
+Added 2026-10-31. Applies to department and work center names. For equipment (changed
+2026-11-11): rules 1-3 apply to the equipment name and the equipment code, but the duplicate
+rule (rule 4) applies to the equipment CODE only; equipment names may repeat.
 
 1. Trim leading and trailing spaces before validating or saving.
 2. Reject empty or whitespace-only names.
@@ -135,6 +137,10 @@ Step 4 and is not built.
 Owner decisions:
 - Equipment code is required and unique per business (case-insensitive), with the same
   trim / empty / 100-character rules as names.
+- Equipment NAMES do not need to be unique (decided 2026-11-11, after Part A): shops have
+  identical machines in different bays; the code tells them apart. The name keeps the trim /
+  empty / 100-character rules. This replaces the earlier default "equipment names are unique
+  per business".
 - Retiring equipment is Administrator-only for now. Retire, never hard delete.
 - Work-center names stay unique per business for now.
 - First-prototype fields: work center, name, equipment code, optional manufacturer, model and
@@ -154,7 +160,6 @@ Owner decisions:
 - "Must fix before Step 4" review items are folded into Part A or D with tests.
 
 Defaults proposed by Claude and not objected to (change by telling Claude):
-- Equipment names are unique per business, following the Input validation rules.
 - Optional fields (manufacturer, model, serial number): trimmed, blank stored as NULL, max 100
   characters, no uniqueness rule.
 - Retired is final in the first prototype (no un-retire); retired equipment is read-only and

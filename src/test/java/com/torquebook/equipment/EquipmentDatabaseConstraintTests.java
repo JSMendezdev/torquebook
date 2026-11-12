@@ -78,13 +78,13 @@ class EquipmentDatabaseConstraintTests {
     @Test void untrimmedNameRejected() { expectRejected(() -> saveNamed(a, " Fan ")); }
     @Test void name101CharactersRejected() { expectRejected(() -> saveNamed(a, "x".repeat(101))); }
     @Test void name100CharactersAccepted() { saveNamed(a, "x".repeat(100)); }
-    @Test void duplicateNameRejected() {
+    @Test void duplicateNameAccepted() {
         saveNamed(a, "Fan");
-        expectRejected(() -> saveNamed(a, "Fan"));
+        saveNamed(a, "Fan");
     }
-    @Test void duplicateNameDifferentCaseRejected() {
+    @Test void duplicateNameDifferentCaseAccepted() {
         saveNamed(a, "Fan");
-        expectRejected(() -> saveNamed(a, "FAN"));
+        saveNamed(a, "FAN");
     }
     @Test void sameNameOtherBusinessAccepted() {
         saveNamed(a, "Fan");
@@ -147,24 +147,12 @@ class EquipmentDatabaseConstraintTests {
     }
 
     // ---- the service can tell WHICH rule the database enforced ----
-    @Test void databaseNameViolationIsReportedAsDuplicateName() {
-        saveNamed(a, "Fan");
-        try {
-            saveNamed(a, "fan");
-        } catch (DataIntegrityViolationException e) {
-            assertThat(EquipmentService.translate(e, "fan", "c"))
-                    .isInstanceOf(DuplicateNameException.class).hasMessageContaining("named");
-            return;
-        }
-        throw new AssertionError("expected the database to reject the duplicate name");
-    }
-
     @Test void databaseCodeViolationIsReportedAsDuplicateCode() {
         saveCoded(a, "EQ-1");
         try {
             saveCoded(a, "eq-1");
         } catch (DataIntegrityViolationException e) {
-            assertThat(EquipmentService.translate(e, "n", "eq-1"))
+            assertThat(EquipmentService.translate(e, "eq-1"))
                     .isInstanceOf(DuplicateNameException.class).hasMessageContaining("code");
             return;
         }
@@ -175,7 +163,7 @@ class EquipmentDatabaseConstraintTests {
         try {
             saveNamed(a, "x".repeat(101));
         } catch (DataIntegrityViolationException e) {
-            assertThat(EquipmentService.translate(e, "n", "c")).isSameAs(e);
+            assertThat(EquipmentService.translate(e, "c")).isSameAs(e);
             return;
         }
         throw new AssertionError("expected the database to reject the over-length name");
@@ -193,9 +181,17 @@ class EquipmentDatabaseConstraintTests {
         assertThat(indexesStartingWith("WORK_CENTER_ID")).contains("IDX_EQUIPMENT_WORK_CENTER");
     }
 
-    @Test void businessIdLeadsBothUniqueIndexes() {
+    @Test void businessIdLeadsTheCodeUniqueIndexAndTheNameIndex() {
         List<String> names = indexesStartingWith("BUSINESS_ID");
-        assertThat(names).anyMatch(n -> n.startsWith("UK_EQUIPMENT_BUSINESS_NAME"));
         assertThat(names).anyMatch(n -> n.startsWith("UK_EQUIPMENT_BUSINESS_CODE"));
+        assertThat(names).contains("IDX_EQUIPMENT_BUSINESS_NAME");
+    }
+
+    @Test void thereIsNoUniqueConstraintOnTheName() {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS"
+                        + " WHERE TABLE_NAME = 'EQUIPMENT' AND CONSTRAINT_TYPE = 'UNIQUE'",
+                Integer.class);
+        assertThat(count).isEqualTo(1);
     }
 }
