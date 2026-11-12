@@ -189,3 +189,37 @@ block it.
 | Password reset | Planned, not implemented |
 | Load testing to confirm 1000 users | Planned, not implemented |
 | Removing the demo users | Planned, not implemented |
+
+## Security requirements
+Status: **PLANNED, NOT IMPLEMENTED.** Added 2026-11-11 after a security review of steps 1-4A
+against the OWASP Top 10. Nothing in this section is built or tested yet.
+
+### Belongs in Part D or later MVP steps (planned)
+| Requirement | Where |
+|---|---|
+| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Step 4 Parts B and C, then every later step |
+| Registering or editing equipment checks the caller's role and that the target work center is in their scope (today `EquipmentService.register` trusts its caller) | Step 4 Part C |
+| IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Step 4 Part C, organization page in Part D |
+| Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Parts D and B |
+| `OrgService` reports "duplicate" only when the unique constraint really failed (as `EquipmentService` already does) | Part D |
+| Any new SQL uses bound parameters only; no SQL built by joining strings | Every step |
+| Templates use escaped output only (`th:text`); `th:utext` is not used | Every step |
+| Every state-changing action is a POST form with a CSRF token; no changes through GET links | Every step |
+| A role change or disabled account takes effect without waiting for the user to log in again | When user management is built |
+| Password rules (minimum length, no reuse of the username) | When user management is built |
+| Maintenance completion and assignment record who did it and when, from the stored account | Steps 6-8 |
+| Own error pages for 404 and 500 that show no technical detail | Later MVP step |
+
+### Required before any real deployment (planned)
+| Requirement | Status |
+|---|---|
+| HTTPS only, with the session cookie marked Secure and SameSite, and HSTS | Planned, not implemented |
+| Account lockout and rate limiting on login | Planned, not implemented |
+| Audit logs (logins, failed logins, permission denials, changes to data) | Planned, not implemented |
+| Secrets management (database password and any keys outside the code and the repository) | Planned, not implemented |
+| Removing the demo users and the demo seeder | Planned, not implemented |
+| PostgreSQL with a least-privilege database user (no schema-owner rights for the app) | Planned, not implemented |
+| Backups, with a tested restore | Planned, not implemented |
+| Remove the unused H2 console dependency | Planned, not implemented |
+| A supported long-term Java version and a dependency vulnerability scan in the build | Planned, not implemented |
+| Database schema managed by migration scripts, not generated at startup | Planned, not implemented |
