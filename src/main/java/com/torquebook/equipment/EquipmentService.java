@@ -4,9 +4,9 @@ import com.torquebook.domain.Business;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.EquipmentRepository;
 import com.torquebook.domain.WorkCenter;
+import com.torquebook.org.ConstraintErrors;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.NameRules;
-import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,9 +55,7 @@ public class EquipmentService {
      * unchanged so a real bug is not hidden behind a "duplicate" message.
      */
     static RuntimeException translate(DataIntegrityViolationException e, String code) {
-        String detail = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);
-        if (detail.contains(Equipment.UK_CODE)) return duplicateCode(code);
-        return e;
+        return ConstraintErrors.violates(e, Equipment.UK_CODE) ? duplicateCode(code) : e;
     }
 
     private static DuplicateNameException duplicateCode(String code) {

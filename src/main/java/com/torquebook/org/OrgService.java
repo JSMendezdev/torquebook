@@ -31,7 +31,7 @@ public class OrgService {
             return departments.saveAndFlush(new Department(business, name));
         } catch (DataIntegrityViolationException e) {
             // Two requests racing: the database unique constraint is the final guard.
-            throw duplicate("department", name);
+            throw translate(e, Department.UK_NAME, "department", name);
         }
     }
 
@@ -47,8 +47,17 @@ public class OrgService {
         try {
             return workCenters.saveAndFlush(new WorkCenter(business, department, name));
         } catch (DataIntegrityViolationException e) {
-            throw duplicate("work center", name);
+            throw translate(e, WorkCenter.UK_NAME, "work center", name);
         }
+    }
+
+    /**
+     * Says "duplicate" only when the unique-name constraint is what failed; any other database
+     * error is returned unchanged so a real bug is not hidden behind a "duplicate" message.
+     */
+    static RuntimeException translate(DataIntegrityViolationException e, String constraint,
+                                      String kind, String name) {
+        return ConstraintErrors.violates(e, constraint) ? duplicate(kind, name) : e;
     }
 
     private static DuplicateNameException duplicate(String kind, String name) {

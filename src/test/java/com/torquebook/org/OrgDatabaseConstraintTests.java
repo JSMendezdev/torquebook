@@ -91,4 +91,53 @@ class OrgDatabaseConstraintTests {
         saveWorkCenter(a, "Bay 1");
         saveWorkCenter(b, "Bay 1");
     }
+
+    // ---- OrgService says "duplicate" only when the unique-name rule is what failed ----
+    @Test void departmentNameViolationIsReportedAsDuplicate() {
+        saveDepartment(a, "Garage");
+        try {
+            saveDepartment(a, "garage");
+        } catch (DataIntegrityViolationException e) {
+            org.assertj.core.api.Assertions.assertThat(
+                    OrgService.translate(e, Department.UK_NAME, "department", "garage"))
+                    .isInstanceOf(DuplicateNameException.class);
+            return;
+        }
+        throw new AssertionError("expected the database to reject the duplicate department");
+    }
+
+    @Test void workCenterNameViolationIsReportedAsDuplicate() {
+        saveWorkCenter(a, "Bay 1");
+        try {
+            saveWorkCenter(a, "bay 1");
+        } catch (DataIntegrityViolationException e) {
+            org.assertj.core.api.Assertions.assertThat(
+                    OrgService.translate(e, WorkCenter.UK_NAME, "work center", "bay 1"))
+                    .isInstanceOf(DuplicateNameException.class);
+            return;
+        }
+        throw new AssertionError("expected the database to reject the duplicate work center");
+    }
+
+    @Test void otherDepartmentViolationsAreNotMislabelledAsDuplicates() {
+        try {
+            saveDepartment(a, "x".repeat(101));
+        } catch (DataIntegrityViolationException e) {
+            org.assertj.core.api.Assertions.assertThat(
+                    OrgService.translate(e, Department.UK_NAME, "department", "x")).isSameAs(e);
+            return;
+        }
+        throw new AssertionError("expected the database to reject the over-length name");
+    }
+
+    @Test void otherWorkCenterViolationsAreNotMislabelledAsDuplicates() {
+        try {
+            saveWorkCenter(a, "   ");
+        } catch (DataIntegrityViolationException e) {
+            org.assertj.core.api.Assertions.assertThat(
+                    OrgService.translate(e, WorkCenter.UK_NAME, "work center", "x")).isSameAs(e);
+            return;
+        }
+        throw new AssertionError("expected the database to reject the blank name");
+    }
 }
