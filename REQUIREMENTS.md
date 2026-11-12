@@ -108,6 +108,20 @@ Still NOT enforced (the data does not exist yet):
 - Post-MVP: inspection and spot-check scope for Department Manager / Supervisor.
 Until these are added, no scoped feature may be built before its scope check.
 
+## Step 4 Part D notes (organization page retrofit, 2026-11-12)
+- The organization page is now a menu plus three lists: `/org/departments`, `/org/work-centers`
+  and `/org/people`. Each shows 25 rows per page with a "contains" search box.
+- `OrgScope` chooses one database query per scope level; nothing is loaded and filtered in
+  Java. A test (`RepositoryBoundsTests`) fails the build if a repository list method has no
+  page limit.
+- Indexes declared on `app_user.business_id`, `app_user.department_id`,
+  `app_user.work_center_id` and `work_center.department_id`.
+- The department dropdown on the "create work center" form lists id and name only, capped
+  at 200, like the approved work-center dropdown.
+- The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
+  with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
+  another business's id for each non-administrator role.
+
 ## Build step 3 notes (2026-10-31)
 - "Create a work center" was added as its own permission, `CREATE_WORK_CENTER`, Administrator
   only, as instructed. It is not in the original approved table; see the matrix below.
@@ -199,9 +213,9 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 |---|---|
 | Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Step 4 Parts B and C, then every later step |
 | Registering or editing equipment checks the caller's role and that the target work center is in their scope (today `EquipmentService.register` trusts its caller) | Step 4 Part C |
-| IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Step 4 Part C, organization page in Part D |
-| Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Parts D and B |
-| `OrgService` reports "duplicate" only when the unique constraint really failed (as `EquipmentService` already does) | Part D |
+| IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: Part C |
+| Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: Part B |
+| `OrgService` reports "duplicate" only when the unique constraint really failed (as `EquipmentService` already does) | Done in Part D (2026-11-12) |
 | Any new SQL uses bound parameters only; no SQL built by joining strings | Every step |
 | Templates use escaped output only (`th:text`); `th:utext` is not used | Every step |
 | Every state-changing action is a POST form with a CSRF token; no changes through GET links | Every step |

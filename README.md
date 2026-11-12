@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. Evidence: 188 automated tests pass (`./mvnw test`, 2026-11-11; 189 before the duplicate-name test was removed when equipment names stopped being unique). Built: build steps 1-3 (login, backend role permissions, organizational structure) and Step 4 Part A (equipment records in the database with validation rules, constraints, indexes and four seeded machines; no equipment pages yet). Browser-tested by the owner: steps 1 and 2 only. NOT done: the rest of Step 4 (organization page retrofit, equipment pages, register/edit/retire), task cards, tasks, assignment, completion, history (steps 5-8). This is not an MVP yet.
+**Status:** in development. Evidence: 237 automated tests pass on Java 25 (`./mvnw test`, 2026-11-12). Built: build steps 1-3 (login, backend role permissions, organizational structure), Step 4 Part A (equipment records in the database, no pages yet) and Part D (organization pages paginated and searchable, scope applied in the database query, indexes on the foreign keys). Browser-tested by the owner: steps 1 and 2 only; Step 3 is waiting for the owner's browser test. NOT done: Step 4 Parts B and C (equipment pages, register/edit/retire), task cards, tasks, assignment, completion, history (steps 5-8). This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
