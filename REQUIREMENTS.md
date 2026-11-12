@@ -59,6 +59,9 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-10-31 | Role names changed to generic names: Administrator, Department Manager, Work Center Supervisor, Technician (replacing the original Navy-inspired role names; owner to fill in the exact old names if wanted for the record) | Avoid military terminology/branding |
 | 2026-10-31 | Divisions level of the hierarchy postponed (not in MVP) | Scope control; hierarchy is Business > Departments > Work Centers > Users |
 | 2026-10-31 | "Task cards" renamed "maintenance task cards" (generic) | Avoid military terminology |
+| 2026-11-11 | Equipment permission proposal approved with changes: "Rename / retire a department: Administrator only" added; "Edit / retire equipment" split so retiring is Administrator-only | Owner decision |
+| 2026-11-11 | Equipment code added as a required field, unique per business | Owner decision after equipment research |
+| 2026-11-11 | New planned requirement: support 300-1000 users per business (see "Planned: scale and deployment") | Owner decision |
 
 ## Input validation rules
 Added 2026-10-31. Applies to department names now, and to work center and equipment names
@@ -93,6 +96,8 @@ checks later features must reuse.
 
 Still NOT enforced (the data does not exist yet):
 - **Step 4 (equipment):** equipment access scoped by department / work center.
+- **Step 6 (assignment), equipment:** a Technician may view only equipment on maintenance
+  assigned to them; until then a Technician sees no equipment.
 - **Step 6 (assignment):** "assigned maintenance" means assigned to the logged-in user; a
   Supervisor may assign only within their work center, a Department Manager only within their
   department (use `OrgScope`).
@@ -108,14 +113,55 @@ Until these are added, no scoped feature may be built before its scope check.
   are unique per business (not only per department).
 - Database enforcement also includes a CHECK that the name is non-empty and already trimmed.
 
-## Equipment and work-center permissions (PROPOSED, not coded, awaiting approval)
+## Equipment and work-center permissions (APPROVED 2026-11-11, not coded yet)
+Approved by the owner on 2026-11-11 with two changes to the proposal: "Rename / retire a
+department: Administrator only" was added, and retiring equipment was split from editing and
+made Administrator-only.
+
 | Capability | Admin | Dept Manager | Supervisor | Technician |
 |---|---|---|---|---|
 | Create a work center | Y (coded) | N | N | N |
 | Rename / retire a work center | Y | N | N | N |
+| Rename / retire a department | Y | N | N | N |
 | Register equipment | Y | Y, own department | N | N |
-| Edit / retire equipment | Y | Y, own department | N | N |
+| Edit equipment | Y | Y, own department | N | N |
+| Retire equipment | Y | N | N | N |
 | View equipment | Y, all | Y, own department | Y, own work center | Only equipment on maintenance assigned to them |
+
+Rename / retire for departments and work centers is a recorded rule only; it is not part of
+Step 4 and is not built.
+
+## Step 4 decisions (equipment registration, 2026-11-11)
+Owner decisions:
+- Equipment code is required and unique per business (case-insensitive), with the same
+  trim / empty / 100-character rules as names.
+- Retiring equipment is Administrator-only for now. Retire, never hard delete.
+- Work-center names stay unique per business for now.
+- First-prototype fields: work center, name, equipment code, optional manufacturer, model and
+  serial number, status (active, out of service, retired).
+- Seed four fictional machines matching the sample task cards: AC-200 air compressor, BG-50
+  backup generator, VF-12 ventilation fan, HP-7 hydraulic pump.
+- Postponed: parent/child equipment, categories, custom fields, barcodes, photos, parts, bulk
+  import, history tab.
+- Scale (see "Planned: scale and deployment"): equipment, users and the organization page are
+  paginated and searchable with scope applied in the database query; "contains" search with
+  `%` and `_` escaped; the work-center dropdown lists in-scope work centers (id and name only),
+  capped at 200, a search box can come later; relationships stay eagerly loaded until after
+  the MVP.
+- Build order: Part A (equipment data, rules, indexes), Part D (organization page retrofit:
+  pagination, scope in queries, indexes on existing tables), Part B (viewing equipment),
+  Part C (register, edit, retire). The owner browser-tests Step 3 once, after Part D.
+- "Must fix before Step 4" review items are folded into Part A or D with tests.
+
+Defaults proposed by Claude and not objected to (change by telling Claude):
+- Equipment names are unique per business, following the Input validation rules.
+- Optional fields (manufacturer, model, serial number): trimmed, blank stored as NULL, max 100
+  characters, no uniqueness rule.
+- Retired is final in the first prototype (no un-retire); retired equipment is read-only and
+  hidden from the default list.
+- Equipment outside the user's scope returns 404, not 403.
+- New permissions: VIEW_EQUIPMENT, REGISTER_EQUIPMENT, EDIT_EQUIPMENT, RETIRE_EQUIPMENT.
+- A Technician sees no equipment until Step 6 (assignment) exists.
 
 ## Planned: scale and deployment
 Status: **PLANNED, NOT IMPLEMENTED.** Added 2026-11-11. Nothing in this section is built or
