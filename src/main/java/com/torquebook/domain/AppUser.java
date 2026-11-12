@@ -7,7 +7,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 /**
  * A person who can log in. The role is stored here, in the database, so the backend
@@ -15,6 +17,12 @@ import jakarta.persistence.ManyToOne;
  * Department and work center say where the user works; they are the basis of scope checks.
  */
 @Entity
+@Table(name = "app_user", indexes = {
+    // H2 indexes every foreign key by itself; PostgreSQL does not, so they are declared here.
+    @Index(name = "idx_app_user_business", columnList = "business_id"),
+    @Index(name = "idx_app_user_department", columnList = "department_id"),
+    @Index(name = "idx_app_user_work_center", columnList = "work_center_id")
+})
 public class AppUser {
 
     @Id

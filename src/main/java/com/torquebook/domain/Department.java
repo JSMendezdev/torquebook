@@ -20,10 +20,12 @@ import org.hibernate.annotations.Check;
  */
 @Entity
 @Table(name = "department",
-        uniqueConstraints = @UniqueConstraint(name = "uk_department_business_name",
+        uniqueConstraints = @UniqueConstraint(name = Department.UK_NAME,
                 columnNames = {"business_id", "name_key"}))
 @Check(constraints = "LENGTH(TRIM(name)) > 0 AND name = TRIM(name)")
 public class Department {
+
+    public static final String UK_NAME = "uk_department_business_name";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
