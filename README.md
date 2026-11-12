@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. Evidence: 104 automated tests pass (`./mvnw test`). Done so far: build steps 1-3 (login, backend role permissions, organizational structure: departments, work centers, users assigned to them, name validation, department/work-center scope on the organization page). NOT done: equipment, task cards, tasks, assignment, completion, history (build steps 4-8), and scope checks for features that do not exist yet. This is not an MVP yet.
+**Status:** in development. Evidence: 189 automated tests pass (`./mvnw test`, 2026-11-11). Built: build steps 1-3 (login, backend role permissions, organizational structure) and Step 4 Part A (equipment records in the database with validation rules, constraints, indexes and four seeded machines; no equipment pages yet). Browser-tested by the owner: steps 1 and 2 only. NOT done: the rest of Step 4 (organization page retrofit, equipment pages, register/edit/retire), task cards, tasks, assignment, completion, history (steps 5-8). This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -49,6 +49,14 @@ Enforcement note: the table is enforced by role in the backend. Department / wor
 ## Seeded demo organization (fictional)
 Departments: Shop Floor (work centers Bay A, Bay B) and Facilities (work center Building Systems).
 demo.admin: none (org-wide) | demo.manager: Shop Floor | demo.supervisor and demo.tech: Shop Floor / Bay A.
+
+Seeded equipment (fictional, matches sample task cards TC-001 to TC-004; no pages show it yet):
+| Code | Name | Model | Work center |
+|---|---|---|---|
+| EQ-001 | Shop Air Compressor | AC-200 | Bay A |
+| EQ-002 | Backup Generator | BG-50 | Building Systems |
+| EQ-003 | Ventilation Fan | VF-12 | Building Systems |
+| EQ-004 | Hydraulic Pump | HP-7 | Bay B |
 
 ## Stack and version choice
 Java 24, Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
