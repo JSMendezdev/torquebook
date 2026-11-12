@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Work centers</title></head>
+<body>
+<h1>Work centers</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<form th:replace="~{fragments :: search('/org/work-centers', ${q})}"></form>
+<ul><li th:each="w : ${page.content}" th:text="${w.name + ' (' + w.department.name + ')'}">WC</li></ul>
+<div th:replace="~{fragments :: pager(${page}, '/org/work-centers', ${q})}"></div>
+
+<form th:if="${canCreate}" th:action="@{/org/work-centers}" method="post">
+    <label>New work center <input type="text" name="name"></label>
+    <label>in department
+        <select name="departmentId">
+            <option th:each="d : ${departmentOptions}" th:value="${d.id}" th:text="${d.name}">Dept</option>
+        </select></label>
+    <button type="submit">Create work center</button>
+</form>
+
+<p><a th:href="@{/org}">Back to organization</a></p>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - People</title></head>
+<body>
+<h1>People</h1>
+
+<form th:replace="~{fragments :: search('/org/people', ${q})}"></form>
+<table>
+    <tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Work center</th></tr>
+    <tr th:each="u : ${page.content}">
+        <td th:text="${u.displayName}">Name</td>
+        <td th:text="${u.username}">username</td>
+        <td th:text="${u.role.label}">Role</td>
+        <td th:text="${u.department != null ? u.department.name : '-'}">Dept</td>
+        <td th:text="${u.workCenter != null ? u.workCenter.name : '-'}">WC</td>
+    </tr>
+</table>
+<div th:replace="~{fragments :: pager(${page}, '/org/people', ${q})}"></div>
+
+<p><a th:href="@{/org}">Back to organization</a></p>
+</body>
+</html>

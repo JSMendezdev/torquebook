@@ -2,9 +2,7 @@ package com.torquebook.org;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,7 +13,6 @@ import com.torquebook.domain.BusinessRepository;
 import com.torquebook.domain.Department;
 import com.torquebook.domain.DepartmentRepository;
 import com.torquebook.domain.WorkCenterRepository;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,24 +43,14 @@ class OrgAdminPageTests {
     }
 
     private Long deptId(String name) {
-        return departments.findByBusinessOrderByName(myBusiness()).stream()
-                .filter(d -> d.getName().equals(name)).findFirst().orElseThrow().getId();
-    }
-
-    @Test
-    @WithUserDetails("demo.admin")
-    void adminSeesOrgPageWithForms() throws Exception {
-        mvc.perform(get("/org")).andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("Shop Floor")))
-                .andExpect(content().string(Matchers.containsString("Bay A")))
-                .andExpect(content().string(Matchers.containsString("Create department")));
+        return departments.findByBusinessAndNameKey(myBusiness(), NameRules.key(name)).orElseThrow().getId();
     }
 
     @Test
     @WithUserDetails("demo.admin")
     void adminCreatesDepartmentAndNameIsTrimmed() throws Exception {
         mvc.perform(post("/org/departments").with(csrf()).param("name", "  Paint Shop  "))
-                .andExpect(redirectedUrl("/org"))
+                .andExpect(redirectedUrl("/org/departments"))
                 .andExpect(flash().attribute("message", "Department \"Paint Shop\" created."));
         assertThat(departmentExists("Paint Shop")).isTrue();
     }
@@ -100,6 +87,7 @@ class OrgAdminPageTests {
     void adminCreatesWorkCenter() throws Exception {
         mvc.perform(post("/org/work-centers").with(csrf())
                         .param("name", " Bay C ").param("departmentId", deptId("Shop Floor").toString()))
+                .andExpect(redirectedUrl("/org/work-centers"))
                 .andExpect(flash().attribute("message", "Work center \"Bay C\" created."));
         assertThat(workCenters.existsByBusinessAndNameKey(myBusiness(), "bay c")).isTrue();
     }
@@ -127,6 +115,42 @@ class OrgAdminPageTests {
                 .andExpect(flash().attribute("error", "Choose a department from your business."));
         assertThat(workCenters.count()).isEqualTo(before);
     }
+
+    @Test
+    @WithUserDetails("demo.admin")
+    void workCenterWithUnknownOrMissingDepartmentIdIsRejected() throws Exception {
+        long before = workCenters.count();
+        mvc.perform(post("/org/work-centers").with(csrf()).param("name", "Ghost").param("departmentId", "999999"))
+                .andExpect(flash().attribute("error", "Choose a department from your business."));
+        mvc.perform(post("/org/work-centers").with(csrf()).param("name", "Ghost"))
+                .andExpect(flash().attribute("error", "Choose a department from your business."));
+        assertThat(workCenters.count()).isEqualTo(before);
+    }
+
+    /** A non-admin sending ANY department id (own, another department's, another business's) is refused. */
+    private void deniedForEveryDepartmentId() throws Exception {
+        Business other = businesses.save(new Business("Other Co 3"));
+        Department foreign = org.createDepartment(other, "Foreign 3");
+        long before = workCenters.count();
+        for (Long id : new Long[] {deptId("Shop Floor"), deptId("Facilities"), foreign.getId()}) {
+            mvc.perform(post("/org/work-centers").with(csrf())
+                            .param("name", "Sneaky").param("departmentId", id.toString()))
+                    .andExpect(status().isForbidden());
+        }
+        assertThat(workCenters.count()).isEqualTo(before);
+    }
+
+    @Test
+    @WithUserDetails("demo.manager")
+    void managerCannotCreateWorkCenterInOwnOtherOrForeignDepartment() throws Exception { deniedForEveryDepartmentId(); }
+
+    @Test
+    @WithUserDetails("demo.supervisor")
+    void supervisorCannotCreateWorkCenterInOwnOtherOrForeignDepartment() throws Exception { deniedForEveryDepartmentId(); }
+
+    @Test
+    @WithUserDetails("demo.tech")
+    void technicianCannotCreateWorkCenterInOwnOtherOrForeignDepartment() throws Exception { deniedForEveryDepartmentId(); }
 
     @Test
     @WithUserDetails("demo.manager")

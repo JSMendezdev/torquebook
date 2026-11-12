@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Departments</title></head>
+<body>
+<h1>Departments</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<form th:replace="~{fragments :: search('/org/departments', ${q})}"></form>
+<ul><li th:each="d : ${page.content}" th:text="${d.name}">Dept</li></ul>
+<div th:replace="~{fragments :: pager(${page}, '/org/departments', ${q})}"></div>
+
+<form th:if="${canCreate}" th:action="@{/org/departments}" method="post">
+    <label>New department <input type="text" name="name"></label>
+    <button type="submit">Create department</button>
+</form>
+
+<p><a th:href="@{/org}">Back to organization</a></p>
+</body>
+</html>

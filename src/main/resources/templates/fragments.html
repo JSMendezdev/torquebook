@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Search box. A GET form: searching changes nothing, so the text travels in the address bar. -->
+<form th:fragment="search(path, q)" th:action="@{${path}}" method="get">
+    <label>Search <input type="text" name="q" th:value="${q}" maxlength="100"></label>
+    <button type="submit">Search</button>
+    <a th:if="${q != ''}" th:href="@{${path}}">Clear</a>
+</form>
+
+<!-- Page numbers and Previous / Next links that keep the current search. -->
+<div th:fragment="pager(page, path, q)">
+    <p th:if="${page.totalElements == 0}" class="empty">No results.</p>
+    <p th:if="${page.totalElements > 0}" class="paging">
+        Page <span th:text="${page.number + 1}">1</span>
+        of <span th:text="${page.totalPages}">1</span>
+        (<span th:text="${page.totalElements}">0</span> total)
+    </p>
+    <p>
+        <a th:if="${page.hasPrevious()}" th:href="@{${path}(q=${q}, page=${page.number - 1})}">Previous</a>
+        <a th:if="${page.hasNext()}" th:href="@{${path}(q=${q}, page=${page.number + 1})}">Next</a>
+    </p>
+</div>
+
+</body>
+</html>
