@@ -16,7 +16,7 @@
     <table th:if="${page.totalElements > 0}">
         <tr><th>Code</th><th>Name</th><th>Model</th><th>Work center</th><th>Department</th><th>Status</th></tr>
         <tr th:each="e : ${page.content}">
-            <td th:text="${e.equipmentCode}">EQ-000</td>
+            <td><a th:href="@{/equipment/{id}(id=${e.id})}" th:text="${e.equipmentCode}">EQ-000</a></td>
             <td th:text="${e.name}">Name</td>
             <td th:text="${e.model != null ? e.model : '-'}">Model</td>
             <td th:text="${e.workCenter.name}">WC</td>

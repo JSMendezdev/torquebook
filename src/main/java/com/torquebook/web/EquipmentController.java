@@ -9,6 +9,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
@@ -36,5 +37,14 @@ public class EquipmentController {
         model.addAttribute("q", SearchText.clean(q));
         model.addAttribute("assignedOnly", equipment.seesOnlyAssignedEquipment(me));
         return "equipment-list";
+    }
+
+    // The pattern only matches digits, so "/equipment/abc" is an ordinary 404, never a 500.
+    @PreAuthorize("hasAuthority('VIEW_EQUIPMENT')")
+    @GetMapping("/equipment/{id:[0-9]{1,18}}")
+    String detail(@PathVariable Long id, Principal principal, Model model) {
+        AppUser me = currentUser.require(principal);
+        model.addAttribute("e", equipment.requireVisibleTo(me, id)); // 404 if out of scope
+        return "equipment-detail";
     }
 }

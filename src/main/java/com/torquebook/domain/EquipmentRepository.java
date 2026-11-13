@@ -20,6 +20,10 @@ public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
 
     Optional<Equipment> findByBusinessAndCodeKey(Business business, String codeKey);
 
+    /** One machine by id, but only inside the given business. */
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department"})
+    Optional<Equipment> findByIdAndBusiness(Long id, Business business);
+
     String MATCHES = " and e.status in :statuses"
             + " and (e.nameKey like :pattern escape '!' or e.codeKey like :pattern escape '!')";
 

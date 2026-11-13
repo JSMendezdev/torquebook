@@ -8,6 +8,7 @@ import com.torquebook.domain.WorkCenter;
 import com.torquebook.org.ConstraintErrors;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.NameRules;
+import com.torquebook.org.OrgScope;
 import com.torquebook.org.Paging;
 import com.torquebook.org.SearchText;
 import com.torquebook.security.Permission;
@@ -30,9 +31,11 @@ public class EquipmentService {
     private static final Sort BY_NAME = Sort.by("nameKey", "id");
 
     private final EquipmentRepository equipment;
+    private final OrgScope scope;
 
-    public EquipmentService(EquipmentRepository equipment) {
+    public EquipmentService(EquipmentRepository equipment, OrgScope scope) {
         this.equipment = equipment;
+        this.scope = scope;
     }
 
     /**
@@ -59,6 +62,25 @@ public class EquipmentService {
                     : equipment.searchInWorkCenter(business, user.getWorkCenter(), filter.statuses(), pattern, p);
         }
         return Page.empty(p); // TODO(Step 6): equipment on maintenance assigned to this user
+    }
+
+    /**
+     * One machine, if this user may see it. The id came from the browser, so it is never
+     * trusted: the machine must be in the user's own business AND in their scope. Anything
+     * else (unknown id, another business, another department or work center, or a Technician
+     * before Step 6) throws EquipmentNotFoundException, which the browser sees as 404.
+     */
+    @Transactional(readOnly = true)
+    public Equipment requireVisibleTo(AppUser user, Long id) {
+        if (id == null || seesOnlyAssignedEquipment(user)) { // TODO(Step 6): assigned equipment
+            throw new EquipmentNotFoundException();
+        }
+        Equipment e = equipment.findByIdAndBusiness(id, user.getBusiness())
+                .orElseThrow(EquipmentNotFoundException::new);
+        if (!scope.canAccessWorkCenter(user, e.getWorkCenter())) {
+            throw new EquipmentNotFoundException();
+        }
+        return e;
     }
 
     /** True for a role whose equipment view depends on assignment (today: the Technician). */
