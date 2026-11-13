@@ -17,7 +17,7 @@ later; the MVP supports one business.
 ## Roles
 | Role | Scope |
 |---|---|
-| Administrator | Whole business (program owner) |
+| Administrator | Own business only: everything inside their own business, never another business's data |
 | Department Manager | Own department |
 | Work Center Supervisor | Own work center |
 | Technician | Own assigned maintenance |

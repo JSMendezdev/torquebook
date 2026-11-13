@@ -14,6 +14,11 @@ Business > Departments > Work Centers (teams) > Users. Divisions postponed.
 ## Roles
 Administrator, Department Manager, Work Center Supervisor, Technician.
 
+**Administrator means own business only.** "Org-wide", "all" and "any" for an Administrator
+always mean everything inside the Administrator's own business. No role, including the
+Administrator, can see or change another business's data. Every query filters by
+`business_id`, and an ID from another business is treated as not found.
+
 ## Core workflow
 A user finds an equipment item, checks its maintenance due date, and records completed
 maintenance. Starting fields (not final): equipment name/ID, maintenance task, due date,
@@ -89,6 +94,16 @@ Design note (implementation detail, to confirm when first built): a plain unique
 on (business_id, name) is case-sensitive, so the database also needs a case-insensitive form
 of the name (for example a stored lower-case key column included in the unique constraint) for
 rule 4 to hold at the database level.
+
+### Uniqueness, stated per entity (clarified 2026-11-13)
+| Entity | Field | Unique per business (ignoring letter case)? |
+|---|---|---|
+| Department | name | Yes |
+| Work center | name | Yes (per business, not only per department) |
+| Equipment | equipment code | Yes |
+| Equipment | name | No. Equipment names may repeat |
+
+The trim / empty / 100-character rules apply to all four fields.
 
 ## Scope checks still to add
 Build step 2 (2026-10-31) enforced the ROLE part of the permission table (`RolePermissions`).
@@ -177,6 +192,10 @@ Owner decisions:
   backup generator, VF-12 ventilation fan, HP-7 hydraulic pump.
 - Postponed: parent/child equipment, categories, custom fields, barcodes, photos, parts, bulk
   import, history tab.
+- Caller check (clarified 2026-11-13): until Part C1 is built, `EquipmentService.register`
+  has no check of the caller's role or scope; it only checks that the work center belongs to
+  the business. Only the demo seeder and the tests call it. C1 adds the role and scope check
+  inside the service.
 - Scale (see "Planned: scale and deployment"): equipment, users and the organization page are
   paginated and searchable with scope applied in the database query; "contains" search with
   `%` and `_` escaped; the work-center dropdown lists in-scope work centers (id and name only),
