@@ -155,6 +155,29 @@ public class EquipmentService {
         }
     }
 
+    /**
+     * Retires a machine. Administrator only. Retired is final: nothing sets it back, its
+     * details are locked (see Equipment.applyEdit), and it is never deleted, so its history
+     * stays readable.
+     *
+     * @Transactional makes this atomic: every change made inside this method is saved together
+     * or not at all. Today there is one change; Step 5D adds a second one inside the same
+     * boundary.
+     */
+    @Transactional
+    public Equipment retire(AppUser caller, Long id) {
+        requirePermission(caller, Permission.RETIRE_EQUIPMENT);
+        Equipment e = requireVisibleTo(caller, id); // another business or unknown id: 404
+        if (e.isRetired()) {
+            throw new EquipmentLockedException();
+        }
+        // TODO(Step 5D): cancel this machine's open maintenance tasks HERE, inside this same
+        // transaction, so the retirement and the cancellations succeed or fail together.
+        // The task table does not exist yet.
+        e.retire();
+        return equipment.saveAndFlush(e);
+    }
+
     /** An edit may switch between Active and Out of service only. Blank keeps the current one. */
     private static EquipmentStatus editableStatus(String raw, EquipmentStatus current) {
         if (raw == null || raw.isBlank()) return current;

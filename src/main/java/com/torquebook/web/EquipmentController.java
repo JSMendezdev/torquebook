@@ -43,9 +43,13 @@ public class EquipmentController {
     @GetMapping("/equipment")
     String list(@RequestParam(defaultValue = "") String q,
                 @RequestParam(defaultValue = "0") int page,
+                @RequestParam(defaultValue = "current") String show,
                 Principal principal, Model model) {
         AppUser me = currentUser.require(principal);
-        model.addAttribute("page", equipment.listVisibleTo(me, q, StatusFilter.CURRENT, page));
+        StatusFilter filter = StatusFilter.from(show); // unknown values mean "current"
+        model.addAttribute("page", equipment.listVisibleTo(me, q, filter, page));
+        model.addAttribute("show", filter.name().toLowerCase());
+        model.addAttribute("filters", StatusFilter.values());
         model.addAttribute("q", SearchText.clean(q));
         model.addAttribute("assignedOnly", equipment.seesOnlyAssignedEquipment(me));
         model.addAttribute("canRegister", can(me, Permission.REGISTER_EQUIPMENT));
@@ -60,6 +64,7 @@ public class EquipmentController {
         Equipment e = equipment.requireVisibleTo(me, id); // 404 if out of scope
         model.addAttribute("e", e);
         model.addAttribute("canEdit", can(me, Permission.EDIT_EQUIPMENT) && !e.isRetired());
+        model.addAttribute("canRetire", can(me, Permission.RETIRE_EQUIPMENT) && !e.isRetired());
         return "equipment-detail";
     }
 
@@ -132,6 +137,20 @@ public class EquipmentController {
         } catch (InvalidNameException | DuplicateNameException | WorkCenterNotAllowedException e) {
             return form(pageModel, me, typed, id, e.getMessage());
         }
+    }
+
+    // ---- retire (Part C3) ----
+
+    @PreAuthorize("hasAuthority('RETIRE_EQUIPMENT')")
+    @PostMapping("/equipment/{id:[0-9]{1,18}}/retire")
+    String retire(@PathVariable Long id, Principal principal, RedirectAttributes flash) {
+        try {
+            Equipment e = equipment.retire(currentUser.require(principal), id); // 404 if out of scope
+            flash.addFlashAttribute("message", "Equipment \"" + e.getEquipmentCode() + "\" retired.");
+        } catch (EquipmentLockedException e) {
+            flash.addFlashAttribute("error", "This equipment is already retired.");
+        }
+        return "redirect:/equipment/" + id;
     }
 
     /** Fills the shared form page. editingId is null when registering a new machine. */

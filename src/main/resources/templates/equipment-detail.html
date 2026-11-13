@@ -20,6 +20,12 @@
 
 <p th:if="${canEdit}"><a id="edit-link" th:href="@{/equipment/{id}/edit(id=${e.id})}">Edit or move</a></p>
 
+<p th:if="${e.retired}" id="retired-note">This equipment is retired. Its details are locked and it cannot be reactivated.</p>
+
+<form th:if="${canRetire}" id="retire-form" th:action="@{/equipment/{id}/retire(id=${e.id})}" method="post">
+    <button type="submit">Retire this equipment (cannot be undone)</button>
+</form>
+
 <p><a th:href="@{/equipment}">Back to equipment</a></p>
 </body>
 </html>
