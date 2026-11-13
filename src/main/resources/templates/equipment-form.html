@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Equipment form</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1 th:text="${editingId == null ? 'Register equipment' : 'Edit equipment'}">Register equipment</h1>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<form th:action="${editingId == null} ? @{/equipment} : @{/equipment/{id}(id=${editingId})}" method="post">
+    <p><label>Work center
+        <select name="workCenterId">
+            <option th:each="w : ${workCenterOptions}" th:value="${w.id}" th:text="${w.name}"
+                    th:selected="${w.id == form.workCenterId}">Work center</option>
+        </select></label></p>
+    <p><label>Equipment code (required, unique)
+        <input type="text" name="equipmentCode" th:value="${form.equipmentCode}" maxlength="100"></label></p>
+    <p><label>Name (required)
+        <input type="text" name="name" th:value="${form.name}" maxlength="100"></label></p>
+    <p><label>Manufacturer
+        <input type="text" name="manufacturer" th:value="${form.manufacturer}" maxlength="100"></label></p>
+    <p><label>Model
+        <input type="text" name="model" th:value="${form.model}" maxlength="100"></label></p>
+    <p><label>Serial number
+        <input type="text" name="serialNumber" th:value="${form.serialNumber}" maxlength="100"></label></p>
+    <p th:if="${editingId != null}"><label>Status
+        <select name="status">
+            <option value="ACTIVE" th:selected="${form.status == 'ACTIVE'}">Active</option>
+            <option value="OUT_OF_SERVICE" th:selected="${form.status == 'OUT_OF_SERVICE'}">Out of service</option>
+        </select></label></p>
+    <p><button type="submit" th:text="${editingId == null ? 'Register equipment' : 'Save changes'}">Save</button></p>
+</form>
+
+<p><a th:href="${editingId == null} ? @{/equipment} : @{/equipment/{id}(id=${editingId})}">Cancel</a></p>
+</body>
+</html>

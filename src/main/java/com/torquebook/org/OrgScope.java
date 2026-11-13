@@ -129,6 +129,21 @@ public class OrgScope {
                 : List.of();
     }
 
+    /**
+     * Work center choices for the equipment forms: only work centers inside the user's scope,
+     * id and name only, at most Paging.DROPDOWN_LIMIT. The dropdown is a convenience; the id
+     * that comes back is checked again with canAccessWorkCenter.
+     */
+    public List<Option> workCenterOptionsFor(AppUser user) {
+        if (has(user, VIEW_ORG_WIDE)) {
+            return workCenters.optionsInBusiness(user.getBusiness(), Paging.dropdown());
+        }
+        if (has(user, VIEW_DEPARTMENT) && user.getDepartment() != null) {
+            return workCenters.optionsInDepartment(user.getBusiness(), user.getDepartment(), Paging.dropdown());
+        }
+        return List.of();
+    }
+
     private static boolean has(AppUser user, Permission permission) {
         return RolePermissions.has(user.getRole(), permission);
     }

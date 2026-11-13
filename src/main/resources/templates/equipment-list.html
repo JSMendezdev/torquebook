@@ -7,6 +7,8 @@
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
+<p th:if="${canRegister}"><a th:href="@{/equipment/new}">Register equipment</a></p>
+
 <p th:if="${assignedOnly}" id="assigned-only">
     You will see equipment here once maintenance on it is assigned to you.
     Nothing is assigned to you yet.

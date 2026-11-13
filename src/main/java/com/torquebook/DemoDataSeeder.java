@@ -47,27 +47,28 @@ public class DemoDataSeeder implements ApplicationRunner {
         WorkCenter bayA = org.createWorkCenter(shop, shopFloor, "Bay A");
         WorkCenter bayB = org.createWorkCenter(shop, shopFloor, "Bay B");
         WorkCenter building = org.createWorkCenter(shop, facilities, "Building Systems");
-        // Four fictional machines matching the sample task cards TC-001 to TC-004.
-        machine(shop, bayA, "Shop Air Compressor", "EQ-001", "AC-200", "DEMO-SN-0001");
-        machine(shop, building, "Backup Generator", "EQ-002", "BG-50", "DEMO-SN-0002");
-        machine(shop, building, "Ventilation Fan", "EQ-003", "VF-12", "DEMO-SN-0003");
-        machine(shop, bayB, "Hydraulic Pump", "EQ-004", "HP-7", "DEMO-SN-0004");
         // The Administrator is org-wide, so has no department or work center.
-        add(shop, "demo.admin", "demo-only-admin-pw", "Alex Admin", Role.ADMINISTRATOR, null, null);
+        AppUser admin = add(shop, "demo.admin", "demo-only-admin-pw", "Alex Admin", Role.ADMINISTRATOR, null, null);
+        // Four fictional machines matching the sample task cards TC-001 to TC-004, registered
+        // as the Administrator so they pass the same role and scope checks as a real request.
+        machine(admin, bayA, "Shop Air Compressor", "EQ-001", "AC-200", "DEMO-SN-0001");
+        machine(admin, building, "Backup Generator", "EQ-002", "BG-50", "DEMO-SN-0002");
+        machine(admin, building, "Ventilation Fan", "EQ-003", "VF-12", "DEMO-SN-0003");
+        machine(admin, bayB, "Hydraulic Pump", "EQ-004", "HP-7", "DEMO-SN-0004");
         add(shop, "demo.manager", "demo-only-manager-pw", "Morgan Manager", Role.DEPARTMENT_MANAGER, shopFloor, null);
         add(shop, "demo.supervisor", "demo-only-supervisor-pw", "Sam Supervisor", Role.WORK_CENTER_SUPERVISOR, shopFloor, bayA);
         add(shop, "demo.tech", "demo-only-tech-pw", "Taylor Technician", Role.TECHNICIAN, shopFloor, bayA);
     }
 
-    private void machine(Business b, WorkCenter workCenter, String name, String code,
+    private void machine(AppUser admin, WorkCenter workCenter, String name, String code,
                          String model, String serial) {
-        equipment.register(b, workCenter,
+        equipment.register(admin, workCenter.getId(),
                 new EquipmentInput(name, code, "Fictional Demo Manufacturing", model, serial));
     }
 
-    private void add(Business b, String username, String rawPassword, String name, Role role,
+    private AppUser add(Business b, String username, String rawPassword, String name, Role role,
                      Department department, WorkCenter workCenter) {
-        users.save(new AppUser(b, username, encoder.encode(rawPassword), name, role,
+        return users.save(new AppUser(b, username, encoder.encode(rawPassword), name, role,
                 department, workCenter));
     }
 }

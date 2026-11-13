@@ -5,6 +5,7 @@ import com.torquebook.domain.Business;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.EquipmentRepository;
 import com.torquebook.domain.WorkCenter;
+import com.torquebook.domain.WorkCenterRepository;
 import com.torquebook.org.ConstraintErrors;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.NameRules;
@@ -16,14 +17,15 @@ import com.torquebook.security.RolePermissions;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Registers equipment, applying the text rules before touching the database.
- * Who may register, and where (role and department scope), is checked by the caller; that
- * arrives with the web pages in Part C. In Part A only the demo seeder and tests call this.
+ * Everything that reads or changes equipment. Each public method takes the logged-in user
+ * (loaded from the stored account) and checks role and scope itself, so the rules hold no
+ * matter which controller calls it.
  */
 @Service
 public class EquipmentService {
@@ -31,10 +33,13 @@ public class EquipmentService {
     private static final Sort BY_NAME = Sort.by("nameKey", "id");
 
     private final EquipmentRepository equipment;
+    private final WorkCenterRepository workCenters;
     private final OrgScope scope;
 
-    public EquipmentService(EquipmentRepository equipment, OrgScope scope) {
+    public EquipmentService(EquipmentRepository equipment, WorkCenterRepository workCenters,
+                            OrgScope scope) {
         this.equipment = equipment;
+        this.workCenters = workCenters;
         this.scope = scope;
     }
 
@@ -93,11 +98,38 @@ public class EquipmentService {
         return RolePermissions.has(user.getRole(), permission);
     }
 
+    /**
+     * Registers a machine on behalf of a logged-in user. The checks are HERE, in the service,
+     * so no caller (a controller today, anything else tomorrow) can skip them:
+     *   1. the caller's stored role must allow registering equipment;
+     *   2. the work center id, which came from the browser, must exist, be in the caller's
+     *      business, and be inside the caller's scope.
+     * Administrator: any work center in their business. Department Manager: only work centers
+     * in their own department.
+     */
     @Transactional
-    public Equipment register(Business business, WorkCenter workCenter, EquipmentInput input) {
-        if (workCenter == null || !workCenter.getBusiness().getId().equals(business.getId())) {
-            throw new IllegalArgumentException("Work center does not belong to this business.");
+    public Equipment register(AppUser caller, Long workCenterId, EquipmentInput input) {
+        requirePermission(caller, Permission.REGISTER_EQUIPMENT);
+        WorkCenter workCenter = requireWorkCenterInScope(caller, workCenterId);
+        return create(caller.getBusiness(), workCenter, input);
+    }
+
+    private void requirePermission(AppUser caller, Permission permission) {
+        if (!has(caller, permission)) {
+            throw new AccessDeniedException("Role " + caller.getRole() + " may not do this.");
         }
+    }
+
+    private WorkCenter requireWorkCenterInScope(AppUser caller, Long workCenterId) {
+        WorkCenter wc = workCenterId == null ? null : workCenters.findById(workCenterId).orElse(null);
+        if (wc == null || !scope.canAccessWorkCenter(caller, wc)) {
+            throw new WorkCenterNotAllowedException();
+        }
+        return wc;
+    }
+
+    /** The text rules and the save. Private: the only way in is through a checked method. */
+    private Equipment create(Business business, WorkCenter workCenter, EquipmentInput input) {
         String name = NameRules.normalize(input.name(), "Equipment name");
         String code = NameRules.normalize(input.equipmentCode(), "Equipment code");
         String manufacturer = NameRules.normalizeOptional(input.manufacturer(), "Manufacturer");

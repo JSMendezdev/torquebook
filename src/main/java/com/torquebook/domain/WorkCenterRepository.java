@@ -1,5 +1,6 @@
 package com.torquebook.domain;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,17 @@ public interface WorkCenterRepository extends JpaRepository<WorkCenter, Long> {
     boolean existsByBusinessAndNameKey(Business business, String nameKey);
 
     Optional<WorkCenter> findByBusinessAndNameKey(Business business, String nameKey);
+
+    /** Dropdown choices (id and "Name (Department)" only), capped by the Pageable. */
+    @Query("select new com.torquebook.domain.Option(w.id, concat(w.name, ' (', w.department.name, ')'))"
+            + " from WorkCenter w where w.business = :business order by w.nameKey, w.id")
+    List<Option> optionsInBusiness(@Param("business") Business business, Pageable limit);
+
+    @Query("select new com.torquebook.domain.Option(w.id, concat(w.name, ' (', w.department.name, ')'))"
+            + " from WorkCenter w where w.business = :business and w.department = :department"
+            + " order by w.nameKey, w.id")
+    List<Option> optionsInDepartment(@Param("business") Business business,
+                                     @Param("department") Department department, Pageable limit);
 
     // @EntityGraph: fetch each row's department in the same query instead of one query per row.
     @EntityGraph(attributePaths = "department")

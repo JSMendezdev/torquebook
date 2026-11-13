@@ -3,10 +3,13 @@ package com.torquebook.equipment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.torquebook.domain.AppUser;
+import com.torquebook.domain.AppUserRepository;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.BusinessRepository;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.EquipmentStatus;
+import com.torquebook.domain.Role;
 import com.torquebook.domain.WorkCenter;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.InvalidNameException;
@@ -32,11 +35,14 @@ class EquipmentServiceTests {
     @Autowired EquipmentService service;
     @Autowired OrgService org;
     @Autowired BusinessRepository businesses;
+    @Autowired AppUserRepository users;
 
     Business a;
     Business b;
     WorkCenter wcA;
     WorkCenter wcB;
+    AppUser adminA;
+    AppUser adminB;
     int counter;
 
     @BeforeEach
@@ -45,6 +51,8 @@ class EquipmentServiceTests {
         b = businesses.save(new Business("Equip Test B"));
         wcA = org.createWorkCenter(a, org.createDepartment(a, "Dept A"), "WC A");
         wcB = org.createWorkCenter(b, org.createDepartment(b, "Dept B"), "WC B");
+        adminA = users.save(new AppUser(a, "equip.admin.a", "h", "Admin A", Role.ADMINISTRATOR));
+        adminB = users.save(new AppUser(b, "equip.admin.b", "h", "Admin B", Role.ADMINISTRATOR));
     }
 
     private Equipment register(Field field, Business business, String value) {
@@ -52,7 +60,7 @@ class EquipmentServiceTests {
         EquipmentInput input = field == Field.NAME
                 ? new EquipmentInput(value, other, null, null, null)
                 : new EquipmentInput(other, value, null, null, null);
-        return service.register(business, business == a ? wcA : wcB, input);
+        return service.register(business == a ? adminA : adminB, (business == a ? wcA : wcB).getId(), input);
     }
 
     private static String valueOf(Field field, Equipment e) {
@@ -126,8 +134,8 @@ class EquipmentServiceTests {
 
     @Test
     void identicalNamesStillNeedDifferentCodes() {
-        service.register(a, wcA, new EquipmentInput("Air Compressor", "EQ-1", null, null, null));
-        assertThatThrownBy(() -> service.register(a, wcA,
+        service.register(adminA, wcA.getId(), new EquipmentInput("Air Compressor", "EQ-1", null, null, null));
+        assertThatThrownBy(() -> service.register(adminA, wcA.getId(),
                 new EquipmentInput("Air Compressor", "eq-1", null, null, null)))
                 .isInstanceOf(DuplicateNameException.class);
     }
@@ -156,7 +164,7 @@ class EquipmentServiceTests {
     // ---- optional fields ----
     @Test
     void optionalFieldsAreTrimmedAndBlankBecomesNull() {
-        Equipment e = service.register(a, wcA,
+        Equipment e = service.register(adminA, wcA.getId(),
                 new EquipmentInput("Fan", "EQ-1", "  Acme Fictional  ", "   ", " "));
         assertThat(e.getManufacturer()).isEqualTo("Acme Fictional");
         assertThat(e.getModel()).isNull();
@@ -165,7 +173,7 @@ class EquipmentServiceTests {
 
     @Test
     void optionalFieldsMayBeNull() {
-        Equipment e = service.register(a, wcA, new EquipmentInput("Fan", "EQ-1", null, null, null));
+        Equipment e = service.register(adminA, wcA.getId(), new EquipmentInput("Fan", "EQ-1", null, null, null));
         assertThat(e.getManufacturer()).isNull();
         assertThat(e.getModel()).isNull();
         assertThat(e.getSerialNumber()).isNull();
@@ -174,19 +182,19 @@ class EquipmentServiceTests {
     @Test
     void optionalFieldsOver100CharactersAreRejected() {
         String tooLong = "x".repeat(101);
-        assertThatThrownBy(() -> service.register(a, wcA, new EquipmentInput("F1", "C1", tooLong, null, null)))
+        assertThatThrownBy(() -> service.register(adminA, wcA.getId(), new EquipmentInput("F1", "C1", tooLong, null, null)))
                 .hasMessage("Manufacturer must be 100 characters or fewer.");
-        assertThatThrownBy(() -> service.register(a, wcA, new EquipmentInput("F2", "C2", null, tooLong, null)))
+        assertThatThrownBy(() -> service.register(adminA, wcA.getId(), new EquipmentInput("F2", "C2", null, tooLong, null)))
                 .hasMessage("Model must be 100 characters or fewer.");
-        assertThatThrownBy(() -> service.register(a, wcA, new EquipmentInput("F3", "C3", null, null, tooLong)))
+        assertThatThrownBy(() -> service.register(adminA, wcA.getId(), new EquipmentInput("F3", "C3", null, null, tooLong)))
                 .hasMessage("Serial number must be 100 characters or fewer.");
     }
 
     @Test
     void optionalFieldsAccept100CharactersAndMayRepeatAcrossMachines() {
         String max = "x".repeat(100);
-        service.register(a, wcA, new EquipmentInput("F1", "C1", max, max, max));
-        Equipment second = service.register(a, wcA, new EquipmentInput("F2", "C2", max, max, max));
+        service.register(adminA, wcA.getId(), new EquipmentInput("F1", "C1", max, max, max));
+        Equipment second = service.register(adminA, wcA.getId(), new EquipmentInput("F2", "C2", max, max, max));
         assertThat(second.getSerialNumber()).hasSize(100);
     }
 
@@ -198,14 +206,14 @@ class EquipmentServiceTests {
 
     @Test
     void workCenterIsRequired() {
-        assertThatThrownBy(() -> service.register(a, null, new EquipmentInput("Fan", "EQ-1", null, null, null)))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.register(adminA, null, new EquipmentInput("Fan", "EQ-1", null, null, null)))
+                .isInstanceOf(WorkCenterNotAllowedException.class);
     }
 
     @Test
     void workCenterOfAnotherBusinessIsRejected() {
-        assertThatThrownBy(() -> service.register(a, wcB, new EquipmentInput("Fan", "EQ-1", null, null, null)))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.register(adminA, wcB.getId(), new EquipmentInput("Fan", "EQ-1", null, null, null)))
+                .isInstanceOf(WorkCenterNotAllowedException.class);
     }
 
     @Test
