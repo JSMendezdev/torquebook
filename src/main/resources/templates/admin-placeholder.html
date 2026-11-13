@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><title>TorqueBook - Admin placeholder</title></head>
 <body>
+<header th:replace="~{fragments :: nav}"></header>
 <h1>Admin-only page (placeholder)</h1>
 <p>This is a placeholder. You can see it because your stored role may manage user accounts.</p>
 <p><a th:href="@{/dashboard}">Back to dashboard</a></p>

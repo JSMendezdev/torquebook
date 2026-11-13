@@ -2,7 +2,6 @@ package com.torquebook.web;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
-import com.torquebook.security.Permission;
 import com.torquebook.security.RolePermissions;
 import java.security.Principal;
 import org.springframework.stereotype.Controller;
@@ -34,9 +33,6 @@ public class PageController {
         AppUser user = users.findByUsername(principal.getName()).orElseThrow();
         model.addAttribute("user", user);
         model.addAttribute("permissions", RolePermissions.forRole(user.getRole()));
-        model.addAttribute("canViewOrg", RolePermissions.has(user.getRole(), Permission.VIEW_ORG_WIDE)
-                || RolePermissions.has(user.getRole(), Permission.VIEW_DEPARTMENT)
-                || RolePermissions.has(user.getRole(), Permission.VIEW_WORK_CENTER));
         return "dashboard";
     }
 }

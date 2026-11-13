@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><title>TorqueBook - Dashboard</title></head>
 <body>
+<header th:replace="~{fragments :: nav}"></header>
 <h1>TorqueBook dashboard</h1>
 <p>Signed in as <strong th:text="${user.displayName}">Name</strong></p>
 <p>Role: <strong th:text="${user.role.label}">Role</strong></p>
@@ -10,9 +11,5 @@
 <p>Business: <span th:text="${user.business.name}">Business</span></p>
 <h2>What your role allows (role part only)</h2>
 <ul><li th:each="p : ${permissions}" th:text="${p.label}">Permission</li></ul>
-<p th:if="${canViewOrg}"><a th:href="@{/org}">Organization (departments and work centers)</a></p>
-<p><a th:href="@{/equipment}">Equipment</a></p>
-<p><a th:href="@{/admin/placeholder}">Admin-only placeholder page</a></p>
-<form th:action="@{/logout}" method="post"><button type="submit">Log out</button></form>
 </body>
 </html>

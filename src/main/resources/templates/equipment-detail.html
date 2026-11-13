@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><title>TorqueBook - Equipment detail</title></head>
 <body>
+<header th:replace="~{fragments :: nav}"></header>
 <h1 th:text="${e.name}">Equipment name</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>

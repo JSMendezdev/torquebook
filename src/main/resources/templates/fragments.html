@@ -2,6 +2,24 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
+<!--
+  The shared navigation header, included at the top of every page a logged-in user sees.
+  "nav" is filled by NavAdvice; it is null when nobody is logged in, and then nothing shows.
+  Log out is a POST form because it changes state, and th:action adds the CSRF token.
+-->
+<header th:fragment="nav" th:if="${nav != null}" id="app-nav">
+    <strong>TorqueBook</strong> |
+    <a th:href="@{/dashboard}">Dashboard</a>
+    <th:block th:if="${nav.canViewOrg}">| <a th:href="@{/org}">Organization</a></th:block>
+    <th:block th:if="${nav.canViewEquipment}">| <a th:href="@{/equipment}">Equipment</a></th:block>
+    <th:block th:if="${nav.canSeeAdminPage}">| <a th:href="@{/admin/placeholder}">Admin (placeholder)</a></th:block>
+    | Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
+    <form th:action="@{/logout}" method="post" style="display:inline">
+        <button type="submit">Log out</button>
+    </form>
+    <hr>
+</header>
+
 <!-- Search box. A GET form: searching changes nothing, so the text travels in the address bar. -->
 <form th:fragment="search(path, q)" th:action="@{${path}}" method="get">
     <label>Search <input type="text" name="q" th:value="${q}" maxlength="100"></label>

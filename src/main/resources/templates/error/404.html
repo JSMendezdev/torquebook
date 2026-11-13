@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><title>TorqueBook - Not found</title></head>
 <body>
+<header th:replace="~{fragments :: nav}"></header>
 <h1>404 - Not found</h1>
 <p>That page or record does not exist, or it is not available to you.</p>
 <p><a th:href="@{/dashboard}">Back to dashboard</a></p>
