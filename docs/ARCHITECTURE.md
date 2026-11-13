@@ -1,7 +1,8 @@
 # TorqueBook architecture guide
 
 A guide for explaining TorqueBook in an interview. It describes only what exists in the code
-as of 2026-11-12 (build steps 1-3, and Step 4 Parts A and D). Anything not built is marked
+as of 2026-11-13 (build steps 1-4; Step 4 is built but not yet verified by the owner in the
+browser). Anything not built is marked
 **(planned)**. Project status: in development, not an MVP.
 
 Each section ends with a **Mentor note** that names the industry terms.
@@ -15,7 +16,7 @@ opens a browser, logs in, and sees only what their role and assignment allow. Th
 JavaScript: the server builds each HTML page and sends it whole.
 
 Today it can: log users in, enforce four roles, manage departments and work centers, list
-people, and store equipment records. Equipment pages, task cards, tasks, assignment,
+people, and list, register, edit, move and retire equipment. Task cards, tasks, assignment,
 completion and history are **(planned)**.
 
 ```
@@ -153,7 +154,7 @@ control (RBAC), and data scoping or row-level access.
 | `WorkCenter` | `id`, `business`, `department`, `name`, `nameKey` | A team inside a department |
 | `AppUser` | `id`, `business`, `username`, `passwordHash`, `displayName`, `role`, `department`, `workCenter`, `enabled` | The stored account; the source of role and scope |
 | `Role` | Enum: `ADMINISTRATOR`, `DEPARTMENT_MANAGER`, `WORK_CENTER_SUPERVISOR`, `TECHNICIAN` | The four generic roles |
-| `Equipment` | `id`, `business`, `workCenter`, `name`, `nameKey`, `equipmentCode`, `codeKey`, `manufacturer`, `model`, `serialNumber`, `status` | One machine. No pages show it yet **(planned)** |
+| `Equipment` | `id`, `business`, `workCenter`, `name`, `nameKey`, `equipmentCode`, `codeKey`, `manufacturer`, `model`, `serialNumber`, `status` | One machine. `applyEdit` refuses to change a retired machine; `retire` is one-way |
 | `EquipmentStatus` | Enum: `ACTIVE`, `OUT_OF_SERVICE`, `RETIRED` | Equipment is retired, never deleted |
 | `Option` | A record of `id` and `name` | Dropdown choices without loading whole rows |
 | `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation |
@@ -184,7 +185,9 @@ use them, so "Garage" and "garage" count as the same.
 | File | What it does | Why it exists |
 |---|---|---|
 | `EquipmentInput` | A record of the raw text typed for one machine | Carries five strings as one value |
-| `EquipmentService` | `register`: validate, check the code is unique, save | The equipment rules. It does not yet check who is calling; that arrives with the pages **(planned, Step 4 Part C)** |
+| `EquipmentService` | `listVisibleTo`, `requireVisibleTo`, `register`, `update`, `retire` | The equipment rules. Every method takes the logged-in user and checks role and scope itself, so no controller can skip them |
+| `StatusFilter` | Which statuses a list shows (current, retired, all) | Retired machines are hidden unless asked for |
+| `EquipmentNotFoundException`, `WorkCenterNotAllowedException`, `EquipmentLockedException` | Out of scope (404), a work center id outside scope, a retired machine | One clear failure each |
 
 ### `web/` : controllers
 | File | Routes |
@@ -192,14 +195,18 @@ use them, so "Garage" and "garage" count as the same.
 | `PageController` | `GET /login`, `GET /`, `GET /dashboard` |
 | `OrgController` | `GET /org`, `GET /org/departments`, `GET /org/work-centers`, `GET /org/people`, `POST /org/departments`, `POST /org/work-centers` |
 | `AdminPlaceholderController` | `GET /admin/placeholder` (a placeholder page that proves the 403) |
+| `EquipmentController` | `GET /equipment`, `GET /equipment/{id}`, `GET /equipment/new`, `POST /equipment`, `GET /equipment/{id}/edit`, `POST /equipment/{id}`, `POST /equipment/{id}/retire` |
+| `NavAdvice` | No routes. Gives every page the facts the shared navigation header needs, from the logged-in user's authorities |
+| `CurrentUser`, `EquipmentForm` | Helpers: load the stored account; carry the form's raw text |
 
 ### `resources/`
 - `application.properties`: the app name and `spring.jpa.open-in-view=false`. Nothing else.
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
-  `org-people`, `admin-placeholder`, `error/403`, and `fragments` (search box and pager).
+  `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `admin-placeholder`,
+  `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-237 automated tests (2026-11-12). They cover login, the permission table, the name rules in
+362 automated tests (2026-11-13). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
 method has no page limit.
@@ -252,8 +259,9 @@ SQL but must understand what it generates.
   condition, time-of-check to time-of-use (TOCTOU).
 
 ### 4.4 Retire instead of delete
-- **What.** `Equipment` has a status and no delete path. Retiring is Administrator-only
-  **(the retire action itself is planned, Step 4 Part C)**.
+- **What.** `Equipment` has a status and no delete path. Retiring is Administrator-only and
+  final: `EquipmentService.retire` sets the status, and `Equipment.applyEdit` refuses any
+  later change. Cancelling open tasks on retirement is **(planned, Step 5D)**.
 - **Why.** Maintenance history must keep pointing at the machine it was done on. A `DELETE`
   would orphan or cascade-delete that history.
 - **Tradeoff.** Old rows stay forever and every list must remember to hide retired rows.
@@ -293,7 +301,10 @@ SQL but must understand what it generates.
 
 ## 5. What is not built yet (so you are not caught out)
 
-- Equipment pages, registration, editing and retiring: Step 4 Parts B and C **(planned)**.
+- Step 4 is built but verified only by automated tests, not yet by the owner in the browser.
+- Two equipment rules wait for tasks to exist **(planned, Step 5D)**: no move while open tasks
+  exist, and retiring cancels open tasks.
+- A Technician sees no equipment until assignment exists **(planned, Step 6)**.
 - Task cards, tasks, assignment, completion, dashboard content, history: steps 5-8 **(planned)**.
 - Before any real deployment **(all planned)**: HTTPS, login lockout and rate limiting, audit
   logs, secrets management, removing the demo users, PostgreSQL, backups.

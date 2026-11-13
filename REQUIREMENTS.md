@@ -115,7 +115,8 @@ nobody ever sees another business. `OrgScope.canAccessDepartment/canAccessWorkCe
 checks later features must reuse.
 
 Still NOT enforced (the data does not exist yet):
-- **Step 4 (equipment):** equipment access scoped by department / work center.
+- **Step 4 (equipment):** equipment access scoped by department / work center. DONE 2026-11-13
+  (list, detail, register, edit, move, retire).
 - **Step 6 (assignment), equipment:** a Technician may view only equipment on maintenance
   assigned to them; until then a Technician sees no equipment.
 - **Step 6 (assignment):** "assigned maintenance" means assigned to the logged-in user; a
@@ -140,6 +141,31 @@ Until these are added, no scoped feature may be built before its scope check.
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
 
+## Step 4 build notes (Parts B1 to C3, 2026-11-13)
+Built in one unattended session. **Automated tests only; not yet verified by the owner in the
+browser.**
+- Routes: `GET /equipment` (list), `GET /equipment/{id}` (detail), `GET /equipment/new` and
+  `POST /equipment` (register), `GET /equipment/{id}/edit` and `POST /equipment/{id}` (edit and
+  move), `POST /equipment/{id}/retire`.
+- Permissions coded from the table approved 2026-11-11: `VIEW_EQUIPMENT` (all four roles, each
+  inside their scope), `REGISTER_EQUIPMENT` and `EDIT_EQUIPMENT` (Administrator, Department
+  Manager), `RETIRE_EQUIPMENT` (Administrator).
+- A Technician holds `VIEW_EQUIPMENT` but sees an empty list with a friendly message, and gets
+  404 for every equipment detail page, until Step 6 gives them assigned maintenance.
+- Out of scope is always 404: another work center, another department, another business, an
+  unknown id and a non-numeric id all look the same.
+- The role and scope checks for register, edit and retire are inside `EquipmentService`; the
+  demo seeder registers its machines as the Administrator through the same checks.
+- Edits may switch status between Active and Out of service only.
+- **Conflict recorded:** the session instructions said a retired machine "still appears in
+  lists marked Retired". This file already said retired equipment is "hidden from the default
+  list" (Step 4 decisions). The repository rule was followed: the default list hides retired
+  machines, and a "Show" filter (Active and out of service / Retired / All) lists them, marked
+  Retired. Tell Claude if retired machines should appear in the default list instead.
+- Not covered by automated tests (the simulated browser does not render error pages): the
+  shared header on the 403 and 404 pages. Checked by hand against the running app on
+  2026-11-13.
+
 ## Step 3 browser test and UI findings (2026-11-12)
 **Step 3 browser test: all checks passed.** Verified by the owner on 2026-11-12 as
 Administrator, Department Manager, Supervisor and Technician, using the Part D organization
@@ -148,8 +174,8 @@ pages. Steps 1, 2 and 3 are now all browser-verified by the owner.
 UI findings from that test. **Planned fixes for Step 4 Part B, not implemented:**
 | Finding | Planned fix | Status |
 |---|---|---|
-| There is no Log out link on the inner pages (Organization, Departments, Work centers, People); Log out exists only on the dashboard | One shared navigation header on all pages, with Log out on every page | Planned for Part B3 |
-| The "Admin-only placeholder page" link shows on the dashboard for roles that cannot use it (seen as Department Manager and Technician). The server correctly returns 403 | The shared header hides the admin-only link for non-admins; the server check stays | Planned for Part B3 |
+| There is no Log out link on the inner pages (Organization, Departments, Work centers, People); Log out exists only on the dashboard | One shared navigation header on all pages, with Log out on every page | Built in Part B3 (2026-11-13), automated tests only; awaiting the owner's browser check |
+| The "Admin-only placeholder page" link shows on the dashboard for roles that cannot use it (seen as Department Manager and Technician). The server correctly returns 403 | The shared header hides the admin-only link for non-admins; the server check stays | Built in Part B3 (2026-11-13), automated tests only; awaiting the owner's browser check |
 
 ## Build step 3 notes (2026-10-31)
 - "Create a work center" was added as its own permission, `CREATE_WORK_CENTER`, Administrator
@@ -345,10 +371,10 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 ### Belongs in Part D or later MVP steps (planned)
 | Requirement | Where |
 |---|---|
-| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Step 4 Parts B and C, then every later step |
-| Registering or editing equipment checks the caller's role and that the target work center is in their scope (today `EquipmentService.register` trusts its caller) | Step 4 Part C |
-| IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: Part C |
-| Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: Part B |
+| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Still applies to every later step |
+| Registering or editing equipment checks the caller's role and that the target work center is in their scope | Done 2026-11-13 (Parts C1, C2): the checks are inside `EquipmentService` |
+| IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Parts C1, C2) |
+| Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Part B1) |
 | `OrgService` reports "duplicate" only when the unique constraint really failed (as `EquipmentService` already does) | Done in Part D (2026-11-12) |
 | Any new SQL uses bound parameters only; no SQL built by joining strings | Every step |
 | Templates use escaped output only (`th:text`); `th:utext` is not used | Every step |
@@ -356,7 +382,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 | A role change or disabled account takes effect without waiting for the user to log in again | When user management is built |
 | Password rules (minimum length, no reuse of the username) | When user management is built |
 | Maintenance completion and assignment record who did it and when, from the stored account | Steps 6-8 |
-| Own error pages for 404 and 500 that show no technical detail | Later MVP step |
+| Own error pages for 404 and 500 that show no technical detail | 404 page added 2026-11-13 (Part B2). 500 page: later MVP step |
 
 ### Required before any real deployment (planned)
 | Requirement | Status |

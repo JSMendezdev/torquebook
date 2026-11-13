@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser; Step 3 was verified on 2026-11-12 as Administrator, Department Manager, Supervisor and Technician, on the paginated organization pages from Part D. Step 4 Part A is built (equipment records in the database, automated tests only, no pages yet). Evidence: 237 automated tests pass on Java 25 (`./mvnw test`, 2026-11-12). NOT done: Step 4 Parts B and C (equipment pages, register/edit/retire), task cards, tasks, assignment, completion, history (steps 5-8). This is not an MVP yet.
+**Status:** in development. **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment: scoped list, detail, shared navigation header, register, edit and move, retire) is built and covered by automated tests only. Evidence: 362 automated tests pass on Java 25 (`./mvnw test`, 2026-11-13). Two equipment rules wait for Step 5D because tasks do not exist yet: blocking a move while open tasks exist, and cancelling open tasks on retirement. NOT done: task cards, tasks, assignment, completion, history (steps 5-8). This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -39,6 +39,10 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Assign maintenance | Y | Y* | Y | N |
 | Create a department | Y | N | N | N |
 | Create a work center (added in step 3) | Y | N | N | N |
+| View equipment (approved 2026-11-11) | Y, own business | Y, own department | Y, own work center | Only equipment on maintenance assigned to them (none until Step 6) |
+| Register equipment | Y | Y, own department | N | N |
+| Edit or move equipment | Y | Y, own department | N | N |
+| Retire equipment | Y | N | N | N |
 | Create or revise a task card | Y | N* | N | N |
 | Trigger a quality inspection (post-MVP) | Y | Y* | N | N |
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
