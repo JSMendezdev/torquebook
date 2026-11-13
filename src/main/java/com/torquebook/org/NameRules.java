@@ -16,21 +16,30 @@ public final class NameRules {
 
     /** Same rules, with the field's label in the message (e.g. "Equipment code is required."). */
     public static String normalize(String raw, String label) {
+        return normalize(raw, label, MAX_LENGTH);
+    }
+
+    /** Same rules for longer text (e.g. a task card step may be 500 characters). */
+    public static String normalize(String raw, String label, int maxLength) {
         String value = trim(raw);
         if (value.isEmpty()) {
             throw new InvalidNameException(label + " is required.");
         }
-        checkLength(value, label);
+        checkLength(value, label, maxLength);
         return value;
     }
 
     /** For optional text: blank becomes null (stored as SQL NULL), otherwise trimmed and length-checked. */
     public static String normalizeOptional(String raw, String label) {
+        return normalizeOptional(raw, label, MAX_LENGTH);
+    }
+
+    public static String normalizeOptional(String raw, String label, int maxLength) {
         String value = trim(raw);
         if (value.isEmpty()) {
             return null;
         }
-        checkLength(value, label);
+        checkLength(value, label, maxLength);
         return value;
     }
 
@@ -39,9 +48,9 @@ public final class NameRules {
         return normalizedName.toLowerCase(Locale.ROOT);
     }
 
-    private static void checkLength(String value, String label) {
-        if (value.length() > MAX_LENGTH) {
-            throw new InvalidNameException(label + " must be " + MAX_LENGTH + " characters or fewer.");
+    private static void checkLength(String value, String label, int maxLength) {
+        if (value.length() > maxLength) {
+            throw new InvalidNameException(label + " must be " + maxLength + " characters or fewer.");
         }
     }
 

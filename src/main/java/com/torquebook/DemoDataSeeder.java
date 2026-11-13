@@ -10,6 +10,8 @@ import com.torquebook.domain.WorkCenter;
 import com.torquebook.equipment.EquipmentInput;
 import com.torquebook.equipment.EquipmentService;
 import com.torquebook.org.OrgService;
+import com.torquebook.tasks.SampleTaskCards;
+import com.torquebook.tasks.TaskCardService;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,15 +29,17 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final OrgService org;
     private final EquipmentService equipment;
+    private final TaskCardService taskCards;
 
     public DemoDataSeeder(BusinessRepository businesses, AppUserRepository users,
                           PasswordEncoder encoder, OrgService org,
-                          EquipmentService equipment) {
+                          EquipmentService equipment, TaskCardService taskCards) {
         this.businesses = businesses;
         this.users = users;
         this.encoder = encoder;
         this.org = org;
         this.equipment = equipment;
+        this.taskCards = taskCards;
     }
 
     @Override
@@ -55,6 +59,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         machine(admin, building, "Backup Generator", "EQ-002", "BG-50", "DEMO-SN-0002");
         machine(admin, building, "Ventilation Fan", "EQ-003", "VF-12", "DEMO-SN-0003");
         machine(admin, bayB, "Hydraulic Pump", "EQ-004", "HP-7", "DEMO-SN-0004");
+        // The four fixed sample task cards, created as the Administrator.
+        SampleTaskCards.all().forEach(card -> taskCards.create(admin, card));
         add(shop, "demo.manager", "demo-only-manager-pw", "Morgan Manager", Role.DEPARTMENT_MANAGER, shopFloor, null);
         add(shop, "demo.supervisor", "demo-only-supervisor-pw", "Sam Supervisor", Role.WORK_CENTER_SUPERVISOR, shopFloor, bayA);
         add(shop, "demo.tech", "demo-only-tech-pw", "Taylor Technician", Role.TECHNICIAN, shopFloor, bayA);
