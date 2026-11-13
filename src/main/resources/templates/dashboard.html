@@ -11,6 +11,7 @@
 <h2>What your role allows (role part only)</h2>
 <ul><li th:each="p : ${permissions}" th:text="${p.label}">Permission</li></ul>
 <p th:if="${canViewOrg}"><a th:href="@{/org}">Organization (departments and work centers)</a></p>
+<p><a th:href="@{/equipment}">Equipment</a></p>
 <p><a th:href="@{/admin/placeholder}">Admin-only placeholder page</a></p>
 <form th:action="@{/logout}" method="post"><button type="submit">Log out</button></form>
 </body>

@@ -1,5 +1,6 @@
 package com.torquebook.equipment;
 
+import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.EquipmentRepository;
@@ -7,6 +8,13 @@ import com.torquebook.domain.WorkCenter;
 import com.torquebook.org.ConstraintErrors;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.NameRules;
+import com.torquebook.org.Paging;
+import com.torquebook.org.SearchText;
+import com.torquebook.security.Permission;
+import com.torquebook.security.RolePermissions;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +27,48 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EquipmentService {
 
+    private static final Sort BY_NAME = Sort.by("nameKey", "id");
+
     private final EquipmentRepository equipment;
 
     public EquipmentService(EquipmentRepository equipment) {
         this.equipment = equipment;
+    }
+
+    /**
+     * One page of the equipment this user may see. Scope is chosen here and applied by the
+     * database: Administrator = own business, Department Manager = own department,
+     * Supervisor = own work center. A user without the assignment their scope needs sees
+     * nothing. A Technician may only see equipment on maintenance assigned to them; assignment
+     * arrives in Step 6, so until then a Technician's list is empty.
+     */
+    @Transactional(readOnly = true)
+    public Page<Equipment> listVisibleTo(AppUser user, String search, StatusFilter filter, int page) {
+        String pattern = SearchText.containsPattern(search);
+        Pageable p = Paging.page(page, BY_NAME);
+        Business business = user.getBusiness();
+        if (has(user, Permission.VIEW_ORG_WIDE)) {
+            return equipment.searchInBusiness(business, filter.statuses(), pattern, p);
+        }
+        if (has(user, Permission.VIEW_DEPARTMENT)) {
+            return user.getDepartment() == null ? Page.empty(p)
+                    : equipment.searchInDepartment(business, user.getDepartment(), filter.statuses(), pattern, p);
+        }
+        if (has(user, Permission.VIEW_WORK_CENTER)) {
+            return user.getWorkCenter() == null ? Page.empty(p)
+                    : equipment.searchInWorkCenter(business, user.getWorkCenter(), filter.statuses(), pattern, p);
+        }
+        return Page.empty(p); // TODO(Step 6): equipment on maintenance assigned to this user
+    }
+
+    /** True for a role whose equipment view depends on assignment (today: the Technician). */
+    public boolean seesOnlyAssignedEquipment(AppUser user) {
+        return !has(user, Permission.VIEW_ORG_WIDE) && !has(user, Permission.VIEW_DEPARTMENT)
+                && !has(user, Permission.VIEW_WORK_CENTER);
+    }
+
+    private static boolean has(AppUser user, Permission permission) {
+        return RolePermissions.has(user.getRole(), permission);
     }
 
     @Transactional

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Equipment</title></head>
+<body>
+<h1>Equipment</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<p th:if="${assignedOnly}" id="assigned-only">
+    You will see equipment here once maintenance on it is assigned to you.
+    Nothing is assigned to you yet.
+</p>
+
+<th:block th:unless="${assignedOnly}">
+    <form th:replace="~{fragments :: search('/equipment', ${q})}"></form>
+    <table th:if="${page.totalElements > 0}">
+        <tr><th>Code</th><th>Name</th><th>Model</th><th>Work center</th><th>Department</th><th>Status</th></tr>
+        <tr th:each="e : ${page.content}">
+            <td th:text="${e.equipmentCode}">EQ-000</td>
+            <td th:text="${e.name}">Name</td>
+            <td th:text="${e.model != null ? e.model : '-'}">Model</td>
+            <td th:text="${e.workCenter.name}">WC</td>
+            <td th:text="${e.workCenter.department.name}">Dept</td>
+            <td th:text="${e.status.label}">Status</td>
+        </tr>
+    </table>
+    <div th:replace="~{fragments :: pager(${page}, '/equipment', ${q})}"></div>
+</th:block>
+
+<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</body>
+</html>

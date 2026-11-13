@@ -23,11 +23,15 @@ public final class RolePermissions {
         TABLE.put(Role.ADMINISTRATOR, EnumSet.allOf(Permission.class));
         TABLE.put(Role.DEPARTMENT_MANAGER, EnumSet.of(
                 VIEW_DEPARTMENT, VIEW_WORK_CENTER, VIEW_ASSIGNED,
-                ASSIGN_MAINTENANCE, TRIGGER_INSPECTION, RECORD_SPOT_CHECK));
+                ASSIGN_MAINTENANCE, TRIGGER_INSPECTION, RECORD_SPOT_CHECK,
+                VIEW_EQUIPMENT, REGISTER_EQUIPMENT, EDIT_EQUIPMENT));
         TABLE.put(Role.WORK_CENTER_SUPERVISOR, EnumSet.of(
                 VIEW_WORK_CENTER, VIEW_ASSIGNED,
-                RECORD_COMPLETION, ASSIGN_MAINTENANCE, RECORD_SPOT_CHECK));
-        TABLE.put(Role.TECHNICIAN, EnumSet.of(VIEW_ASSIGNED, RECORD_COMPLETION));
+                RECORD_COMPLETION, ASSIGN_MAINTENANCE, RECORD_SPOT_CHECK,
+                VIEW_EQUIPMENT));
+        // A Technician may view equipment only on maintenance assigned to them. Assignment
+        // arrives in Step 6, so until then their equipment list is empty (see EquipmentService).
+        TABLE.put(Role.TECHNICIAN, EnumSet.of(VIEW_ASSIGNED, RECORD_COMPLETION, VIEW_EQUIPMENT));
     }
 
     private RolePermissions() {}

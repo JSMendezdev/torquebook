@@ -18,10 +18,11 @@ class RolePermissionsTests {
     private static final Map<Role, Set<Permission>> APPROVED = Map.of(
             Role.ADMINISTRATOR, EnumSet.allOf(Permission.class),
             Role.DEPARTMENT_MANAGER, EnumSet.of(VIEW_DEPARTMENT, VIEW_WORK_CENTER,
-                    VIEW_ASSIGNED, ASSIGN_MAINTENANCE, TRIGGER_INSPECTION, RECORD_SPOT_CHECK),
+                    VIEW_ASSIGNED, ASSIGN_MAINTENANCE, TRIGGER_INSPECTION, RECORD_SPOT_CHECK,
+                    VIEW_EQUIPMENT, REGISTER_EQUIPMENT, EDIT_EQUIPMENT),
             Role.WORK_CENTER_SUPERVISOR, EnumSet.of(VIEW_WORK_CENTER, VIEW_ASSIGNED,
-                    RECORD_COMPLETION, ASSIGN_MAINTENANCE, RECORD_SPOT_CHECK),
-            Role.TECHNICIAN, EnumSet.of(VIEW_ASSIGNED, RECORD_COMPLETION));
+                    RECORD_COMPLETION, ASSIGN_MAINTENANCE, RECORD_SPOT_CHECK, VIEW_EQUIPMENT),
+            Role.TECHNICIAN, EnumSet.of(VIEW_ASSIGNED, RECORD_COMPLETION, VIEW_EQUIPMENT));
 
     @Test
     void everyRoleAndPermissionMatchesApprovedTable() {
@@ -48,6 +49,18 @@ class RolePermissionsTests {
     @Test
     void technicianCannotAssignOrManage() {
         assertThat(RolePermissions.forRole(Role.TECHNICIAN))
-                .containsExactlyInAnyOrder(VIEW_ASSIGNED, RECORD_COMPLETION);
+                .containsExactlyInAnyOrder(VIEW_ASSIGNED, RECORD_COMPLETION, VIEW_EQUIPMENT);
+    }
+
+    @Test
+    void equipmentPermissionsMatchTheTableApprovedOnNov11() {
+        for (Role role : Role.values()) {
+            boolean admin = role == Role.ADMINISTRATOR;
+            boolean manager = role == Role.DEPARTMENT_MANAGER;
+            assertThat(RolePermissions.has(role, VIEW_EQUIPMENT)).as("view %s", role).isTrue();
+            assertThat(RolePermissions.has(role, REGISTER_EQUIPMENT)).as("register %s", role).isEqualTo(admin || manager);
+            assertThat(RolePermissions.has(role, EDIT_EQUIPMENT)).as("edit %s", role).isEqualTo(admin || manager);
+            assertThat(RolePermissions.has(role, RETIRE_EQUIPMENT)).as("retire %s", role).isEqualTo(admin);
+        }
     }
 }

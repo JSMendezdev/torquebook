@@ -1,13 +1,48 @@
 package com.torquebook.domain;
 
+import java.util.Collection;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
- * Deliberately has no "find everything for a business" method: lists are added in Part B as
- * paginated, scoped queries so no request loads the whole table.
+ * Bounded lists only: every list takes a Pageable, and scope, search and the status filter are
+ * part of the WHERE clause. One query per scope level (business, department, work center).
+ * Search matches the lower-case name or code; the pattern comes from SearchText.
  */
 public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
+
     boolean existsByBusinessAndCodeKey(Business business, String codeKey);
+
     Optional<Equipment> findByBusinessAndCodeKey(Business business, String codeKey);
+
+    String MATCHES = " and e.status in :statuses"
+            + " and (e.nameKey like :pattern escape '!' or e.codeKey like :pattern escape '!')";
+
+    // Fetch each row's work center and department in the same query, not one query per row.
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department"})
+    @Query("select e from Equipment e where e.business = :business" + MATCHES)
+    Page<Equipment> searchInBusiness(@Param("business") Business business,
+                                     @Param("statuses") Collection<EquipmentStatus> statuses,
+                                     @Param("pattern") String pattern, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department"})
+    @Query("select e from Equipment e where e.business = :business"
+            + " and e.workCenter.department = :department" + MATCHES)
+    Page<Equipment> searchInDepartment(@Param("business") Business business,
+                                       @Param("department") Department department,
+                                       @Param("statuses") Collection<EquipmentStatus> statuses,
+                                       @Param("pattern") String pattern, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department"})
+    @Query("select e from Equipment e where e.business = :business"
+            + " and e.workCenter = :workCenter" + MATCHES)
+    Page<Equipment> searchInWorkCenter(@Param("business") Business business,
+                                       @Param("workCenter") WorkCenter workCenter,
+                                       @Param("statuses") Collection<EquipmentStatus> statuses,
+                                       @Param("pattern") String pattern, Pageable pageable);
 }
