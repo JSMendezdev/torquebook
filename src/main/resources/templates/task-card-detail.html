@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Task card</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1><span th:text="${card.cardCode}">TC-000</span> | <span th:text="${card.title}">Title</span></h1>
+
+<table id="card-fields">
+    <tr><th>Applies to</th><td th:text="${card.appliesTo != null ? card.appliesTo : '-'}">Model</td></tr>
+    <tr><th>Frequency</th><td><span th:text="${card.frequency.label}">Monthly</span>
+        (for information; due dates are entered by hand)</td></tr>
+    <tr><th>Estimated time</th><td><span th:text="${card.estimatedMinutes}">30</span> minutes</td></tr>
+    <tr><th>Revision</th><td id="revision" th:text="${card.revision}">1</td></tr>
+    <tr><th>Tools</th><td th:text="${card.tools != null ? card.tools : '-'}">Tools</td></tr>
+    <tr><th>Materials</th><td th:text="${card.materials != null ? card.materials : '-'}">Materials</td></tr>
+    <tr><th>Safety</th><td id="safety" th:text="${card.safety != null ? card.safety : '-'}">Safety</td></tr>
+</table>
+
+<h2>Steps</h2>
+<ol id="steps">
+    <li th:each="s : ${card.steps}" th:value="${s.stepNumber}" th:text="${s.instruction}">Step</li>
+</ol>
+
+<p><a th:href="@{/task-cards}">Back to task cards</a></p>
+</body>
+</html>
