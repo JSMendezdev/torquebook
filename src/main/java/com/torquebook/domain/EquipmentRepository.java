@@ -20,6 +20,9 @@ public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
 
     Optional<Equipment> findByBusinessAndCodeKey(Business business, String codeKey);
 
+    /** Is this code used by a DIFFERENT machine of the business? (For edits.) */
+    boolean existsByBusinessAndCodeKeyAndIdNot(Business business, String codeKey, Long id);
+
     /** One machine by id, but only inside the given business. */
     @EntityGraph(attributePaths = {"workCenter", "workCenter.department"})
     Optional<Equipment> findByIdAndBusiness(Long id, Business business);

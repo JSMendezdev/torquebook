@@ -103,6 +103,38 @@ public class Equipment {
         return s == null ? null : s.toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Replaces the editable details. Retired equipment is locked: this is checked here, in the
+     * entity itself, so no service can change a retired machine by mistake. RETIRED cannot be
+     * set through an edit; use retire().
+     */
+    public void applyEdit(WorkCenter workCenter, String name, String equipmentCode,
+                          String manufacturer, String model, String serialNumber,
+                          EquipmentStatus status) {
+        if (this.status == EquipmentStatus.RETIRED) {
+            throw new IllegalStateException("Retired equipment cannot be changed.");
+        }
+        if (status == EquipmentStatus.RETIRED) {
+            throw new IllegalArgumentException("Use retire() to retire equipment.");
+        }
+        this.workCenter = workCenter;
+        this.name = name;
+        this.nameKey = lower(name);
+        this.equipmentCode = equipmentCode;
+        this.codeKey = lower(equipmentCode);
+        this.manufacturer = manufacturer;
+        this.model = model;
+        this.serialNumber = serialNumber;
+        this.status = status;
+    }
+
+    /** Retired is final: there is no method that sets a retired machine back to another status. */
+    public void retire() {
+        this.status = EquipmentStatus.RETIRED;
+    }
+
+    public boolean isRetired() { return status == EquipmentStatus.RETIRED; }
+
     public Long getId() { return id; }
     public Business getBusiness() { return business; }
     public WorkCenter getWorkCenter() { return workCenter; }

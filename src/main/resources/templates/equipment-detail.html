@@ -18,6 +18,8 @@
     <tr><th>Serial number</th><td th:text="${e.serialNumber != null ? e.serialNumber : '-'}">-</td></tr>
 </table>
 
+<p th:if="${canEdit}"><a id="edit-link" th:href="@{/equipment/{id}/edit(id=${e.id})}">Edit or move</a></p>
+
 <p><a th:href="@{/equipment}">Back to equipment</a></p>
 </body>
 </html>

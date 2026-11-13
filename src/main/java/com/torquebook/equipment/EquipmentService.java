@@ -4,10 +4,12 @@ import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.EquipmentRepository;
+import com.torquebook.domain.EquipmentStatus;
 import com.torquebook.domain.WorkCenter;
 import com.torquebook.domain.WorkCenterRepository;
 import com.torquebook.org.ConstraintErrors;
 import com.torquebook.org.DuplicateNameException;
+import com.torquebook.org.InvalidNameException;
 import com.torquebook.org.NameRules;
 import com.torquebook.org.OrgScope;
 import com.torquebook.org.Paging;
@@ -112,6 +114,53 @@ public class EquipmentService {
         requirePermission(caller, Permission.REGISTER_EQUIPMENT);
         WorkCenter workCenter = requireWorkCenterInScope(caller, workCenterId);
         return create(caller.getBusiness(), workCenter, input);
+    }
+
+    /**
+     * Edits a machine, and moves it if a different work center is chosen. Checked here:
+     *   1. the caller's role must allow editing equipment (else 403);
+     *   2. the machine's CURRENT work center must be in the caller's scope (else 404);
+     *   3. retired equipment is locked;
+     *   4. the NEW work center id from the form must also be in the caller's scope.
+     * So a Department Manager can neither edit a machine outside their department nor move
+     * one out of it.
+     */
+    @Transactional
+    public Equipment update(AppUser caller, Long id, Long workCenterId, EquipmentInput input,
+                            String statusRaw) {
+        requirePermission(caller, Permission.EDIT_EQUIPMENT);
+        Equipment e = requireVisibleTo(caller, id);
+        if (e.isRetired()) {
+            throw new EquipmentLockedException();
+        }
+        WorkCenter target = requireWorkCenterInScope(caller, workCenterId);
+        // TODO(Step 5D): refuse to move equipment to another work center while it has open
+        // maintenance tasks, with a clear message. The task table does not exist yet.
+
+        String name = NameRules.normalize(input.name(), "Equipment name");
+        String code = NameRules.normalize(input.equipmentCode(), "Equipment code");
+        String manufacturer = NameRules.normalizeOptional(input.manufacturer(), "Manufacturer");
+        String model = NameRules.normalizeOptional(input.model(), "Model");
+        String serial = NameRules.normalizeOptional(input.serialNumber(), "Serial number");
+        EquipmentStatus status = editableStatus(statusRaw, e.getStatus());
+
+        if (equipment.existsByBusinessAndCodeKeyAndIdNot(e.getBusiness(), NameRules.key(code), e.getId())) {
+            throw duplicateCode(code);
+        }
+        e.applyEdit(target, name, code, manufacturer, model, serial, status);
+        try {
+            return equipment.saveAndFlush(e);
+        } catch (DataIntegrityViolationException ex) {
+            throw translate(ex, code);
+        }
+    }
+
+    /** An edit may switch between Active and Out of service only. Blank keeps the current one. */
+    private static EquipmentStatus editableStatus(String raw, EquipmentStatus current) {
+        if (raw == null || raw.isBlank()) return current;
+        if (EquipmentStatus.ACTIVE.name().equals(raw)) return EquipmentStatus.ACTIVE;
+        if (EquipmentStatus.OUT_OF_SERVICE.name().equals(raw)) return EquipmentStatus.OUT_OF_SERVICE;
+        throw new InvalidNameException("Choose Active or Out of service.");
     }
 
     private void requirePermission(AppUser caller, Permission permission) {

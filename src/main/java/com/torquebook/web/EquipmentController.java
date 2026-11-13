@@ -2,6 +2,7 @@ package com.torquebook.web;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Equipment;
+import com.torquebook.equipment.EquipmentLockedException;
 import com.torquebook.equipment.EquipmentService;
 import com.torquebook.equipment.StatusFilter;
 import com.torquebook.equipment.WorkCenterNotAllowedException;
@@ -56,7 +57,9 @@ public class EquipmentController {
     @GetMapping("/equipment/{id:[0-9]{1,18}}")
     String detail(@PathVariable Long id, Principal principal, Model model) {
         AppUser me = currentUser.require(principal);
-        model.addAttribute("e", equipment.requireVisibleTo(me, id)); // 404 if out of scope
+        Equipment e = equipment.requireVisibleTo(me, id); // 404 if out of scope
+        model.addAttribute("e", e);
+        model.addAttribute("canEdit", can(me, Permission.EDIT_EQUIPMENT) && !e.isRetired());
         return "equipment-detail";
     }
 
@@ -87,6 +90,47 @@ public class EquipmentController {
             return "redirect:/equipment/" + created.getId();
         } catch (InvalidNameException | DuplicateNameException | WorkCenterNotAllowedException e) {
             return form(pageModel, me, typed, null, e.getMessage()); // show the form again, input kept
+        }
+    }
+
+    // ---- edit and move (Part C2) ----
+
+    @PreAuthorize("hasAuthority('EDIT_EQUIPMENT')")
+    @GetMapping("/equipment/{id:[0-9]{1,18}}/edit")
+    String editForm(@PathVariable Long id, Principal principal, Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        Equipment e = equipment.requireVisibleTo(me, id); // 404 if out of scope
+        if (e.isRetired()) {
+            flash.addFlashAttribute("error", "Retired equipment cannot be changed.");
+            return "redirect:/equipment/" + id;
+        }
+        return form(model, me, EquipmentForm.of(e), id, null);
+    }
+
+    @PreAuthorize("hasAuthority('EDIT_EQUIPMENT')")
+    @PostMapping("/equipment/{id:[0-9]{1,18}}")
+    String update(@PathVariable Long id,
+                  @RequestParam(required = false) Long workCenterId,
+                  @RequestParam(defaultValue = "") String name,
+                  @RequestParam(defaultValue = "") String equipmentCode,
+                  @RequestParam(defaultValue = "") String manufacturer,
+                  @RequestParam(defaultValue = "") String model,
+                  @RequestParam(defaultValue = "") String serialNumber,
+                  @RequestParam(defaultValue = "") String status,
+                  Principal principal, Model pageModel, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        EquipmentForm typed = new EquipmentForm(workCenterId, name, equipmentCode, manufacturer,
+                model, serialNumber, status);
+        try {
+            // The service checks the role, the machine's current work center AND the new one.
+            equipment.update(me, id, workCenterId, typed.toInput(), status);
+            flash.addFlashAttribute("message", "Changes saved.");
+            return "redirect:/equipment/" + id;
+        } catch (EquipmentLockedException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/equipment/" + id;
+        } catch (InvalidNameException | DuplicateNameException | WorkCenterNotAllowedException e) {
+            return form(pageModel, me, typed, id, e.getMessage());
         }
     }
 
