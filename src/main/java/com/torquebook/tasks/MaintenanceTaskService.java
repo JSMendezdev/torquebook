@@ -1,10 +1,13 @@
 package com.torquebook.tasks;
 
 import com.torquebook.domain.AppUser;
+import com.torquebook.domain.AppUserRepository;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.MaintenanceTask;
 import com.torquebook.domain.MaintenanceTaskRepository;
+import com.torquebook.domain.Option;
+import com.torquebook.domain.Role;
 import com.torquebook.domain.TaskCard;
 import com.torquebook.domain.TaskCardRepository;
 import com.torquebook.domain.TaskStatus;
@@ -18,6 +21,9 @@ import com.torquebook.security.RolePermissions;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -45,16 +51,22 @@ public class MaintenanceTaskService {
     private static final Sort BY_DUE_DATE = Sort.by("dueDate", "id");
     private static final LocalDate NO_CUT_OFF = LocalDate.of(9999, 12, 31);
 
+    /** Roles that can be given a task (decision 6.1): the people who do the work. */
+    private static final Set<Role> ASSIGNABLE_ROLES = EnumSet.of(Role.TECHNICIAN, Role.WORK_CENTER_SUPERVISOR);
+
     private final MaintenanceTaskRepository tasks;
     private final TaskCardRepository cards;
     private final EquipmentService equipment;
     private final OrgScope scope;
+    private final AppUserRepository users;
     private final Clock clock;
 
     public MaintenanceTaskService(MaintenanceTaskRepository tasks, TaskCardRepository cards,
-                                  EquipmentService equipment, OrgScope scope, Clock clock) {
+                                  EquipmentService equipment, OrgScope scope,
+                                  AppUserRepository users, Clock clock) {
         this.tasks = tasks;
         this.cards = cards;
+        this.users = users;
         this.equipment = equipment;
         this.scope = scope;
         this.clock = clock;
@@ -141,6 +153,80 @@ public class MaintenanceTaskService {
         if (!has(caller, Permission.SCHEDULE_MAINTENANCE)) {
             throw new AccessDeniedException("Role " + caller.getRole() + " may not schedule maintenance.");
         }
+    }
+
+    // ---------------- assigning (Step 6) ----------------
+
+    /**
+     * Gives an OPEN task to one person, replacing any earlier assignee. Checked here:
+     *   1. the caller's role must hold ASSIGN_MAINTENANCE (else 403): Administrator,
+     *      Department Manager, Supervisor;
+     *   2. the task must be in the caller's business and scope (else 404);
+     *   3. the user id, which came from the browser, must be a person the caller may see
+     *      (else 404: unknown, another business, or outside the caller's scope);
+     *   4. only an OPEN task can be assigned;
+     *   5. the person must be eligible: enabled, a Technician or Supervisor, and a member of
+     *      the work center of the task's machine.
+     * A Supervisor may assign a task to themselves.
+     */
+    @Transactional
+    public MaintenanceTask assign(AppUser caller, Long taskId, Long userId) {
+        requireAssignPermission(caller);
+        MaintenanceTask task = requireVisibleTo(caller, taskId);
+        AppUser assignee = userId == null ? null : users.findById(userId).orElse(null);
+        if (assignee == null || !scope.canAccessUser(caller, assignee)) {
+            throw new AssigneeNotFoundException();
+        }
+        if (!task.isOpen()) {
+            throw new TaskRuleException("Only an open task can be assigned.");
+        }
+        if (!isEligible(assignee, task)) {
+            throw new TaskRuleException("Choose a person from the list: an active Technician or Supervisor"
+                    + " of the machine's work center.");
+        }
+        task.assign(assignee, caller, clock.instant());
+        return tasks.saveAndFlush(task);
+    }
+
+    /** Removes the assignee of an OPEN task. Same role and scope as assigning. */
+    @Transactional
+    public MaintenanceTask unassign(AppUser caller, Long taskId) {
+        requireAssignPermission(caller);
+        MaintenanceTask task = requireVisibleTo(caller, taskId);
+        if (!task.isOpen()) {
+            throw new TaskRuleException("Only an open task can be unassigned.");
+        }
+        task.unassign();
+        return tasks.saveAndFlush(task);
+    }
+
+    /** The people who can be given this task: id and name only, capped. Empty unless the caller may assign. */
+    @Transactional(readOnly = true)
+    public List<Option> assigneeOptionsFor(AppUser caller, MaintenanceTask task) {
+        if (!has(caller, Permission.ASSIGN_MAINTENANCE)) return List.of();
+        return users.assigneeOptions(task.getBusiness(), task.getEquipment().getWorkCenter(),
+                ASSIGNABLE_ROLES, Paging.dropdown());
+    }
+
+    private static boolean isEligible(AppUser person, MaintenanceTask task) {
+        return person.isEnabled()
+                && ASSIGNABLE_ROLES.contains(person.getRole())
+                && person.getWorkCenter() != null
+                && person.getWorkCenter().getId().equals(task.getEquipment().getWorkCenter().getId());
+    }
+
+    private void requireAssignPermission(AppUser caller) {
+        if (!has(caller, Permission.ASSIGN_MAINTENANCE)) {
+            throw new AccessDeniedException("Role " + caller.getRole() + " may not assign maintenance.");
+        }
+    }
+
+    /** One page of the tasks assigned to this user ("My tasks"), soonest due first. */
+    @Transactional(readOnly = true)
+    public Page<MaintenanceTask> listAssignedTo(AppUser user, String search, TaskFilter filter, int page) {
+        LocalDate dueBefore = filter.onlyBeforeToday() ? today() : NO_CUT_OFF;
+        return tasks.searchAssignedTo(user.getBusiness(), user, filter.statuses(), dueBefore,
+                SearchText.containsPattern(search), Paging.page(page, BY_DUE_DATE));
     }
 
     // ---------------- viewing ----------------

@@ -72,6 +72,21 @@ public class OrgScope {
         return false;
     }
 
+    /** May this viewer see this person at all? Same rules as the People list, for one user. */
+    public boolean canAccessUser(AppUser viewer, AppUser other) {
+        if (other == null || !sameBusiness(viewer, other.getBusiness().getId())) return false;
+        if (has(viewer, VIEW_ORG_WIDE)) return true;
+        if (has(viewer, VIEW_DEPARTMENT)) {
+            return viewer.getDepartment() != null && other.getDepartment() != null
+                    && viewer.getDepartment().getId().equals(other.getDepartment().getId());
+        }
+        if (has(viewer, VIEW_WORK_CENTER)) {
+            return viewer.getWorkCenter() != null && other.getWorkCenter() != null
+                    && viewer.getWorkCenter().getId().equals(other.getWorkCenter().getId());
+        }
+        return false;
+    }
+
     // ---- one page of what the user may see, optionally narrowed by a search ----
 
     public Page<Department> departmentsVisibleTo(AppUser user, String search, int page) {

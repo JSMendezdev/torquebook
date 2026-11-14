@@ -26,6 +26,10 @@ import org.hibernate.annotations.Check;
  * When the task is completed or cancelled the slot is set to NULL, and a unique column allows
  * any number of NULLs, so finished tasks never block a new one. A CHECK keeps the two in step.
  *
+ * Assignment (Step 6): a task has at most ONE assignee. Who assigned it and when are stored
+ * with it; the three columns are filled together or empty together (a CHECK enforces that).
+ * Reassigning simply replaces them: there is no log of earlier assignees in the MVP.
+ *
  * "version" is for optimistic locking: if two people save the same task at the same moment,
  * the second save fails instead of silently overwriting the first.
  */
@@ -35,9 +39,13 @@ import org.hibernate.annotations.Check;
         indexes = {
             @Index(name = "idx_task_business_status_due", columnList = "business_id, status, due_date"),
             @Index(name = "idx_task_equipment", columnList = "equipment_id"),
-            @Index(name = "idx_task_card", columnList = "task_card_id")
+            @Index(name = "idx_task_card", columnList = "task_card_id"),
+            // "My tasks": the tasks of one assignee, by status, soonest due first.
+            @Index(name = "idx_task_assignee", columnList = "assigned_to_user_id, status, due_date")
         })
-@Check(constraints = "(status = 'OPEN' AND open_slot IS NOT NULL) OR (status <> 'OPEN' AND open_slot IS NULL)")
+@Check(constraints = "((status = 'OPEN' AND open_slot IS NOT NULL) OR (status <> 'OPEN' AND open_slot IS NULL))"
+        + " AND ((assigned_to_user_id IS NULL AND assigned_by_user_id IS NULL AND assigned_at IS NULL)"
+        + " OR (assigned_to_user_id IS NOT NULL AND assigned_by_user_id IS NOT NULL AND assigned_at IS NOT NULL))")
 public class MaintenanceTask {
 
     public static final String UK_OPEN_SLOT = "uk_maintenance_task_open_slot";
@@ -78,6 +86,17 @@ public class MaintenanceTask {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @ManyToOne
+    @JoinColumn(name = "assigned_to_user_id")
+    private AppUser assignedTo;
+
+    @ManyToOne
+    @JoinColumn(name = "assigned_by_user_id")
+    private AppUser assignedBy;
+
+    @Column(name = "assigned_at")
+    private Instant assignedAt;
+
     @Version
     private long version;
 
@@ -109,6 +128,29 @@ public class MaintenanceTask {
         this.cancelReason = reason;
     }
 
+    /** Gives the task to one person, replacing any earlier assignee. Only an OPEN task can be assigned. */
+    public void assign(AppUser assignee, AppUser by, Instant at) {
+        if (status != TaskStatus.OPEN) {
+            throw new IllegalStateException("Only an open task can be assigned.");
+        }
+        this.assignedTo = assignee;
+        this.assignedBy = by;
+        this.assignedAt = at;
+    }
+
+    public void unassign() {
+        if (status != TaskStatus.OPEN) {
+            throw new IllegalStateException("Only an open task can be unassigned.");
+        }
+        this.assignedTo = null;
+        this.assignedBy = null;
+        this.assignedAt = null;
+    }
+
+    public boolean isAssignedTo(AppUser user) {
+        return assignedTo != null && user != null && assignedTo.getId().equals(user.getId());
+    }
+
     public boolean isOpen() { return status == TaskStatus.OPEN; }
 
     public boolean isOverdue(LocalDate today) { return isOpen() && dueDate.isBefore(today); }
@@ -120,6 +162,9 @@ public class MaintenanceTask {
     public LocalDate getDueDate() { return dueDate; }
     public TaskStatus getStatus() { return status; }
     public String getCancelReason() { return cancelReason; }
+    public AppUser getAssignedTo() { return assignedTo; }
+    public AppUser getAssignedBy() { return assignedBy; }
+    public Instant getAssignedAt() { return assignedAt; }
     public AppUser getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

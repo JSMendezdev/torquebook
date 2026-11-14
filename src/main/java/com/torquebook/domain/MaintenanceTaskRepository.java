@@ -27,21 +27,21 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
     // @EntityGraph, anything NOT listed is left unloaded, and the page is drawn after the
     // database session has closed (open-in-view is off), so it could not be loaded later.
     @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department",
-            "taskCard", "createdBy"})
+            "taskCard", "createdBy", "assignedTo", "assignedBy"})
     Optional<MaintenanceTask> findByIdAndBusiness(Long id, Business business);
 
     String MATCHES = " and t.status in :statuses and t.dueDate < :dueBefore"
             + " and (t.equipment.codeKey like :pattern escape '!' or t.equipment.nameKey like :pattern escape '!'"
             + " or t.taskCard.codeKey like :pattern escape '!' or lower(t.taskCard.title) like :pattern escape '!')";
 
-    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard"})
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
     @Query("select t from MaintenanceTask t where t.business = :business" + MATCHES)
     Page<MaintenanceTask> searchInBusiness(@Param("business") Business business,
                                            @Param("statuses") Collection<TaskStatus> statuses,
                                            @Param("dueBefore") LocalDate dueBefore,
                                            @Param("pattern") String pattern, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard"})
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
     @Query("select t from MaintenanceTask t where t.business = :business"
             + " and t.equipment.workCenter.department = :department" + MATCHES)
     Page<MaintenanceTask> searchInDepartment(@Param("business") Business business,
@@ -50,7 +50,7 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
                                              @Param("dueBefore") LocalDate dueBefore,
                                              @Param("pattern") String pattern, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard"})
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
     @Query("select t from MaintenanceTask t where t.business = :business"
             + " and t.equipment.workCenter = :workCenter" + MATCHES)
     Page<MaintenanceTask> searchInWorkCenter(@Param("business") Business business,
@@ -58,6 +58,18 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
                                              @Param("statuses") Collection<TaskStatus> statuses,
                                              @Param("dueBefore") LocalDate dueBefore,
                                              @Param("pattern") String pattern, Pageable pageable);
+
+    /** The tasks assigned to one person (a Technician's whole view, and everyone's "My tasks"). */
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
+    @Query("select t from MaintenanceTask t where t.business = :business and t.assignedTo = :user" + MATCHES)
+    Page<MaintenanceTask> searchAssignedTo(@Param("business") Business business,
+                                           @Param("user") AppUser user,
+                                           @Param("statuses") Collection<TaskStatus> statuses,
+                                           @Param("dueBefore") LocalDate dueBefore,
+                                           @Param("pattern") String pattern, Pageable pageable);
+
+    /** Does this person have an OPEN task on this machine? (Decides a Technician's equipment access.) */
+    boolean existsByEquipmentAndAssignedToAndStatus(Equipment equipment, AppUser assignedTo, TaskStatus status);
 
     /**
      * Cancels every OPEN task of one machine in a single UPDATE statement and frees their
