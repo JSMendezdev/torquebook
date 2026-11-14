@@ -1,0 +1,135 @@
+package com.torquebook.web;
+
+import com.torquebook.domain.AppUser;
+import com.torquebook.domain.Equipment;
+import com.torquebook.domain.MaintenanceTask;
+import com.torquebook.equipment.EquipmentService;
+import com.torquebook.org.SearchText;
+import com.torquebook.security.Permission;
+import com.torquebook.security.RolePermissions;
+import com.torquebook.tasks.MaintenanceTaskService;
+import com.torquebook.tasks.TaskCardService;
+import com.torquebook.tasks.TaskFilter;
+import com.torquebook.tasks.TaskRuleException;
+import java.security.Principal;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/**
+ * Maintenance task pages. Every id that arrives here came from the browser, so none is
+ * trusted: MaintenanceTaskService and EquipmentService check business and scope and answer
+ * 404 for anything outside them. Role checks are on the methods and again inside the services.
+ */
+@Controller
+public class TaskController {
+
+    private final MaintenanceTaskService tasks;
+    private final TaskCardService cards;
+    private final EquipmentService equipment;
+    private final CurrentUser currentUser;
+
+    public TaskController(MaintenanceTaskService tasks, TaskCardService cards,
+                          EquipmentService equipment, CurrentUser currentUser) {
+        this.tasks = tasks;
+        this.cards = cards;
+        this.equipment = equipment;
+        this.currentUser = currentUser;
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/tasks")
+    String list(@RequestParam(defaultValue = "") String q,
+                @RequestParam(defaultValue = "0") int page,
+                @RequestParam(defaultValue = "open") String show,
+                Principal principal, Model model) {
+        AppUser me = currentUser.require(principal);
+        TaskFilter filter = TaskFilter.from(show); // unknown values mean "open"
+        model.addAttribute("page", tasks.listVisibleTo(me, q, filter, page));
+        model.addAttribute("q", SearchText.clean(q));
+        model.addAttribute("show", filter.name().toLowerCase());
+        model.addAttribute("filters", TaskFilter.values());
+        model.addAttribute("today", tasks.today());
+        model.addAttribute("assignedOnly", tasks.seesOnlyAssignedTasks(me));
+        return "task-list";
+    }
+
+    // Digits only, so "/tasks/abc" is an ordinary 404, never a 500.
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/tasks/{id:[0-9]{1,18}}")
+    String detail(@PathVariable Long id, Principal principal, Model model) {
+        AppUser me = currentUser.require(principal);
+        MaintenanceTask task = tasks.requireVisibleTo(me, id); // 404 if out of scope
+        model.addAttribute("task", task);
+        model.addAttribute("card", cards.requireFor(me, task.getTaskCard().getId())); // with its steps
+        model.addAttribute("overdue", task.isOverdue(tasks.today()));
+        model.addAttribute("canCancel", can(me, Permission.SCHEDULE_MAINTENANCE) && task.isOpen());
+        return "task-detail";
+    }
+
+    // ---- schedule ----
+
+    @PreAuthorize("hasAuthority('SCHEDULE_MAINTENANCE')")
+    @GetMapping("/tasks/new")
+    String newForm(@RequestParam(required = false) Long equipmentId, Principal principal,
+                   Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        Equipment machine = equipment.requireVisibleTo(me, equipmentId); // 404 if out of scope or missing
+        if (machine.isRetired()) {
+            flash.addFlashAttribute("error", "Retired equipment cannot get new tasks.");
+            return "redirect:/equipment/" + machine.getId();
+        }
+        return form(model, me, machine, null, "", null);
+    }
+
+    @PreAuthorize("hasAuthority('SCHEDULE_MAINTENANCE')")
+    @PostMapping("/tasks")
+    String schedule(@RequestParam(required = false) Long equipmentId,
+                    @RequestParam(required = false) Long taskCardId,
+                    @RequestParam(defaultValue = "") String dueDate,
+                    Principal principal, Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        try {
+            // The service re-checks the role, the machine's scope, the card and the date.
+            MaintenanceTask created = tasks.schedule(me, equipmentId, taskCardId, dueDate);
+            flash.addFlashAttribute("message", "Maintenance scheduled.");
+            return "redirect:/tasks/" + created.getId();
+        } catch (TaskRuleException e) {
+            Equipment machine = equipment.requireVisibleTo(me, equipmentId);
+            return form(model, me, machine, taskCardId, dueDate, e.getMessage());
+        }
+    }
+
+    private String form(Model model, AppUser me, Equipment machine, Long taskCardId,
+                        String dueDate, String error) {
+        model.addAttribute("machine", machine);
+        model.addAttribute("cardOptions", cards.activeOptionsFor(me));
+        model.addAttribute("taskCardId", taskCardId);
+        model.addAttribute("dueDate", dueDate);
+        model.addAttribute("error", error);
+        return "task-form";
+    }
+
+    // ---- cancel ----
+
+    @PreAuthorize("hasAuthority('SCHEDULE_MAINTENANCE')")
+    @PostMapping("/tasks/{id:[0-9]{1,18}}/cancel")
+    String cancel(@PathVariable Long id, Principal principal, RedirectAttributes flash) {
+        try {
+            tasks.cancel(currentUser.require(principal), id); // 404 if out of scope
+            flash.addFlashAttribute("message", "Task cancelled.");
+        } catch (TaskRuleException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/tasks/" + id;
+    }
+
+    private static boolean can(AppUser user, Permission permission) {
+        return RolePermissions.has(user.getRole(), permission);
+    }
+}

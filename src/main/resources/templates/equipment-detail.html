@@ -18,6 +18,9 @@
     <tr><th>Serial number</th><td th:text="${e.serialNumber != null ? e.serialNumber : '-'}">-</td></tr>
 </table>
 
+<p th:if="${canSchedule}"><a id="schedule-link" th:href="@{/tasks/new(equipmentId=${e.id})}">Schedule maintenance</a></p>
+<p><a id="tasks-link" th:href="@{/tasks(q=${e.equipmentCode}, show='all')}">Maintenance tasks for this machine</a></p>
+
 <p th:if="${canEdit}"><a id="edit-link" th:href="@{/equipment/{id}/edit(id=${e.id})}">Edit or move</a></p>
 
 <p th:if="${e.retired}" id="retired-note">This equipment is retired. Its details are locked and it cannot be reactivated.</p>

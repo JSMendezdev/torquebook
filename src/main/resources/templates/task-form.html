@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Schedule maintenance</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Schedule maintenance</h1>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<p>Machine: <strong th:text="${machine.equipmentCode + ' ' + machine.name}">EQ-000 Name</strong>
+    in <span th:text="${machine.workCenter.name}">WC</span></p>
+
+<form th:action="@{/tasks}" method="post">
+    <input type="hidden" name="equipmentId" th:value="${machine.id}">
+    <p><label>Task card
+        <select name="taskCardId">
+            <option th:each="c : ${cardOptions}" th:value="${c.id}" th:text="${c.name}"
+                    th:selected="${c.id == taskCardId}">Card</option>
+        </select></label></p>
+    <p><label>Due date
+        <input type="date" name="dueDate" th:value="${dueDate}"></label>
+        (entered by hand; nothing repeats automatically)</p>
+    <p><button type="submit">Schedule</button></p>
+</form>
+
+<p><a th:href="@{/equipment/{id}(id=${machine.id})}">Cancel</a></p>
+</body>
+</html>

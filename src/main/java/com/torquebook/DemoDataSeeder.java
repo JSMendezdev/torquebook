@@ -5,13 +5,18 @@ import com.torquebook.domain.AppUserRepository;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.BusinessRepository;
 import com.torquebook.domain.Department;
+import com.torquebook.domain.Equipment;
 import com.torquebook.domain.Role;
+import com.torquebook.domain.TaskCard;
 import com.torquebook.domain.WorkCenter;
 import com.torquebook.equipment.EquipmentInput;
 import com.torquebook.equipment.EquipmentService;
 import com.torquebook.org.OrgService;
+import com.torquebook.tasks.MaintenanceTaskService;
 import com.torquebook.tasks.SampleTaskCards;
 import com.torquebook.tasks.TaskCardService;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,16 +35,19 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final OrgService org;
     private final EquipmentService equipment;
     private final TaskCardService taskCards;
+    private final MaintenanceTaskService tasks;
 
     public DemoDataSeeder(BusinessRepository businesses, AppUserRepository users,
                           PasswordEncoder encoder, OrgService org,
-                          EquipmentService equipment, TaskCardService taskCards) {
+                          EquipmentService equipment, TaskCardService taskCards,
+                          MaintenanceTaskService tasks) {
         this.businesses = businesses;
         this.users = users;
         this.encoder = encoder;
         this.org = org;
         this.equipment = equipment;
         this.taskCards = taskCards;
+        this.tasks = tasks;
     }
 
     @Override
@@ -55,20 +63,31 @@ public class DemoDataSeeder implements ApplicationRunner {
         AppUser admin = add(shop, "demo.admin", "demo-only-admin-pw", "Alex Admin", Role.ADMINISTRATOR, null, null);
         // Four fictional machines matching the sample task cards TC-001 to TC-004, registered
         // as the Administrator so they pass the same role and scope checks as a real request.
-        machine(admin, bayA, "Shop Air Compressor", "EQ-001", "AC-200", "DEMO-SN-0001");
-        machine(admin, building, "Backup Generator", "EQ-002", "BG-50", "DEMO-SN-0002");
-        machine(admin, building, "Ventilation Fan", "EQ-003", "VF-12", "DEMO-SN-0003");
-        machine(admin, bayB, "Hydraulic Pump", "EQ-004", "HP-7", "DEMO-SN-0004");
-        // The four fixed sample task cards, created as the Administrator.
-        SampleTaskCards.all().forEach(card -> taskCards.create(admin, card));
+        Equipment compressor = machine(admin, bayA, "Shop Air Compressor", "EQ-001", "AC-200", "DEMO-SN-0001");
+        Equipment generator = machine(admin, building, "Backup Generator", "EQ-002", "BG-50", "DEMO-SN-0002");
+        Equipment fan = machine(admin, building, "Ventilation Fan", "EQ-003", "VF-12", "DEMO-SN-0003");
+        Equipment pump = machine(admin, bayB, "Hydraulic Pump", "EQ-004", "HP-7", "DEMO-SN-0004");
+        // The four fixed sample task cards, created as the Administrator, in order TC-001..TC-004.
+        List<TaskCard> cards = SampleTaskCards.all().stream().map(card -> taskCards.create(admin, card)).toList();
+        // Sample tasks. Due dates are RELATIVE TO TODAY, so whenever the demo is started there
+        // is always overdue work and upcoming work to show.
+        LocalDate today = tasks.today();
+        task(admin, pump, cards.get(3), today.minusDays(3));         // overdue
+        task(admin, fan, cards.get(2), today.minusDays(10));         // overdue
+        task(admin, compressor, cards.get(0), today.plusDays(5));    // upcoming
+        task(admin, generator, cards.get(1), today.plusDays(30));    // upcoming
         add(shop, "demo.manager", "demo-only-manager-pw", "Morgan Manager", Role.DEPARTMENT_MANAGER, shopFloor, null);
         add(shop, "demo.supervisor", "demo-only-supervisor-pw", "Sam Supervisor", Role.WORK_CENTER_SUPERVISOR, shopFloor, bayA);
         add(shop, "demo.tech", "demo-only-tech-pw", "Taylor Technician", Role.TECHNICIAN, shopFloor, bayA);
     }
 
-    private void machine(AppUser admin, WorkCenter workCenter, String name, String code,
-                         String model, String serial) {
-        equipment.register(admin, workCenter.getId(),
+    private void task(AppUser admin, Equipment machine, TaskCard card, LocalDate due) {
+        tasks.schedule(admin, machine.getId(), card.getId(), due.toString());
+    }
+
+    private Equipment machine(AppUser admin, WorkCenter workCenter, String name, String code,
+                              String model, String serial) {
+        return equipment.register(admin, workCenter.getId(),
                 new EquipmentInput(name, code, "Fictional Demo Manufacturing", model, serial));
     }
 

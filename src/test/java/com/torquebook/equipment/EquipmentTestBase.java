@@ -8,6 +8,7 @@ import com.torquebook.domain.Department;
 import com.torquebook.domain.DepartmentRepository;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.EquipmentRepository;
+import com.torquebook.domain.MaintenanceTaskRepository;
 import com.torquebook.domain.Role;
 import com.torquebook.domain.WorkCenter;
 import com.torquebook.domain.WorkCenterRepository;
@@ -43,6 +44,7 @@ public abstract class EquipmentTestBase {
     @Autowired protected DepartmentRepository departments;
     @Autowired protected WorkCenterRepository workCenters;
     @Autowired protected OrgService org;
+    @Autowired protected MaintenanceTaskRepository maintenanceTasks;
 
     protected AppUser admin, manager, supervisor, tech;
     protected Business demo, otherBusiness;
@@ -51,6 +53,9 @@ public abstract class EquipmentTestBase {
 
     @BeforeEach
     protected void loadSharedData() {
+        // The demo seeder adds sample tasks. Remove them so each test controls its own tasks
+        // (an open task would, correctly, block moving a machine). Rolled back with the test.
+        maintenanceTasks.deleteAllInBatch();
         admin = users.findByUsername("demo.admin").orElseThrow();
         manager = users.findByUsername("demo.manager").orElseThrow();
         supervisor = users.findByUsername("demo.supervisor").orElseThrow();

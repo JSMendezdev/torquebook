@@ -1,6 +1,7 @@
 package com.torquebook.tasks;
 
 import com.torquebook.domain.AppUser;
+import com.torquebook.domain.Option;
 import com.torquebook.domain.TaskCard;
 import com.torquebook.domain.TaskCardRepository;
 import com.torquebook.org.ConstraintErrors;
@@ -52,6 +53,12 @@ public class TaskCardService {
     public TaskCard requireFor(AppUser user, Long id) {
         if (id == null) throw new TaskCardNotFoundException();
         return cards.findWithSteps(id, user.getBusiness()).orElseThrow(TaskCardNotFoundException::new);
+    }
+
+    /** Card choices for the scheduling form: ACTIVE cards of the user's business, capped. */
+    @Transactional(readOnly = true)
+    public List<Option> activeOptionsFor(AppUser user) {
+        return cards.activeOptions(user.getBusiness(), Paging.dropdown());
     }
 
     @Transactional

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Maintenance task</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Maintenance task</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<table id="task-fields">
+    <tr><th>Machine</th><td><a th:href="@{/equipment/{id}(id=${task.equipment.id})}"
+            th:text="${task.equipment.equipmentCode + ' ' + task.equipment.name}">EQ-000 Name</a></td></tr>
+    <tr><th>Work center</th><td th:text="${task.equipment.workCenter.name + ' (' + task.equipment.workCenter.department.name + ')'}">WC</td></tr>
+    <tr><th>Task card</th><td><a th:href="@{/task-cards/{id}(id=${card.id})}"
+            th:text="${card.cardCode + ' ' + card.title}">TC-000 Title</a> (revision <span th:text="${card.revision}">1</span>)</td></tr>
+    <tr><th>Due date</th><td><span id="due-date" th:text="${task.dueDate}">2026-01-01</span>
+        <strong th:if="${overdue}" class="overdue">OVERDUE</strong></td></tr>
+    <tr><th>Status</th><td id="status" th:text="${task.status.label}">Open</td></tr>
+    <tr th:if="${task.cancelReason != null}"><th>Cancelled</th><td id="cancel-reason" th:text="${task.cancelReason}">Reason</td></tr>
+    <tr><th>Scheduled by</th><td th:text="${task.createdBy.displayName}">Name</td></tr>
+</table>
+
+<h2>Safety</h2>
+<p id="safety" th:text="${card.safety != null ? card.safety : '-'}">Safety</p>
+<h2>Tools and materials</h2>
+<p>Tools: <span th:text="${card.tools != null ? card.tools : '-'}">Tools</span></p>
+<p>Materials: <span th:text="${card.materials != null ? card.materials : '-'}">Materials</span></p>
+<h2>Steps</h2>
+<ol id="steps">
+    <li th:each="s : ${card.steps}" th:value="${s.stepNumber}" th:text="${s.instruction}">Step</li>
+</ol>
+
+<form th:if="${canCancel}" id="cancel-form" th:action="@{/tasks/{id}/cancel(id=${task.id})}" method="post">
+    <button type="submit">Cancel this task</button>
+</form>
+
+<p><a th:href="@{/tasks}">Back to tasks</a></p>
+</body>
+</html>

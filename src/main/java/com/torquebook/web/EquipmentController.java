@@ -67,6 +67,7 @@ public class EquipmentController {
         model.addAttribute("e", e);
         model.addAttribute("canEdit", can(me, Permission.EDIT_EQUIPMENT) && !e.isRetired());
         model.addAttribute("canRetire", can(me, Permission.RETIRE_EQUIPMENT) && !e.isRetired());
+        model.addAttribute("canSchedule", can(me, Permission.SCHEDULE_MAINTENANCE) && !e.isRetired());
         return "equipment-detail";
     }
 

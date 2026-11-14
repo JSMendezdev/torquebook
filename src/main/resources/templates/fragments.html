@@ -12,6 +12,7 @@
     <a th:href="@{/dashboard}">Dashboard</a>
     <th:block th:if="${nav.canViewOrg}">| <a th:href="@{/org}">Organization</a></th:block>
     <th:block th:if="${nav.canViewEquipment}">| <a th:href="@{/equipment}">Equipment</a></th:block>
+    | <a th:href="@{/tasks}">Tasks</a>
     | <a th:href="@{/task-cards}">Task cards</a>
     <th:block th:if="${nav.canSeeAdminPage}">| <a th:href="@{/admin/placeholder}">Admin (placeholder)</a></th:block>
     | Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
