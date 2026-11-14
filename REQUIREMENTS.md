@@ -141,6 +141,41 @@ Until these are added, no scoped feature may be built before its scope check.
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
 
+## Step 5 build notes (Parts 5A, 5B, 5D, 5E, 2026-11-13)
+Built in one unattended session. **Automated tests only; not yet verified by the owner in the
+browser.** Part 5C (card forms) was cut on 2026-11-12 and is not built.
+- **5A** Task card and step tables with constraints; `TaskCardService`; the four fixed cards
+  TC-001 to TC-004 seeded. `TaskCardSeedTests` pins a fingerprint of each card's text and fails
+  if the text changes without a revision increase.
+- **5B** Read-only pages `GET /task-cards` and `GET /task-cards/{id}` for every role, limited
+  to the user's own business. There are no create or edit pages.
+- **5D** `maintenance_task` table; `SCHEDULE_MAINTENANCE` permission (approved 2026-11-12);
+  scheduling and cancelling with role and scope checked inside `MaintenanceTaskService`.
+  "At most one OPEN task per machine and card" is enforced by the database through a unique
+  `open_slot` column that is only filled while a task is OPEN. Also completes the two rules
+  deferred from Step 4 (see "Deferred to Step 5 Part 5D: DONE").
+- **5E** Pages `GET /tasks`, `GET /tasks/{id}`, `GET /tasks/new?equipmentId=`, `POST /tasks`,
+  `POST /tasks/{id}/cancel`; a "Schedule maintenance" link on each machine's page; sample
+  tasks seeded with due dates relative to today.
+- A Technician sees an empty task list with a friendly message and gets 404 for every task
+  until Step 6 (assignment).
+- Out of scope is always 404 for tasks and for the machine named in a scheduling form.
+
+Points the design left open, and the default Claude used (change by telling Claude):
+| Point | Default used |
+|---|---|
+| May a due date be in the past? | Yes, so an overdue job can be entered as overdue. Allowed range: from 1 year ago to 5 years ahead, to catch typos |
+| Who may cancel a task? | The same roles and scope as scheduling (`SCHEDULE_MAINTENANCE`), as the design proposed |
+| Which permission lets a user open the task and card pages? | Any logged-in user may open them; what they see is decided by scope (cards: own business; tasks: own scope; Technician: nothing yet) |
+| How is a task scheduled in the pages? | From a machine's detail page, so the form never needs a dropdown of every machine |
+| Can out-of-service equipment get tasks? | Yes. Only retired equipment is refused, as decided |
+| Which time zone decides "today"? | The server's, through one shared clock. The single application setting (decision 7.8) is planned with Step 7 |
+| What is recorded when a task is cancelled? | A short reason: "Cancelled by <username>" or "Equipment retired" |
+
+No conflicts were found between the session instructions and this file.
+
+One failure was found and fixed in this session; it is recorded in `docs/ERRORS.md`.
+
 ## Step 4 build notes (Parts B1 to C3, 2026-11-13)
 Built in one unattended session. **Automated tests only; not yet verified by the owner in the
 browser.**
@@ -372,7 +407,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 ### Belongs in Part D or later MVP steps (planned)
 | Requirement | Where |
 |---|---|
-| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Still applies to every later step |
+| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Still applies to every later step |
 | Registering or editing equipment checks the caller's role and that the target work center is in their scope | Done 2026-11-13 (Parts C1, C2): the checks are inside `EquipmentService` |
 | IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Parts C1, C2) |
 | Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Part B1) |

@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment: scoped list, detail, shared navigation header, register, edit and move, retire) is built and covered by automated tests only. Evidence: 362 automated tests pass on Java 25 (`./mvnw test`, 2026-11-13). Two equipment rules wait for Step 5D because tasks do not exist yet: blocking a move while open tasks exist, and cancelling open tasks on retirement. NOT done: task cards, tasks, assignment, completion, history (steps 5-8). This is not an MVP yet.
+**Status:** in development. **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment) and Step 5 (four fixed task cards, manual scheduling of maintenance tasks, task list and detail, cancel) are built and covered by automated tests only. Evidence: 514 automated tests pass on Java 25 (`./mvnw test`, 2026-11-13). NOT done: assignment, completion and dashboard, history (steps 6-8); a Technician sees no tasks or equipment until Step 6. This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -36,6 +36,7 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | View maintenance in own work center | Y | Y | Y | N |
 | View assigned maintenance | Y | Y | Y | Y |
 | Record completed maintenance | Y* | N* | Y | Y |
+| Schedule maintenance (approved 2026-11-12) | Y | Y, own department | Y, own work center | N |
 | Assign maintenance | Y | Y* | Y | N |
 | Create a department | Y | N | N | N |
 | Create a work center (added in step 3) | Y | N | N | N |
@@ -82,5 +83,11 @@ Then open http://localhost:8080 . The database is in memory, so it resets on eve
 | demo.supervisor | demo-only-supervisor-pw | Work Center Supervisor |
 | demo.tech | demo-only-tech-pw | Technician |
 
-The four task cards (TC-001 to TC-004) are not seeded yet; they arrive with build step 5.
+Seeded task cards and sample tasks (fictional). The four cards TC-001 to TC-004 are fixed in the MVP. Sample tasks get due dates relative to the day the app starts, so there is always overdue and upcoming work:
+| Machine | Card | Due |
+|---|---|---|
+| EQ-003 Ventilation Fan | TC-003 | 10 days ago (overdue) |
+| EQ-004 Hydraulic Pump | TC-004 | 3 days ago (overdue) |
+| EQ-001 Shop Air Compressor | TC-001 | in 5 days |
+| EQ-002 Backup Generator | TC-002 | in 30 days |
 
