@@ -1,5 +1,6 @@
 package com.torquebook.web;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +36,8 @@ class RealRequestRenderingTests {
     @Autowired EquipmentRepository equipment;
     @Autowired TaskCardRepository cards;
     @Autowired MaintenanceTaskRepository tasks;
+    @Autowired com.torquebook.tasks.MaintenanceTaskService taskService;
+    @Autowired org.springframework.security.core.userdetails.UserDetailsService accounts;
 
     private List<String> everyPage(String equipmentCodeKey) {
         AppUser admin = users.findByUsername("demo.admin").orElseThrow();
@@ -46,7 +49,7 @@ class RealRequestRenderingTests {
                 "/dashboard", "/org", "/org/departments", "/org/work-centers", "/org/people",
                 "/equipment", "/equipment?show=all&q=eq", "/equipment/" + machine,
                 "/task-cards", "/task-cards/" + card,
-                "/tasks", "/tasks?show=all&q=eq", "/tasks/" + task));
+                "/tasks", "/tasks?show=all&q=eq", "/tasks/" + task, "/tasks/mine"));
         return urls;
     }
 
@@ -94,5 +97,43 @@ class RealRequestRenderingTests {
         AppUser admin = users.findByUsername("demo.admin").orElseThrow();
         Long card = cards.findByBusinessAndCodeKey(admin.getBusiness(), "tc-001").orElseThrow().getId();
         allRender(List.of("/dashboard", "/equipment", "/tasks", "/task-cards", "/task-cards/" + card));
+    }
+
+    /**
+     * Step 6 pages with a task that IS assigned, so the assignee and the assigner are read by
+     * the templates. This test changes seeded data for real (no rollback), so it puts it back
+     * in the finally block.
+     */
+    @Test
+    void assignmentPagesRenderForEveryRoleWithAnAssignedTask() throws Exception {
+        AppUser admin = users.findByUsername("demo.admin").orElseThrow();
+        AppUser tech = users.findByUsername("demo.tech").orElseThrow();
+        Long machine = equipment.findByBusinessAndCodeKey(admin.getBusiness(), "eq-001").orElseThrow().getId();
+        Long task = tasks.findAll().stream()
+                .filter(t -> t.getEquipment().getId().equals(machine) && t.isOpen()).findFirst().orElseThrow().getId();
+        AppUser supervisor = users.findByUsername("demo.supervisor").orElseThrow();
+        taskService.assign(supervisor, task, tech.getId());
+        try {
+            for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor")) {
+                for (String url : List.of("/tasks", "/tasks/mine", "/tasks/" + task, "/tasks/" + task + "/assign",
+                        "/equipment/" + machine)) {
+                    renderAs(who, url);
+                }
+            }
+            for (String url : List.of("/dashboard", "/tasks", "/tasks/mine", "/tasks?show=all&q=eq", "/tasks/" + task,
+                    "/equipment", "/equipment/" + machine, "/task-cards")) {
+                renderAs("demo.tech", url);
+            }
+        } finally {
+            taskService.unassign(supervisor, task);
+        }
+    }
+
+    private void renderAs(String username, String url) throws Exception {
+        try {
+            mvc.perform(get(url).with(user(accounts.loadUserByUsername(username)))).andExpect(status().isOk());
+        } catch (Exception | AssertionError e) {
+            throw new AssertionError("Page " + url + " did not render for " + username + ": " + e, e);
+        }
     }
 }

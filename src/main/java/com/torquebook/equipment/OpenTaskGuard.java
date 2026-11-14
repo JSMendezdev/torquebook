@@ -1,5 +1,6 @@
 package com.torquebook.equipment;
 
+import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Equipment;
 
 /**
@@ -11,6 +12,9 @@ public interface OpenTaskGuard {
 
     /** How many OPEN tasks this machine has. */
     long countOpenFor(Equipment equipment);
+
+    /** Does this person have an OPEN task assigned to them on this machine? */
+    boolean hasOpenTaskAssignedTo(Equipment equipment, AppUser user);
 
     /** Cancels all of this machine's OPEN tasks inside the caller's transaction; returns the count. */
     int cancelAllFor(Equipment equipment, String reason);

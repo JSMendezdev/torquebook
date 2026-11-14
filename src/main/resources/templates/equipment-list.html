@@ -9,12 +9,13 @@
 
 <p th:if="${canRegister}"><a th:href="@{/equipment/new}">Register equipment</a></p>
 
-<p th:if="${assignedOnly}" id="assigned-only">
+<p th:if="${assignedOnly}">You see only the equipment that has open maintenance assigned to you.</p>
+<p th:if="${assignedOnly and page.totalElements == 0 and q == ''}" id="assigned-only">
     You will see equipment here once maintenance on it is assigned to you.
     Nothing is assigned to you yet.
 </p>
 
-<th:block th:unless="${assignedOnly}">
+<th:block th:unless="${assignedOnly and page.totalElements == 0 and q == ''}">
     <form th:action="@{/equipment}" method="get">
         <label>Search <input type="text" name="q" th:value="${q}" maxlength="100"></label>
         <label>Show

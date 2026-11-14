@@ -7,14 +7,15 @@
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
-<p th:if="${assignedOnly}" id="assigned-only">
+<p th:if="${assignedOnly}">You see only the maintenance tasks assigned to you.</p>
+<p th:if="${assignedOnly and page.totalElements == 0 and q == ''}" id="assigned-only">
     You will see maintenance tasks here once they are assigned to you.
     No maintenance is assigned to you yet.
 </p>
 
-<th:block th:unless="${assignedOnly}">
+<th:block th:unless="${assignedOnly and page.totalElements == 0 and q == ''}">
     <p th:if="${mine}">These are the maintenance tasks assigned to you.</p>
-    <p th:unless="${mine}">To schedule maintenance, open a machine from the Equipment page and choose "Schedule maintenance".</p>
+    <p th:unless="${mine or assignedOnly}">To schedule maintenance, open a machine from the Equipment page and choose "Schedule maintenance".</p>
     <form th:action="@{${path}}" method="get">
         <label>Search <input type="text" name="q" th:value="${q}" maxlength="100"></label>
         <label>Show

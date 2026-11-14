@@ -51,8 +51,9 @@ public class EquipmentService {
      * One page of the equipment this user may see. Scope is chosen here and applied by the
      * database: Administrator = own business, Department Manager = own department,
      * Supervisor = own work center. A user without the assignment their scope needs sees
-     * nothing. A Technician may only see equipment on maintenance assigned to them; assignment
-     * arrives in Step 6, so until then a Technician's list is empty.
+     * nothing. A Technician sees only equipment that has an OPEN maintenance task assigned to
+     * them; when the task is completed, cancelled or given to someone else, the machine drops
+     * out of their list again.
      */
     @Transactional(readOnly = true)
     public Page<Equipment> listVisibleTo(AppUser user, String search, StatusFilter filter, int page) {
@@ -70,23 +71,29 @@ public class EquipmentService {
             return user.getWorkCenter() == null ? Page.empty(p)
                     : equipment.searchInWorkCenter(business, user.getWorkCenter(), filter.statuses(), pattern, p);
         }
-        return Page.empty(p); // TODO(Step 6): equipment on maintenance assigned to this user
+        // Technician: only machines with an OPEN task assigned to them.
+        return equipment.searchAssignedTo(business, user, filter.statuses(), pattern, p);
     }
 
     /**
      * One machine, if this user may see it. The id came from the browser, so it is never
      * trusted: the machine must be in the user's own business AND in their scope. Anything
-     * else (unknown id, another business, another department or work center, or a Technician
-     * before Step 6) throws EquipmentNotFoundException, which the browser sees as 404.
+     * else (unknown id, another business, another department or work center, or a machine a
+     * Technician has no open assigned task on) throws EquipmentNotFoundException, which the
+     * browser sees as 404.
      */
     @Transactional(readOnly = true)
     public Equipment requireVisibleTo(AppUser user, Long id) {
-        if (id == null || seesOnlyAssignedEquipment(user)) { // TODO(Step 6): assigned equipment
+        if (id == null) {
             throw new EquipmentNotFoundException();
         }
         Equipment e = equipment.findByIdAndBusiness(id, user.getBusiness())
                 .orElseThrow(EquipmentNotFoundException::new);
-        if (!scope.canAccessWorkCenter(user, e.getWorkCenter())) {
+        // In scope by work center (Administrator, Department Manager, Supervisor), or reachable
+        // through an OPEN task assigned to this user (the Technician's only way in).
+        boolean visible = scope.canAccessWorkCenter(user, e.getWorkCenter())
+                || openTasks.hasOpenTaskAssignedTo(e, user);
+        if (!visible) {
             throw new EquipmentNotFoundException();
         }
         return e;

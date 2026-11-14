@@ -52,4 +52,17 @@ public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
                                        @Param("workCenter") WorkCenter workCenter,
                                        @Param("statuses") Collection<EquipmentStatus> statuses,
                                        @Param("pattern") String pattern, Pageable pageable);
+
+    /**
+     * The equipment a person may see only through their work: machines that have an OPEN
+     * maintenance task assigned to that person. (A Technician's equipment list.)
+     */
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department"})
+    @Query("select e from Equipment e where e.business = :business"
+            + " and exists (select 1 from MaintenanceTask t where t.equipment = e and t.assignedTo = :user"
+            + " and t.status = com.torquebook.domain.TaskStatus.OPEN)" + MATCHES)
+    Page<Equipment> searchAssignedTo(@Param("business") Business business,
+                                     @Param("user") AppUser user,
+                                     @Param("statuses") Collection<EquipmentStatus> statuses,
+                                     @Param("pattern") String pattern, Pageable pageable);
 }

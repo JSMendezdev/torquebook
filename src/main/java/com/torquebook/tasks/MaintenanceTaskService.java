@@ -38,8 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * Scope follows the machine: a task is visible where its equipment's work center is visible.
  * Administrator = own business, Department Manager = own department, Supervisor = own work
- * center. A Technician will see tasks assigned to them; assignment arrives in Step 6, so
- * until then a Technician sees no tasks.
+ * center. A Technician sees only the tasks assigned to them.
  */
 @Service
 public class MaintenanceTaskService {
@@ -249,21 +248,26 @@ public class MaintenanceTaskService {
             return user.getWorkCenter() == null ? Page.empty(p)
                     : tasks.searchInWorkCenter(business, user.getWorkCenter(), filter.statuses(), dueBefore, pattern, p);
         }
-        return Page.empty(p); // TODO(Step 6): tasks assigned to this user
+        // Technician: only the tasks assigned to them.
+        return tasks.searchAssignedTo(business, user, filter.statuses(), dueBefore, pattern, p);
     }
 
     /**
      * One task, if this user may see it. Unknown id, another business, another department or
-     * work center, or a Technician before Step 6: all throw TaskNotFoundException (404).
+     * work center, or (for a Technician) a task assigned to someone else or to nobody: all
+     * throw TaskNotFoundException (404).
      */
     @Transactional(readOnly = true)
     public MaintenanceTask requireVisibleTo(AppUser user, Long id) {
-        if (id == null || seesOnlyAssignedTasks(user)) { // TODO(Step 6): assigned tasks
+        if (id == null) {
             throw new TaskNotFoundException();
         }
         MaintenanceTask task = tasks.findByIdAndBusiness(id, user.getBusiness())
                 .orElseThrow(TaskNotFoundException::new);
-        if (!scope.canAccessWorkCenter(user, task.getEquipment().getWorkCenter())) {
+        // In scope by the machine's work center, or assigned to this user (the Technician's way in).
+        boolean visible = scope.canAccessWorkCenter(user, task.getEquipment().getWorkCenter())
+                || task.isAssignedTo(user);
+        if (!visible) {
             throw new TaskNotFoundException();
         }
         return task;
