@@ -23,7 +23,11 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
 
     long countByEquipmentAndStatus(Equipment equipment, TaskStatus status);
 
-    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard"})
+    // The detail page shows who scheduled the task, so createdBy is fetched here too. With an
+    // @EntityGraph, anything NOT listed is left unloaded, and the page is drawn after the
+    // database session has closed (open-in-view is off), so it could not be loaded later.
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department",
+            "taskCard", "createdBy"})
     Optional<MaintenanceTask> findByIdAndBusiness(Long id, Business business);
 
     String MATCHES = " and t.status in :statuses and t.dueDate < :dueBefore"
