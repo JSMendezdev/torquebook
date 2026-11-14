@@ -1,8 +1,8 @@
 # TorqueBook architecture guide
 
 A guide for explaining TorqueBook in an interview. It describes only what exists in the code
-as of 2026-11-13 (build steps 1-5; Steps 4 and 5 are built but not yet verified by the owner
-in the browser). Anything not built is marked
+as of 2026-11-14 (build steps 1-6; Steps 4, 5 and 6 are built but not yet verified by the
+owner in the browser). Anything not built is marked
 **(planned)**. Project status: in development, not an MVP.
 
 Each section ends with a **Mentor note** that names the industry terms.
@@ -17,7 +17,7 @@ JavaScript: the server builds each HTML page and sends it whole.
 
 Today it can: log users in, enforce four roles, manage departments and work centers, list
 people, list, register, edit, move and retire equipment, show the four fixed task cards, and
-schedule and cancel maintenance tasks. Assignment, completion and history are **(planned)**.
+schedule, cancel and assign maintenance tasks. Completion and history are **(planned)**.
 
 ```
   Browser  (plain HTML forms and links; holds only a session cookie)
@@ -157,7 +157,7 @@ control (RBAC), and data scoping or row-level access.
 | `Equipment` | `id`, `business`, `workCenter`, `name`, `nameKey`, `equipmentCode`, `codeKey`, `manufacturer`, `model`, `serialNumber`, `status` | One machine. `applyEdit` refuses to change a retired machine; `retire` is one-way |
 | `EquipmentStatus` | Enum: `ACTIVE`, `OUT_OF_SERVICE`, `RETIRED` | Equipment is retired, never deleted |
 | `TaskCard`, `TaskCardStep` | Card: `cardCode`, `codeKey`, `title`, `appliesTo`, `frequency`, `estimatedMinutes`, `tools`, `materials`, `safety`, `revision`, `status`, `steps`. Step: `stepNumber`, `instruction` | The reusable procedure. Four fixed cards in the MVP; `revision` must rise if the text changes |
-| `MaintenanceTask` | `business`, `equipment`, `taskCard`, `dueDate`, `status`, `openSlot`, `cancelReason`, `createdBy`, `createdAt`, `version` | One scheduled job. `openSlot` is unique and filled only while OPEN, so the database allows at most one open task per machine and card |
+| `MaintenanceTask` | `business`, `equipment`, `taskCard`, `dueDate`, `status`, `openSlot`, `cancelReason`, `assignedTo`, `assignedBy`, `assignedAt`, `createdBy`, `createdAt`, `version` | One scheduled job. `openSlot` is unique and filled only while OPEN, so the database allows at most one open task per machine and card |
 | `Frequency`, `TaskCardStatus`, `TaskStatus` | Enums | `TaskStatus`: `OPEN`, `COMPLETED`, `CANCELLED`. Overdue is not stored; it is OPEN with a past due date |
 | `Option` | A record of `id` and `name` | Dropdown choices without loading whole rows |
 | `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation |
@@ -197,7 +197,7 @@ use them, so "Garage" and "garage" count as the same.
 |---|---|---|
 | `TaskCardService` | `listFor`, `requireFor`, `create` | Cards are readable by every user of the business; only the Administrator may create (used by the seeder) |
 | `SampleTaskCards` | The text of TC-001 to TC-004 | The fixed seed content |
-| `MaintenanceTaskService` | `schedule`, `cancel`, `listVisibleTo`, `requireVisibleTo` | Role and scope are checked here; scope follows the task's machine |
+| `MaintenanceTaskService` | `schedule`, `cancel`, `assign`, `unassign`, `listVisibleTo`, `listAssignedTo`, `requireVisibleTo` | Role and scope are checked here; scope follows the task's machine. A task is visible in scope or to its assignee, which is how a Technician sees their work |
 | `OpenTasks` | Counts and cancels a machine's open tasks | Implements `equipment.OpenTaskGuard`, so the equipment rules can ask about tasks without depending on task code |
 | `TaskFilter`, `TaskRuleException`, `TaskNotFoundException`, `TaskCardNotFoundException` | List filter and the failures | One clear failure each |
 
@@ -211,7 +211,7 @@ use them, so "Garage" and "garage" count as the same.
 | `AdminPlaceholderController` | `GET /admin/placeholder` (a placeholder page that proves the 403) |
 | `EquipmentController` | `GET /equipment`, `GET /equipment/{id}`, `GET /equipment/new`, `POST /equipment`, `GET /equipment/{id}/edit`, `POST /equipment/{id}`, `POST /equipment/{id}/retire` |
 | `TaskCardController` | `GET /task-cards`, `GET /task-cards/{id}` |
-| `TaskController` | `GET /tasks`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel` |
+| `TaskController` | `GET /tasks`, `GET /tasks/mine`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel`, `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign` |
 | `NavAdvice` | No routes. Gives every page the facts the shared navigation header needs, from the logged-in user's authorities |
 | `CurrentUser`, `EquipmentForm` | Helpers: load the stored account; carry the form's raw text |
 
@@ -219,11 +219,11 @@ use them, so "Garage" and "garage" count as the same.
 - `application.properties`: the app name and `spring.jpa.open-in-view=false`. Nothing else.
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
-  `task-card-detail`, `task-list`, `task-detail`, `task-form`, `admin-placeholder`,
+  `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `admin-placeholder`,
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-514 automated tests (2026-11-13). `RealRequestRenderingTests` renders every page with no
+563 automated tests (2026-11-14). `RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
@@ -320,12 +320,13 @@ SQL but must understand what it generates.
 
 ## 5. What is not built yet (so you are not caught out)
 
-- Steps 4 and 5 are built but verified only by automated tests, not yet by the owner in the
-  browser.
+- Steps 4, 5 and 6 are built but verified only by automated tests, not yet by the owner in
+  the browser.
 - Task cards cannot be created or edited in the pages (cut from the MVP); recurrence from a
   card's frequency is Post-MVP, so due dates are entered by hand.
-- A Technician sees no equipment until assignment exists **(planned, Step 6)**.
-- Assignment, completion, dashboard content, history: steps 6-8 **(planned)**.
+- A Technician sees only the tasks assigned to them and the equipment with an open task
+  assigned to them.
+- Completion, dashboard content, history: steps 7-8 **(planned)**.
 - Before any real deployment **(all planned)**: HTTPS, login lockout and rate limiting, audit
   logs, secrets management, removing the demo users, PostgreSQL, backups.
 - Known limits today: permissions are fixed at login; the demo seeder runs in every

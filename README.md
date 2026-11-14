@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment) and Step 5 (four fixed task cards, manual scheduling of maintenance tasks, task list and detail, cancel) are built and covered by automated tests only. Evidence: 514 automated tests pass on Java 25 (`./mvnw test`, 2026-11-13). NOT done: assignment, completion and dashboard, history (steps 6-8); a Technician sees no tasks or equipment until Step 6. This is not an MVP yet.
+**Status:** in development. **Step 6 built, awaiting Joel's browser verification.** **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment), Step 5 (four fixed task cards, manual scheduling) and Step 6 (assignment, My tasks, Technician sees own assigned work) are built and covered by automated tests only. Evidence: 563 automated tests pass on Java 25 (`./mvnw test`, 2026-11-14). NOT done: completion and dashboard, history (steps 7-8). This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -40,7 +40,7 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Assign maintenance | Y | Y* | Y | N |
 | Create a department | Y | N | N | N |
 | Create a work center (added in step 3) | Y | N | N | N |
-| View equipment (approved 2026-11-11) | Y, own business | Y, own department | Y, own work center | Only equipment on maintenance assigned to them (none until Step 6) |
+| View equipment (approved 2026-11-11) | Y, own business | Y, own department | Y, own work center | Only equipment with an open task assigned to them |
 | Register equipment | Y | Y, own department | N | N |
 | Edit or move equipment | Y | Y, own department | N | N |
 | Retire equipment | Y | N | N | N |

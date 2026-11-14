@@ -117,11 +117,11 @@ checks later features must reuse.
 Still NOT enforced (the data does not exist yet):
 - **Step 4 (equipment):** equipment access scoped by department / work center. DONE 2026-11-13
   (list, detail, register, edit, move, retire).
-- **Step 6 (assignment), equipment:** a Technician may view only equipment on maintenance
-  assigned to them; until then a Technician sees no equipment.
-- **Step 6 (assignment):** "assigned maintenance" means assigned to the logged-in user; a
-  Supervisor may assign only within their work center, a Department Manager only within their
-  department (use `OrgScope`).
+- **Step 6 (assignment), equipment:** DONE 2026-11-14. A Technician views only equipment with
+  an open task assigned to them.
+- **Step 6 (assignment):** DONE 2026-11-14. "Assigned maintenance" means assigned to the
+  logged-in user; a Supervisor may assign only within their work center, a Department Manager
+  only within their department.
 - **Step 7 (completion):** a Technician may record completion only on maintenance assigned to
   them; a Supervisor only within their work center.
 - Post-MVP: inspection and spot-check scope for Department Manager / Supervisor.
@@ -140,6 +140,42 @@ Until these are added, no scoped feature may be built before its scope check.
 - The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
+
+## Step 6 build notes (Parts 6A, 6B, 6C, 2026-11-14)
+Built in one unattended session. **Automated tests only; not yet verified by the owner in the
+browser.**
+- **6A** Three assignment columns on `maintenance_task` (assignee, who assigned, when), filled
+  together or empty together; index for "My tasks". `MaintenanceTaskService.assign` and
+  `unassign` check role and scope themselves.
+- **6B** Pages `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign`
+  and `GET /tasks/mine`; a "My tasks" link in the header; the assignee shown in task lists and
+  on the task page.
+- **6C** A Technician now sees the tasks assigned to them, and the equipment that has an OPEN
+  task assigned to them. The Step 4 and Step 5 "nothing until Step 6" rules are replaced; no
+  `TODO` markers remain in the code.
+
+Rules as built (from "Decisions for steps 4-8"):
+- May assign: Administrator (own business), Department Manager (own department), Supervisor
+  (own work center). A Technician may not.
+- May be assigned: an enabled Technician or Supervisor who belongs to the work center of the
+  task's machine, in the same business. A Supervisor may assign to themselves.
+- One assignee per task. Reassigning replaces the assignee; there is no reassignment log.
+- Only OPEN tasks can be assigned or unassigned.
+- IDs from the browser: a task outside the caller's scope is 404; a person who is unknown, in
+  another business, or outside the caller's scope is 404; a person the caller may see but who
+  is not eligible for that task is refused with a message.
+
+Points the design left open, and the default Claude used (change by telling Claude):
+| Point | Default used |
+|---|---|
+| Does a Technician keep access to a machine after their task on it is finished? | No. Equipment is visible only while an OPEN task on it is assigned to them |
+| Can a Technician still read a task assigned to them after it is cancelled? | Yes. It stays in their task list under "Cancelled"; it no longer opens the machine |
+| What does "My tasks" show for other roles? | The tasks assigned to that user only, which is different from the tasks they can see |
+| Is the assignee kept when a task is cancelled or its machine is retired? | Yes, as a record of who had it |
+| Are the seeded sample tasks assigned to anyone? | No. They start unassigned, so assigning can be shown live |
+| Can a Supervisor name a person outside their work center on the form? | No: that person is outside their scope, so the answer is 404, not a message |
+
+No conflicts were found between the session instructions and this file.
 
 ## Step 5 build notes (Parts 5A, 5B, 5D, 5E, 2026-11-13)
 Built in one unattended session. **Automated tests only; not yet verified by the owner in the
@@ -407,7 +443,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 ### Belongs in Part D or later MVP steps (planned)
 | Requirement | Where |
 |---|---|
-| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Still applies to every later step |
+| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Assignment (task and user ids): done 2026-11-14 (Step 6). Still applies to every later step |
 | Registering or editing equipment checks the caller's role and that the target work center is in their scope | Done 2026-11-13 (Parts C1, C2): the checks are inside `EquipmentService` |
 | IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Parts C1, C2) |
 | Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Part B1) |
