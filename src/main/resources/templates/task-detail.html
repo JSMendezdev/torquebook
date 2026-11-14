@@ -17,6 +17,10 @@
         <strong th:if="${overdue}" class="overdue">OVERDUE</strong></td></tr>
     <tr><th>Status</th><td id="status" th:text="${task.status.label}">Open</td></tr>
     <tr th:if="${task.cancelReason != null}"><th>Cancelled</th><td id="cancel-reason" th:text="${task.cancelReason}">Reason</td></tr>
+    <tr><th>Assigned to</th><td id="assignee">
+        <span th:if="${task.assignedTo != null}"><span th:text="${task.assignedTo.displayName}">Person</span>
+            (assigned by <span th:text="${task.assignedBy.displayName}">Assigner</span>)</span>
+        <span th:if="${task.assignedTo == null}">(not assigned)</span></td></tr>
     <tr><th>Scheduled by</th><td th:text="${task.createdBy.displayName}">Name</td></tr>
 </table>
 
@@ -29,6 +33,13 @@
 <ol id="steps">
     <li th:each="s : ${card.steps}" th:value="${s.stepNumber}" th:text="${s.instruction}">Step</li>
 </ol>
+
+<p th:if="${canAssign}"><a id="assign-link" th:href="@{/tasks/{id}/assign(id=${task.id})}"
+        th:text="${task.assignedTo == null} ? 'Assign this task' : 'Reassign this task'">Assign</a></p>
+<form th:if="${canAssign and task.assignedTo != null}" id="unassign-form"
+      th:action="@{/tasks/{id}/unassign(id=${task.id})}" method="post">
+    <button type="submit">Remove the assignee</button>
+</form>
 
 <form th:if="${canCancel}" id="cancel-form" th:action="@{/tasks/{id}/cancel(id=${task.id})}" method="post">
     <button type="submit">Cancel this task</button>

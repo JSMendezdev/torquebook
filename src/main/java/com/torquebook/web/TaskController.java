@@ -56,6 +56,28 @@ public class TaskController {
         model.addAttribute("filters", TaskFilter.values());
         model.addAttribute("today", tasks.today());
         model.addAttribute("assignedOnly", tasks.seesOnlyAssignedTasks(me));
+        model.addAttribute("path", "/tasks");
+        model.addAttribute("mine", false);
+        return "task-list";
+    }
+
+    /** "My tasks": only the tasks assigned to the logged-in user, whatever their role. */
+    @PreAuthorize("hasAuthority('VIEW_ASSIGNED')")
+    @GetMapping("/tasks/mine")
+    String mine(@RequestParam(defaultValue = "") String q,
+                @RequestParam(defaultValue = "0") int page,
+                @RequestParam(defaultValue = "open") String show,
+                Principal principal, Model model) {
+        AppUser me = currentUser.require(principal); // "mine" means the stored account, never a request value
+        TaskFilter filter = TaskFilter.from(show);
+        model.addAttribute("page", tasks.listAssignedTo(me, q, filter, page));
+        model.addAttribute("q", SearchText.clean(q));
+        model.addAttribute("show", filter.name().toLowerCase());
+        model.addAttribute("filters", TaskFilter.values());
+        model.addAttribute("today", tasks.today());
+        model.addAttribute("assignedOnly", false);
+        model.addAttribute("path", "/tasks/mine");
+        model.addAttribute("mine", true);
         return "task-list";
     }
 
@@ -69,6 +91,7 @@ public class TaskController {
         model.addAttribute("card", cards.requireFor(me, task.getTaskCard().getId())); // with its steps
         model.addAttribute("overdue", task.isOverdue(tasks.today()));
         model.addAttribute("canCancel", can(me, Permission.SCHEDULE_MAINTENANCE) && task.isOpen());
+        model.addAttribute("canAssign", can(me, Permission.ASSIGN_MAINTENANCE) && task.isOpen());
         return "task-detail";
     }
 
@@ -127,6 +150,55 @@ public class TaskController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/tasks/" + id;
+    }
+
+    // ---- assign (Step 6) ----
+
+    @PreAuthorize("hasAuthority('ASSIGN_MAINTENANCE')")
+    @GetMapping("/tasks/{id:[0-9]{1,18}}/assign")
+    String assignForm(@PathVariable Long id, Principal principal, Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        MaintenanceTask task = tasks.requireVisibleTo(me, id); // 404 if out of scope
+        if (!task.isOpen()) {
+            flash.addFlashAttribute("error", "Only an open task can be assigned.");
+            return "redirect:/tasks/" + id;
+        }
+        return assignPage(model, me, task, null);
+    }
+
+    @PreAuthorize("hasAuthority('ASSIGN_MAINTENANCE')")
+    @PostMapping("/tasks/{id:[0-9]{1,18}}/assign")
+    String assign(@PathVariable Long id, @RequestParam(required = false) Long userId,
+                  Principal principal, Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        try {
+            // The service re-checks the role, the task's scope and the person; 404 for ids out of scope.
+            MaintenanceTask task = tasks.assign(me, id, userId);
+            flash.addFlashAttribute("message", "Assigned to " + task.getAssignedTo().getDisplayName() + ".");
+            return "redirect:/tasks/" + id;
+        } catch (TaskRuleException e) {
+            return assignPage(model, me, tasks.requireVisibleTo(me, id), e.getMessage());
+        }
+    }
+
+    @PreAuthorize("hasAuthority('ASSIGN_MAINTENANCE')")
+    @PostMapping("/tasks/{id:[0-9]{1,18}}/unassign")
+    String unassign(@PathVariable Long id, Principal principal, RedirectAttributes flash) {
+        try {
+            tasks.unassign(currentUser.require(principal), id); // 404 if out of scope
+            flash.addFlashAttribute("message", "Task is no longer assigned.");
+        } catch (TaskRuleException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/tasks/" + id;
+    }
+
+    private String assignPage(Model model, AppUser me, MaintenanceTask task, String error) {
+        model.addAttribute("task", task);
+        model.addAttribute("people", tasks.assigneeOptionsFor(me, task));
+        model.addAttribute("currentAssigneeId", task.getAssignedTo() == null ? null : task.getAssignedTo().getId());
+        model.addAttribute("error", error);
+        return "task-assign";
     }
 
     private static boolean can(AppUser user, Permission permission) {

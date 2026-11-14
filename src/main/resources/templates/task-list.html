@@ -3,7 +3,7 @@
 <head><meta charset="UTF-8"><title>TorqueBook - Maintenance tasks</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
-<h1>Maintenance tasks</h1>
+<h1 th:text="${mine} ? 'My tasks' : 'Maintenance tasks'">Maintenance tasks</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
@@ -13,8 +13,9 @@
 </p>
 
 <th:block th:unless="${assignedOnly}">
-    <p>To schedule maintenance, open a machine from the Equipment page and choose "Schedule maintenance".</p>
-    <form th:action="@{/tasks}" method="get">
+    <p th:if="${mine}">These are the maintenance tasks assigned to you.</p>
+    <p th:unless="${mine}">To schedule maintenance, open a machine from the Equipment page and choose "Schedule maintenance".</p>
+    <form th:action="@{${path}}" method="get">
         <label>Search <input type="text" name="q" th:value="${q}" maxlength="100"></label>
         <label>Show
             <select name="show">
@@ -22,16 +23,17 @@
                         th:text="${f.label}" th:selected="${#strings.toLowerCase(f.name()) == show}">Filter</option>
             </select></label>
         <button type="submit">Search</button>
-        <a th:if="${q != '' or show != 'open'}" th:href="@{/tasks}">Clear</a>
+        <a th:if="${q != '' or show != 'open'}" th:href="@{${path}}">Clear</a>
     </form>
     <table th:if="${page.totalElements > 0}">
-        <tr><th>Due date</th><th>Machine</th><th>Task card</th><th>Work center</th><th>Status</th></tr>
+        <tr><th>Due date</th><th>Machine</th><th>Task card</th><th>Work center</th><th>Assigned to</th><th>Status</th></tr>
         <tr th:each="t : ${page.content}">
             <td><a th:href="@{/tasks/{id}(id=${t.id})}" th:text="${t.dueDate}">2026-01-01</a>
                 <strong th:if="${t.isOverdue(today)}" class="overdue">OVERDUE</strong></td>
             <td th:text="${t.equipment.equipmentCode + ' ' + t.equipment.name}">EQ-000 Name</td>
             <td th:text="${t.taskCard.cardCode + ' ' + t.taskCard.title}">TC-000 Title</td>
             <td th:text="${t.equipment.workCenter.name}">WC</td>
+            <td th:text="${t.assignedTo != null ? t.assignedTo.displayName : '(not assigned)'}">Person</td>
             <td th:text="${t.status.label}">Open</td>
         </tr>
     </table>
@@ -42,8 +44,8 @@
         (<span th:text="${page.totalElements}">0</span> total)
     </p>
     <p>
-        <a th:if="${page.hasPrevious()}" th:href="@{/tasks(q=${q}, page=${page.number - 1}, show=${show})}">Previous</a>
-        <a th:if="${page.hasNext()}" th:href="@{/tasks(q=${q}, page=${page.number + 1}, show=${show})}">Next</a>
+        <a th:if="${page.hasPrevious()}" th:href="@{${path}(q=${q}, page=${page.number - 1}, show=${show})}">Previous</a>
+        <a th:if="${page.hasNext()}" th:href="@{${path}(q=${q}, page=${page.number + 1}, show=${show})}">Next</a>
     </p>
 </th:block>
 </body>

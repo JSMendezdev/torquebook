@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Assign task</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Assign maintenance task</h1>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<p>Machine: <strong th:text="${task.equipment.equipmentCode + ' ' + task.equipment.name}">EQ-000 Name</strong>
+    in <span th:text="${task.equipment.workCenter.name}">WC</span></p>
+<p>Task card: <span th:text="${task.taskCard.cardCode + ' ' + task.taskCard.title}">TC-000 Title</span>,
+    due <span th:text="${task.dueDate}">2026-01-01</span></p>
+<p>Currently assigned to:
+    <strong th:text="${task.assignedTo != null ? task.assignedTo.displayName : '(nobody)'}">Person</strong></p>
+
+<p th:if="${#lists.isEmpty(people)}" id="nobody">
+    Nobody in this work center can be given a task yet. A task goes to an active Technician or
+    Supervisor who belongs to the machine's work center.
+</p>
+<form th:unless="${#lists.isEmpty(people)}" th:action="@{/tasks/{id}/assign(id=${task.id})}" method="post">
+    <p><label>Assign to
+        <select name="userId">
+            <option th:each="p : ${people}" th:value="${p.id}" th:text="${p.name}"
+                    th:selected="${p.id == currentAssigneeId}">Person</option>
+        </select></label>
+        (Technicians and Supervisors of this work center)</p>
+    <p><button type="submit">Assign</button></p>
+</form>
+
+<p><a th:href="@{/tasks/{id}(id=${task.id})}">Cancel</a></p>
+</body>
+</html>
