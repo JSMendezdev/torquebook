@@ -2,8 +2,10 @@ package com.torquebook.web;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Equipment;
+import com.torquebook.equipment.EquipmentHasOpenTasksException;
 import com.torquebook.equipment.EquipmentLockedException;
 import com.torquebook.equipment.EquipmentService;
+import com.torquebook.equipment.RetireResult;
 import com.torquebook.equipment.StatusFilter;
 import com.torquebook.equipment.WorkCenterNotAllowedException;
 import com.torquebook.org.DuplicateNameException;
@@ -134,7 +136,8 @@ public class EquipmentController {
         } catch (EquipmentLockedException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipment/" + id;
-        } catch (InvalidNameException | DuplicateNameException | WorkCenterNotAllowedException e) {
+        } catch (InvalidNameException | DuplicateNameException | WorkCenterNotAllowedException
+                 | EquipmentHasOpenTasksException e) {
             return form(pageModel, me, typed, id, e.getMessage());
         }
     }
@@ -145,8 +148,10 @@ public class EquipmentController {
     @PostMapping("/equipment/{id:[0-9]{1,18}}/retire")
     String retire(@PathVariable Long id, Principal principal, RedirectAttributes flash) {
         try {
-            Equipment e = equipment.retire(currentUser.require(principal), id); // 404 if out of scope
-            flash.addFlashAttribute("message", "Equipment \"" + e.getEquipmentCode() + "\" retired.");
+            RetireResult r = equipment.retire(currentUser.require(principal), id); // 404 if out of scope
+            int n = r.cancelledTasks();
+            flash.addFlashAttribute("message", "Equipment \"" + r.equipment().getEquipmentCode() + "\" retired."
+                    + (n == 0 ? "" : " " + n + " open task" + (n == 1 ? " was" : "s were") + " cancelled."));
         } catch (EquipmentLockedException e) {
             flash.addFlashAttribute("error", "This equipment is already retired.");
         }

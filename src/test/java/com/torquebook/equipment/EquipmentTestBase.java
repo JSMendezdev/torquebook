@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-abstract class EquipmentTestBase {
+public abstract class EquipmentTestBase {
 
     @Autowired protected MockMvc mvc;
     @Autowired protected EquipmentService service;
@@ -50,7 +50,7 @@ abstract class EquipmentTestBase {
     protected Equipment compressor, generator, fan, pump, foreignLathe;
 
     @BeforeEach
-    void loadSharedData() {
+    protected void loadSharedData() {
         admin = users.findByUsername("demo.admin").orElseThrow();
         manager = users.findByUsername("demo.manager").orElseThrow();
         supervisor = users.findByUsername("demo.supervisor").orElseThrow();

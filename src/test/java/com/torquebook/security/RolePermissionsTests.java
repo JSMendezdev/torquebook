@@ -19,9 +19,10 @@ class RolePermissionsTests {
             Role.ADMINISTRATOR, EnumSet.allOf(Permission.class),
             Role.DEPARTMENT_MANAGER, EnumSet.of(VIEW_DEPARTMENT, VIEW_WORK_CENTER,
                     VIEW_ASSIGNED, ASSIGN_MAINTENANCE, TRIGGER_INSPECTION, RECORD_SPOT_CHECK,
-                    VIEW_EQUIPMENT, REGISTER_EQUIPMENT, EDIT_EQUIPMENT),
+                    VIEW_EQUIPMENT, REGISTER_EQUIPMENT, EDIT_EQUIPMENT, SCHEDULE_MAINTENANCE),
             Role.WORK_CENTER_SUPERVISOR, EnumSet.of(VIEW_WORK_CENTER, VIEW_ASSIGNED,
-                    RECORD_COMPLETION, ASSIGN_MAINTENANCE, RECORD_SPOT_CHECK, VIEW_EQUIPMENT),
+                    RECORD_COMPLETION, ASSIGN_MAINTENANCE, RECORD_SPOT_CHECK, VIEW_EQUIPMENT,
+                    SCHEDULE_MAINTENANCE),
             Role.TECHNICIAN, EnumSet.of(VIEW_ASSIGNED, RECORD_COMPLETION, VIEW_EQUIPMENT));
 
     @Test
@@ -50,6 +51,14 @@ class RolePermissionsTests {
     void technicianCannotAssignOrManage() {
         assertThat(RolePermissions.forRole(Role.TECHNICIAN))
                 .containsExactlyInAnyOrder(VIEW_ASSIGNED, RECORD_COMPLETION, VIEW_EQUIPMENT);
+    }
+
+    @Test
+    void scheduleMaintenanceMatchesThePermissionApprovedOnNov12() {
+        assertThat(RolePermissions.has(Role.ADMINISTRATOR, SCHEDULE_MAINTENANCE)).isTrue();
+        assertThat(RolePermissions.has(Role.DEPARTMENT_MANAGER, SCHEDULE_MAINTENANCE)).isTrue();
+        assertThat(RolePermissions.has(Role.WORK_CENTER_SUPERVISOR, SCHEDULE_MAINTENANCE)).isTrue();
+        assertThat(RolePermissions.has(Role.TECHNICIAN, SCHEDULE_MAINTENANCE)).isFalse();
     }
 
     @Test

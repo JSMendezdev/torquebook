@@ -309,12 +309,13 @@ Dependency note: maintenance tasks do not exist until Step 5. The rules "no move
 are open tasks" (C2) and "retiring cancels open tasks" (C3) are therefore completed and tested
 in Step 5 Part 5D, when the task table exists.
 
-### Deferred to Step 5 Part 5D (recorded 2026-11-13, when C2 and C3 were built)
-Maintenance tasks do not exist yet, so two approved equipment rules are NOT enforced yet:
-| Rule | State today | Completed in |
+### Deferred to Step 5 Part 5D: DONE (built in Part 5D, automated tests only)
+The two equipment rules that had to wait for maintenance tasks are now enforced, and their
+`TODO(Step 5D)` markers are gone:
+| Rule | Where | State |
 |---|---|---|
-| Equipment cannot be moved to another work center while it has open tasks; show a clear message | Not enforced. Editing and moving work; `EquipmentService.update` carries a `TODO(Step 5D)` at the place the check goes | Step 5 Part 5D, with tests |
-| Retiring equipment cancels its open tasks automatically, in the same transaction | Not enforced. Retiring works; `EquipmentService.retire` carries a `TODO(Step 5D)` at the place the cancellation goes | Step 5 Part 5D, with tests |
+| Equipment cannot be moved to another work center while it has open tasks; a clear message says how many | `EquipmentService.update` | Enforced. Editing without moving is still allowed |
+| Retiring equipment cancels its open tasks automatically, in the same transaction | `EquipmentService.retire` | Enforced and atomic: a test makes the cancellation fail and checks the machine is not retired either |
 
 ### December demo: definition of done
 Shown live:

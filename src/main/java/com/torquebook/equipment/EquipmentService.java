@@ -37,12 +37,14 @@ public class EquipmentService {
     private final EquipmentRepository equipment;
     private final WorkCenterRepository workCenters;
     private final OrgScope scope;
+    private final OpenTaskGuard openTasks;
 
     public EquipmentService(EquipmentRepository equipment, WorkCenterRepository workCenters,
-                            OrgScope scope) {
+                            OrgScope scope, OpenTaskGuard openTasks) {
         this.equipment = equipment;
         this.workCenters = workCenters;
         this.scope = scope;
+        this.openTasks = openTasks;
     }
 
     /**
@@ -121,7 +123,8 @@ public class EquipmentService {
      *   1. the caller's role must allow editing equipment (else 403);
      *   2. the machine's CURRENT work center must be in the caller's scope (else 404);
      *   3. retired equipment is locked;
-     *   4. the NEW work center id from the form must also be in the caller's scope.
+     *   4. the NEW work center id from the form must also be in the caller's scope;
+     *   5. a move is refused while the machine has open maintenance tasks.
      * So a Department Manager can neither edit a machine outside their department nor move
      * one out of it.
      */
@@ -134,8 +137,16 @@ public class EquipmentService {
             throw new EquipmentLockedException();
         }
         WorkCenter target = requireWorkCenterInScope(caller, workCenterId);
-        // TODO(Step 5D): refuse to move equipment to another work center while it has open
-        // maintenance tasks, with a clear message. The task table does not exist yet.
+        // A machine cannot change work center while it has open tasks: those tasks were
+        // scheduled for, and are visible to, the current work center. Editing other fields
+        // without moving is still allowed.
+        boolean moving = !target.getId().equals(e.getWorkCenter().getId());
+        if (moving) {
+            long open = openTasks.countOpenFor(e);
+            if (open > 0) {
+                throw new EquipmentHasOpenTasksException(open);
+            }
+        }
 
         String name = NameRules.normalize(input.name(), "Equipment name");
         String code = NameRules.normalize(input.equipmentCode(), "Equipment code");
@@ -156,26 +167,24 @@ public class EquipmentService {
     }
 
     /**
-     * Retires a machine. Administrator only. Retired is final: nothing sets it back, its
-     * details are locked (see Equipment.applyEdit), and it is never deleted, so its history
-     * stays readable.
+     * Retires a machine and cancels its open maintenance tasks. Administrator only. Retired is
+     * final: nothing sets it back, its details are locked (see Equipment.applyEdit), and it is
+     * never deleted, so its history stays readable.
      *
-     * @Transactional makes this atomic: every change made inside this method is saved together
-     * or not at all. Today there is one change; Step 5D adds a second one inside the same
-     * boundary.
+     * @Transactional makes this atomic: the status change and the cancellations are saved
+     * together or not at all. If cancelling fails, the machine is not retired either.
      */
     @Transactional
-    public Equipment retire(AppUser caller, Long id) {
+    public RetireResult retire(AppUser caller, Long id) {
         requirePermission(caller, Permission.RETIRE_EQUIPMENT);
         Equipment e = requireVisibleTo(caller, id); // another business or unknown id: 404
         if (e.isRetired()) {
             throw new EquipmentLockedException();
         }
-        // TODO(Step 5D): cancel this machine's open maintenance tasks HERE, inside this same
-        // transaction, so the retirement and the cancellations succeed or fail together.
-        // The task table does not exist yet.
         e.retire();
-        return equipment.saveAndFlush(e);
+        Equipment retired = equipment.saveAndFlush(e);
+        int cancelled = openTasks.cancelAllFor(retired, "Equipment retired");
+        return new RetireResult(retired, cancelled);
     }
 
     /** An edit may switch between Active and Out of service only. Blank keeps the current one. */

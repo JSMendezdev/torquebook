@@ -7,6 +7,7 @@ public enum Permission {
     VIEW_WORK_CENTER("View maintenance in own work center"),
     VIEW_ASSIGNED("View assigned maintenance"),
     RECORD_COMPLETION("Record completed maintenance"),
+    SCHEDULE_MAINTENANCE("Schedule maintenance (approved Nov 12, 2026)"),
     ASSIGN_MAINTENANCE("Assign maintenance"),
     CREATE_DEPARTMENT("Create a department"),
     CREATE_WORK_CENTER("Create a work center (Administrator only; added in step 3)"),
