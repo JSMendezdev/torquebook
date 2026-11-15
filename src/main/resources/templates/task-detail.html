@@ -24,6 +24,21 @@
     <tr><th>Scheduled by</th><td th:text="${task.createdBy.displayName}">Name</td></tr>
 </table>
 
+<!-- Shown only once the task is completed. The record is written once and cannot be edited. -->
+<th:block th:if="${record != null}">
+<h2>Completion record</h2>
+<table id="completion-record">
+    <tr><th>Completed by</th><td id="completed-by" th:text="${record.completedBy.displayName}">Name</td></tr>
+    <tr><th>Completed at</th><td id="completed-at"><span th:text="${@appTime.format(record.completedAt)}">2026-01-01 09:00</span>
+        (<span th:text="${@appTime.zone()}">zone</span>)</td></tr>
+    <tr><th>Work center at the time</th><td th:text="${record.workCenter.name + ' (' + record.workCenter.department.name + ')'}">WC</td></tr>
+    <tr><th>Task card followed</th><td id="completed-card"
+            th:text="${record.cardCode + ' ' + record.cardTitle + ', revision ' + record.cardRevision}">TC-000 Title, revision 1</td></tr>
+    <tr><th>Notes</th><td id="completion-notes" style="white-space: pre-wrap"
+            th:text="${record.notes != null ? record.notes : '(none)'}">Notes</td></tr>
+</table>
+</th:block>
+
 <h2>Safety</h2>
 <p id="safety" th:text="${card.safety != null ? card.safety : '-'}">Safety</p>
 <h2>Tools and materials</h2>
@@ -33,6 +48,8 @@
 <ol id="steps">
     <li th:each="s : ${card.steps}" th:value="${s.stepNumber}" th:text="${s.instruction}">Step</li>
 </ol>
+
+<p th:if="${canComplete}"><a id="complete-link" th:href="@{/tasks/{id}/complete(id=${task.id})}">Record completion</a></p>
 
 <p th:if="${canAssign}"><a id="assign-link" th:href="@{/tasks/{id}/assign(id=${task.id})}"
         th:text="${task.assignedTo == null} ? 'Assign this task' : 'Reassign this task'">Assign</a></p>

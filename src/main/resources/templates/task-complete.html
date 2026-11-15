@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Record completion</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Record completed maintenance</h1>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<p>Machine: <strong th:text="${task.equipment.equipmentCode + ' ' + task.equipment.name}">EQ-000 Name</strong>
+    in <span th:text="${task.equipment.workCenter.name}">WC</span></p>
+<p>Task card: <span th:text="${card.cardCode + ' ' + card.title}">TC-000 Title</span>
+    (revision <span th:text="${card.revision}">1</span>),
+    due <span th:text="${task.dueDate}">2026-01-01</span>
+    <strong th:if="${overdue}" class="overdue">OVERDUE</strong></p>
+
+<h2>Safety</h2>
+<p id="safety" th:text="${card.safety != null ? card.safety : '-'}">Safety</p>
+<h2>Tools and materials</h2>
+<p>Tools: <span th:text="${card.tools != null ? card.tools : '-'}">Tools</span></p>
+<p>Materials: <span th:text="${card.materials != null ? card.materials : '-'}">Materials</span></p>
+<h2>Steps</h2>
+<ol id="steps">
+    <li th:each="s : ${card.steps}" th:value="${s.stepNumber}" th:text="${s.instruction}">Step</li>
+</ol>
+
+<h2>Sign off</h2>
+<!-- A POST form: it changes data, and th:action adds the CSRF token. Only the notes are sent;
+     the server fills in who and when from the logged-in account and its own clock. -->
+<form id="complete-form" th:action="@{/tasks/{id}/complete(id=${task.id})}" method="post">
+    <p><label for="notes">Notes (optional, up to 2000 characters)</label><br>
+        <textarea id="notes" name="notes" rows="6" cols="70" maxlength="2000" th:text="${notes}"></textarea></p>
+    <p>This records that <strong id="signer" th:text="${me.displayName}">Name</strong> completed all the steps now.
+        A completion record cannot be changed afterwards.</p>
+    <p><button type="submit">Record completion</button></p>
+</form>
+
+<p><a th:href="@{/tasks/{id}(id=${task.id})}">Cancel</a></p>
+</body>
+</html>

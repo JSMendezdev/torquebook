@@ -38,6 +38,8 @@ class RealRequestRenderingTests {
     @Autowired MaintenanceTaskRepository tasks;
     @Autowired com.torquebook.tasks.MaintenanceTaskService taskService;
     @Autowired org.springframework.security.core.userdetails.UserDetailsService accounts;
+    @Autowired com.torquebook.tasks.CompletionService completion;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private List<String> everyPage(String equipmentCodeKey) {
         AppUser admin = users.findByUsername("demo.admin").orElseThrow();
@@ -126,6 +128,37 @@ class RealRequestRenderingTests {
             }
         } finally {
             taskService.unassign(supervisor, task);
+        }
+    }
+
+    /**
+     * Step 7 pages: the completion form for each role that may use it, then the task page
+     * with its completion record, the completed-tasks list and the dashboard for every role.
+     * This test saves real rows (no rollback), so it removes them itself in the finally
+     * block with plain SQL; the application has no way to delete a completion record.
+     */
+    @Test
+    void completionPagesRenderForEveryRole() throws Exception {
+        AppUser admin = users.findByUsername("demo.admin").orElseThrow();
+        AppUser tech = users.findByUsername("demo.tech").orElseThrow();
+        AppUser supervisor = users.findByUsername("demo.supervisor").orElseThrow();
+        Long machine = equipment.findByBusinessAndCodeKey(admin.getBusiness(), "eq-001").orElseThrow().getId();
+        Long card = cards.findByBusinessAndCodeKey(admin.getBusiness(), "tc-002").orElseThrow().getId();
+        Long task = taskService.schedule(admin, machine, card, taskService.today().plusDays(3).toString()).getId();
+        try {
+            taskService.assign(supervisor, task, tech.getId());
+            for (String who : List.of("demo.admin", "demo.supervisor", "demo.tech")) {
+                renderAs(who, "/tasks/" + task + "/complete");
+            }
+            completion.complete(tech, task, "Checked and cleaned.\nNo faults found.");
+            for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor", "demo.tech")) {
+                for (String url : List.of("/tasks/" + task, "/tasks?show=completed", "/tasks/mine?show=completed", "/dashboard")) {
+                    renderAs(who, url);
+                }
+            }
+        } finally {
+            jdbc.update("DELETE FROM maintenance_record WHERE maintenance_task_id = ?", task);
+            jdbc.update("DELETE FROM maintenance_task WHERE id = ?", task);
         }
     }
 

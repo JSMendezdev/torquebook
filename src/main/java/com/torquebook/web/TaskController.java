@@ -3,10 +3,12 @@ package com.torquebook.web;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Equipment;
 import com.torquebook.domain.MaintenanceTask;
+import com.torquebook.domain.TaskStatus;
 import com.torquebook.equipment.EquipmentService;
 import com.torquebook.org.SearchText;
 import com.torquebook.security.Permission;
 import com.torquebook.security.RolePermissions;
+import com.torquebook.tasks.CompletionService;
 import com.torquebook.tasks.MaintenanceTaskService;
 import com.torquebook.tasks.TaskCardService;
 import com.torquebook.tasks.TaskFilter;
@@ -33,9 +35,12 @@ public class TaskController {
     private final TaskCardService cards;
     private final EquipmentService equipment;
     private final CurrentUser currentUser;
+    private final CompletionService completion;
 
     public TaskController(MaintenanceTaskService tasks, TaskCardService cards,
-                          EquipmentService equipment, CurrentUser currentUser) {
+                          EquipmentService equipment, CurrentUser currentUser,
+                          CompletionService completion) {
+        this.completion = completion;
         this.tasks = tasks;
         this.cards = cards;
         this.equipment = equipment;
@@ -92,6 +97,9 @@ public class TaskController {
         model.addAttribute("overdue", task.isOverdue(tasks.today()));
         model.addAttribute("canCancel", can(me, Permission.SCHEDULE_MAINTENANCE) && task.isOpen());
         model.addAttribute("canAssign", can(me, Permission.ASSIGN_MAINTENANCE) && task.isOpen());
+        // The link is a convenience; CompletionService decides again when the form is used.
+        model.addAttribute("canComplete", task.isOpen() && completion.mayComplete(me, task));
+        model.addAttribute("record", completion.recordOf(me, task).orElse(null)); // null until completed
         return "task-detail";
     }
 
@@ -191,6 +199,61 @@ public class TaskController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/tasks/" + id;
+    }
+
+    // ---- complete (Step 7) ----
+
+    @PreAuthorize("hasAuthority('RECORD_COMPLETION')")
+    @GetMapping("/tasks/{id:[0-9]{1,18}}/complete")
+    String completeForm(@PathVariable Long id, Principal principal, Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        MaintenanceTask task = completion.requireCompletable(me, id); // 404 if out of scope or not theirs
+        if (!task.isOpen()) {
+            flash.addFlashAttribute("error", notOpenMessage(task));
+            return "redirect:/tasks/" + id;
+        }
+        return completePage(model, me, task, "", null);
+    }
+
+    /**
+     * Only the notes are read from the form. Who completed the task and when are set by the
+     * service from the stored account and the server clock.
+     */
+    @PreAuthorize("hasAuthority('RECORD_COMPLETION')")
+    @PostMapping("/tasks/{id:[0-9]{1,18}}/complete")
+    String complete(@PathVariable Long id, @RequestParam(defaultValue = "") String notes,
+                    Principal principal, Model model, RedirectAttributes flash) {
+        AppUser me = currentUser.require(principal);
+        try {
+            // The service re-checks the role, the scope, the status and the notes; 404 if out of scope.
+            completion.complete(me, id, notes);
+            flash.addFlashAttribute("message", "Completion recorded.");
+            return "redirect:/tasks/" + id;
+        } catch (TaskRuleException e) {
+            MaintenanceTask task = completion.requireCompletable(me, id);
+            if (!task.isOpen()) {
+                // For example a second click: the task is already completed. Show the task, not the form.
+                flash.addFlashAttribute("error", e.getMessage());
+                return "redirect:/tasks/" + id;
+            }
+            return completePage(model, me, task, notes, e.getMessage()); // e.g. notes too long: keep what was typed
+        }
+    }
+
+    private String completePage(Model model, AppUser me, MaintenanceTask task, String notes, String error) {
+        model.addAttribute("task", task);
+        model.addAttribute("card", cards.requireFor(me, task.getTaskCard().getId())); // with its steps
+        model.addAttribute("overdue", task.isOverdue(tasks.today()));
+        model.addAttribute("me", me);
+        model.addAttribute("notes", notes);
+        model.addAttribute("error", error);
+        return "task-complete";
+    }
+
+    private static String notOpenMessage(MaintenanceTask task) {
+        return task.getStatus() == TaskStatus.COMPLETED
+                ? "This task has already been completed."
+                : "Only an open task can be completed.";
     }
 
     private String assignPage(Model model, AppUser me, MaintenanceTask task, String error) {
