@@ -128,6 +128,19 @@ public class MaintenanceTask {
         this.cancelReason = reason;
     }
 
+    /**
+     * Marks an open task as done and frees its slot, so the same card can be scheduled on the
+     * machine again. The completion RECORD (who, when, notes) is a separate MaintenanceRecord
+     * row, saved in the same transaction by CompletionService. The assignee is kept.
+     */
+    public void complete() {
+        if (status != TaskStatus.OPEN) {
+            throw new IllegalStateException("Only an open task can be completed.");
+        }
+        this.status = TaskStatus.COMPLETED;
+        this.openSlot = null;
+    }
+
     /** Gives the task to one person, replacing any earlier assignee. Only an OPEN task can be assigned. */
     public void assign(AppUser assignee, AppUser by, Instant at) {
         if (status != TaskStatus.OPEN) {

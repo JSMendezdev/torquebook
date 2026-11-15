@@ -6,6 +6,7 @@ import com.torquebook.domain.AppUserRepository;
 import com.torquebook.domain.BusinessRepository;
 import com.torquebook.domain.DepartmentRepository;
 import com.torquebook.domain.EquipmentRepository;
+import com.torquebook.domain.MaintenanceRecordRepository;
 import com.torquebook.domain.MaintenanceTaskRepository;
 import com.torquebook.domain.TaskCardRepository;
 import com.torquebook.domain.WorkCenterRepository;
@@ -28,7 +29,7 @@ class RepositoryBoundsTests {
     @ParameterizedTest
     @ValueSource(classes = {AppUserRepository.class, BusinessRepository.class,
             DepartmentRepository.class, WorkCenterRepository.class, EquipmentRepository.class,
-            TaskCardRepository.class, MaintenanceTaskRepository.class})
+            TaskCardRepository.class, MaintenanceTaskRepository.class, MaintenanceRecordRepository.class})
     void everyListMethodIsBounded(Class<?> repository) {
         for (Method m : repository.getDeclaredMethods()) {
             Class<?> returns = m.getReturnType();
