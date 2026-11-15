@@ -76,7 +76,8 @@ class OrgScopeTests {
     void administratorSeesWholeOwnBusinessOnly() {
         assertThat(depts(admin, "")).containsExactly("Facilities", "Shop Floor");
         assertThat(wcs(admin, "")).containsExactly("Bay A", "Bay B", "Building Systems");
-        assertThat(people(admin, "")).containsExactly("demo.admin", "demo.manager", "demo.supervisor", "demo.tech");
+        assertThat(people(admin, "")).containsExactly("demo.admin", "demo.manager", "demo.supervisor", "demo.tech",
+                "demo.tech.bayb", "demo.tech.facilities");
         assertThat(scope.canAccessDepartment(admin, foreignDept)).isFalse();
         assertThat(scope.canAccessWorkCenter(admin, foreignWc)).isFalse();
     }
@@ -93,7 +94,7 @@ class OrgScopeTests {
     void managerSeesOnlyOwnDepartment() {
         assertThat(depts(manager, "")).containsExactly("Shop Floor");
         assertThat(wcs(manager, "")).containsExactly("Bay A", "Bay B");
-        assertThat(people(manager, "")).containsExactly("demo.manager", "demo.supervisor", "demo.tech");
+        assertThat(people(manager, "")).containsExactly("demo.manager", "demo.supervisor", "demo.tech", "demo.tech.bayb");
     }
 
     @Test
@@ -218,10 +219,10 @@ class OrgScopeTests {
     void peopleListIsPagedAndOrderedByUsername() {
         thirtyWorkCentersAndPeople();
         Page<AppUser> first = scope.usersVisibleTo(admin, "", 0);
-        assertThat(first.getTotalElements()).isEqualTo(34);
+        assertThat(first.getTotalElements()).isEqualTo(36);   // 6 seeded demo users + 30 added here
         assertThat(first.getContent()).hasSize(25);
         assertThat(first.getContent().get(0).getUsername()).isEqualTo("demo.admin");
-        assertThat(scope.usersVisibleTo(admin, "", 1).getContent()).hasSize(9);
+        assertThat(scope.usersVisibleTo(admin, "", 1).getContent()).hasSize(11);
     }
 
     @Test

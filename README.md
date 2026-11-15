@@ -53,7 +53,7 @@ Enforcement note: the table is enforced by role in the backend. Department / wor
 
 ## Seeded demo organization (fictional)
 Departments: Shop Floor (work centers Bay A, Bay B) and Facilities (work center Building Systems).
-demo.admin: none (org-wide) | demo.manager: Shop Floor | demo.supervisor and demo.tech: Shop Floor / Bay A.
+demo.admin: none (org-wide) | demo.manager: Shop Floor | demo.supervisor and demo.tech: Shop Floor / Bay A | demo.tech.bayb: Shop Floor / Bay B | demo.tech.facilities: Facilities / Building Systems.
 
 Seeded equipment (fictional, matches sample task cards TC-001 to TC-004; no pages show it yet):
 | Code | Name | Model | Work center |
@@ -81,7 +81,9 @@ Then open http://localhost:8080 . The database is in memory, so it resets on eve
 | demo.admin | demo-only-admin-pw | Administrator |
 | demo.manager | demo-only-manager-pw | Department Manager |
 | demo.supervisor | demo-only-supervisor-pw | Work Center Supervisor |
-| demo.tech | demo-only-tech-pw | Technician |
+| demo.tech | demo-only-tech-pw | Technician (Bay A) |
+| demo.tech.bayb | demo-only-tech-bayb-pw | Technician (Bay B) |
+| demo.tech.facilities | demo-only-tech-facilities-pw | Technician (Building Systems) |
 
 Seeded task cards and sample tasks (fictional). The four cards TC-001 to TC-004 are fixed in the MVP. Sample tasks get due dates relative to the day the app starts, so there is always overdue and upcoming work:
 | Machine | Card | Due |

@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   EQ-001 Shop Air Compressor -> Bay A          EQ-004 Hydraulic Pump   -> Bay B
  *   EQ-002 Backup Generator    -> Building Sys.  EQ-003 Ventilation Fan  -> Building Sys.
  * Users: admin (no assignment), manager (Shop Floor), supervisor and tech (Shop Floor / Bay A).
+ *   Also seeded: demo.tech.bayb (Bay B) and demo.tech.facilities (Building Systems).
  * Each test also gets a second business with one machine ("Foreign Lathe", FX-001), which
  * nobody in the demo business may ever see or touch.
  */

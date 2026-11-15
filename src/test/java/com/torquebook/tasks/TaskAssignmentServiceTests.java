@@ -172,7 +172,7 @@ class TaskAssignmentServiceTests extends TaskTestBase {
         assertThat(taskService.assigneeOptionsFor(admin, bayATask)).extracting(Option::name)
                 .containsExactly("Person tech.a2", "Sam Supervisor", "Taylor Technician");
         assertThat(taskService.assigneeOptionsFor(manager, bayBTask)).extracting(Option::name)
-                .containsExactly("Person sup.b", "Person tech.b");
+                .containsExactly("Person sup.b", "Person tech.b", "Riley Technician");   // Riley is the seeded Bay B Technician
         assertThat(taskService.assigneeOptionsFor(tech, bayATask)).isEmpty();
     }
 

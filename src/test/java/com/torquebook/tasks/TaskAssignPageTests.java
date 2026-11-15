@@ -87,7 +87,10 @@ class TaskAssignPageTests extends TaskTestBase {
     @Test
     @WithUserDetails("demo.admin")
     void adminFormSaysSoWhenNobodyIsEligibleAndHandlesBadIdsAndClosedTasks() throws Exception {
-        mvc.perform(get("/tasks/" + facilitiesTask.getId() + "/assign")).andExpect(status().isOk())
+        // A new work center with a machine and a task, but no people in it.
+        Equipment spare = add(org.createWorkCenter(demo, bayA.getDepartment(), "Empty Bay"), "Spare Press", "SP-001");
+        MaintenanceTask nobodyThere = scheduled(spare, tc001, 3);
+        mvc.perform(get("/tasks/" + nobodyThere.getId() + "/assign")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nobody in this work center can be given a task yet.")));
         mvc.perform(get("/tasks/" + foreign.getId() + "/assign")).andExpect(status().isNotFound());
         mvc.perform(get("/tasks/abc/assign")).andExpect(status().isNotFound());

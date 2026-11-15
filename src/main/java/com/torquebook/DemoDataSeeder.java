@@ -23,7 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Local demo data only: a fictional business, org, four machines and four fake users with obviously fake
+ * Local demo data only: a fictional business, org, four machines and six fake users with obviously fake
  * passwords (stored hashed). Runs once at startup if the database is empty.
  */
 @Component
@@ -79,6 +79,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         add(shop, "demo.manager", "demo-only-manager-pw", "Morgan Manager", Role.DEPARTMENT_MANAGER, shopFloor, null);
         add(shop, "demo.supervisor", "demo-only-supervisor-pw", "Sam Supervisor", Role.WORK_CENTER_SUPERVISOR, shopFloor, bayA);
         add(shop, "demo.tech", "demo-only-tech-pw", "Taylor Technician", Role.TECHNICIAN, shopFloor, bayA);
+        // One Technician in each of the other two work centers, so every seeded task has
+        // somebody it can be assigned to (a task goes to a member of its machine's work center).
+        add(shop, "demo.tech.bayb", "demo-only-tech-bayb-pw", "Riley Technician", Role.TECHNICIAN, shopFloor, bayB);
+        add(shop, "demo.tech.facilities", "demo-only-tech-facilities-pw", "Casey Technician", Role.TECHNICIAN,
+                facilities, building);
     }
 
     private void task(AppUser admin, Equipment machine, TaskCard card, LocalDate due) {

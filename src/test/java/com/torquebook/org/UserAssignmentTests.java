@@ -36,6 +36,14 @@ class UserAssignmentTests {
         assertThat(sup.getDepartment().getName()).isEqualTo("Shop Floor");
         assertThat(sup.getWorkCenter().getName()).isEqualTo("Bay A");
         assertThat(tech.getWorkCenter().getName()).isEqualTo("Bay A");
+        AppUser techB = users.findByUsername("demo.tech.bayb").orElseThrow();
+        AppUser techF = users.findByUsername("demo.tech.facilities").orElseThrow();
+        assertThat(techB.getRole()).isEqualTo(Role.TECHNICIAN);
+        assertThat(techB.getDepartment().getName()).isEqualTo("Shop Floor");
+        assertThat(techB.getWorkCenter().getName()).isEqualTo("Bay B");
+        assertThat(techF.getRole()).isEqualTo(Role.TECHNICIAN);
+        assertThat(techF.getDepartment().getName()).isEqualTo("Facilities");
+        assertThat(techF.getWorkCenter().getName()).isEqualTo("Building Systems");
     }
 
     @Test

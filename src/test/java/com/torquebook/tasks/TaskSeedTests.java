@@ -34,6 +34,17 @@ class TaskSeedTests {
         assertThat(taskService.listVisibleTo(admin, "", TaskFilter.OVERDUE, 0).getTotalElements()).isEqualTo(2);
     }
 
+    /** Demo data fix (2026-11-15): every work center with a seeded task has a Technician. */
+    @Test
+    void everySeededTaskHasSomebodyItCanBeAssignedTo() {
+        AppUser admin = users.findByUsername("demo.admin").orElseThrow();
+        for (MaintenanceTask t : taskService.listVisibleTo(admin, "", TaskFilter.OPEN, 0).getContent()) {
+            assertThat(taskService.assigneeOptionsFor(admin, t))
+                    .as("people who can be given the task on %s", t.getEquipment().getEquipmentCode())
+                    .isNotEmpty();
+        }
+    }
+
     @Test
     void eachDemoRoleHasSomethingSensibleToSee() {
         AppUser manager = users.findByUsername("demo.manager").orElseThrow();

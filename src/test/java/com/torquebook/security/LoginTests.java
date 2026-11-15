@@ -38,6 +38,14 @@ class LoginTests {
     }
 
     @Test
+    void theTwoExtraDemoTechniciansCanLogIn() throws Exception {
+        mvc.perform(formLogin().user("demo.tech.bayb").password("demo-only-tech-bayb-pw"))
+                .andExpect(authenticated().withRoles("TECHNICIAN"));
+        mvc.perform(formLogin().user("demo.tech.facilities").password("demo-only-tech-facilities-pw"))
+                .andExpect(authenticated().withRoles("TECHNICIAN"));
+    }
+
+    @Test
     void wrongPasswordIsRejected() throws Exception {
         mvc.perform(formLogin().user("demo.admin").password("wrong"))
                 .andExpect(unauthenticated())

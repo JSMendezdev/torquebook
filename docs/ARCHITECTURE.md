@@ -81,7 +81,7 @@ dependency injection. Server-built pages are called server-side rendering.
 
 1. **Startup** (once). `TorqueBookApplication.main` starts the embedded web server. Hibernate
    creates the tables from the entity classes in `domain/`. `DemoDataSeeder.run` inserts the
-   fictional business, departments, work centers, four machines and four users if the database
+   fictional business, departments, work centers, four machines and six users if the database
    is empty.
 2. **The login page.** The browser asks for `/login`. `SecurityConfig.filterChain` lists
    `/login` as public, so the request reaches `PageController.login`, which returns the
