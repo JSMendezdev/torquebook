@@ -68,6 +68,41 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
                                            @Param("dueBefore") LocalDate dueBefore,
                                            @Param("pattern") String pattern, Pageable pageable);
 
+    // ---- dashboard (Step 7): OPEN tasks whose due date is in a range, one query per scope level ----
+    // "Overdue" is the range that ends before today; "upcoming" is the range that starts today.
+
+    String OPEN_DUE = " and t.status = com.torquebook.domain.TaskStatus.OPEN"
+            + " and t.dueDate >= :from and t.dueDate < :before";
+
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
+    @Query("select t from MaintenanceTask t where t.business = :business" + OPEN_DUE)
+    Page<MaintenanceTask> openDueInBusiness(@Param("business") Business business,
+                                            @Param("from") LocalDate from, @Param("before") LocalDate before,
+                                            Pageable pageable);
+
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
+    @Query("select t from MaintenanceTask t where t.business = :business"
+            + " and t.equipment.workCenter.department = :department" + OPEN_DUE)
+    Page<MaintenanceTask> openDueInDepartment(@Param("business") Business business,
+                                              @Param("department") Department department,
+                                              @Param("from") LocalDate from, @Param("before") LocalDate before,
+                                              Pageable pageable);
+
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
+    @Query("select t from MaintenanceTask t where t.business = :business"
+            + " and t.equipment.workCenter = :workCenter" + OPEN_DUE)
+    Page<MaintenanceTask> openDueInWorkCenter(@Param("business") Business business,
+                                              @Param("workCenter") WorkCenter workCenter,
+                                              @Param("from") LocalDate from, @Param("before") LocalDate before,
+                                              Pageable pageable);
+
+    @EntityGraph(attributePaths = {"equipment", "equipment.workCenter", "equipment.workCenter.department", "taskCard", "assignedTo"})
+    @Query("select t from MaintenanceTask t where t.business = :business and t.assignedTo = :user" + OPEN_DUE)
+    Page<MaintenanceTask> openDueAssignedTo(@Param("business") Business business,
+                                            @Param("user") AppUser user,
+                                            @Param("from") LocalDate from, @Param("before") LocalDate before,
+                                            Pageable pageable);
+
     /** Does this person have an OPEN task on this machine? (Decides a Technician's equipment access.) */
     boolean existsByEquipmentAndAssignedToAndStatus(Equipment equipment, AppUser assignedTo, TaskStatus status);
 

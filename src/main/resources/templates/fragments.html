@@ -44,5 +44,18 @@
     </p>
 </div>
 
+<!-- A short table of maintenance tasks for the dashboard. "tableId" lets tests and styles find it. -->
+<table th:fragment="taskRows(rows, tableId, today)" th:id="${tableId}">
+    <tr><th>Due date</th><th>Machine</th><th>Task card</th><th>Work center</th><th>Assigned to</th></tr>
+    <tr th:each="t : ${rows}">
+        <td><a th:href="@{/tasks/{id}(id=${t.id})}" th:text="${t.dueDate}">2026-01-01</a>
+            <strong th:if="${t.isOverdue(today)}" class="overdue">OVERDUE</strong></td>
+        <td th:text="${t.equipment.equipmentCode + ' ' + t.equipment.name}">EQ-000 Name</td>
+        <td th:text="${t.taskCard.cardCode + ' ' + t.taskCard.title}">TC-000 Title</td>
+        <td th:text="${t.equipment.workCenter.name}">WC</td>
+        <td th:text="${t.assignedTo != null ? t.assignedTo.displayName : '(not assigned)'}">Person</td>
+    </tr>
+</table>
+
 </body>
 </html>

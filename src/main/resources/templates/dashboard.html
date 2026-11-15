@@ -9,6 +9,52 @@
 <p>Department: <span th:text="${user.department != null ? user.department.name : '(all / none)'}">Dept</span>
    &middot; Work center: <span th:text="${user.workCenter != null ? user.workCenter.name : '(all / none)'}">WC</span></p>
 <p>Business: <span th:text="${user.business.name}">Business</span></p>
+
+<p id="dashboard-scope">Today is <strong id="today" th:text="${d.today}">2026-01-01</strong>
+    (time zone <span th:text="${@appTime.zone()}">zone</span>).
+    The lists below cover <strong th:text="${d.scope}">your scope</strong>.</p>
+
+<h2>Overdue (<span id="overdue-count" th:text="${d.overdue.totalElements}">0</span>)</h2>
+<p th:if="${d.overdue.totalElements == 0}" id="no-overdue">Nothing is overdue.</p>
+<th:block th:if="${d.overdue.totalElements > 0}">
+    <table th:replace="~{fragments :: taskRows(${d.overdue.content}, 'overdue-tasks', ${d.today})}"></table>
+    <p th:if="${d.overdue.totalElements > maxRows}">Showing the <span th:text="${maxRows}">10</span> most overdue.
+        <a th:href="@{/tasks(show='overdue')}">See all overdue tasks</a></p>
+</th:block>
+
+<h2>Upcoming (<span id="upcoming-count" th:text="${d.upcoming.totalElements}">0</span>)</h2>
+<p th:if="${d.upcoming.totalElements == 0}" id="no-upcoming">No open tasks are due today or later.</p>
+<th:block th:if="${d.upcoming.totalElements > 0}">
+    <table th:replace="~{fragments :: taskRows(${d.upcoming.content}, 'upcoming-tasks', ${d.today})}"></table>
+    <p th:if="${d.upcoming.totalElements > maxRows}">Showing the next <span th:text="${maxRows}">10</span>.
+        <a th:href="@{/tasks}">See all open tasks</a></p>
+</th:block>
+
+<h2>Assigned to me (<span id="mine-count" th:text="${d.mine.totalElements}">0</span>)</h2>
+<p th:if="${d.mine.totalElements == 0}" id="no-mine">No open task is assigned to you.</p>
+<th:block th:if="${d.mine.totalElements > 0}">
+    <table th:replace="~{fragments :: taskRows(${d.mine.content}, 'my-tasks', ${d.today})}"></table>
+    <p th:if="${d.mine.totalElements > maxRows}">Showing the next <span th:text="${maxRows}">10</span>.
+        <a th:href="@{/tasks/mine}">See all my tasks</a></p>
+</th:block>
+
+<h2>Recently completed</h2>
+<p th:if="${d.recent.totalElements == 0}" id="no-recent">No completed maintenance to show yet.</p>
+<th:block th:if="${d.recent.totalElements > 0}">
+    <table id="recent-records">
+        <tr><th>Completed</th><th>Machine</th><th>Task card</th><th>Work center</th><th>Completed by</th></tr>
+        <tr th:each="r : ${d.recent.content}">
+            <td th:text="${@appTime.format(r.completedAt)}">2026-01-01 09:00</td>
+            <td th:text="${r.equipment.equipmentCode + ' ' + r.equipment.name}">EQ-000 Name</td>
+            <td th:text="${r.cardCode + ' ' + r.cardTitle + ' (rev ' + r.cardRevision + ')'}">TC-000 Title (rev 1)</td>
+            <td th:text="${r.workCenter.name}">WC</td>
+            <td th:text="${r.completedBy.displayName}">Person</td>
+        </tr>
+    </table>
+    <p th:if="${d.recent.totalElements > maxRows}">Showing the newest <span th:text="${maxRows}">10</span>
+        of <span th:text="${d.recent.totalElements}">0</span>.</p>
+</th:block>
+
 <h2>What your role allows (role part only)</h2>
 <ul><li th:each="p : ${permissions}" th:text="${p.label}">Permission</li></ul>
 </body>
