@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. **Step 6 built, awaiting Joel's browser verification.** **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment), Step 5 (four fixed task cards, manual scheduling) and Step 6 (assignment, My tasks, Technician sees own assigned work) are built and covered by automated tests only. Evidence: 563 automated tests pass on Java 25 (`./mvnw test`, 2026-11-14). NOT done: completion and dashboard, history (steps 7-8). This is not an MVP yet.
+**Status:** in development. **Step 7 built, awaiting Joel's browser verification.** **Step 6 built, awaiting Joel's browser verification.** **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment), Step 5 (four fixed task cards, manual scheduling), Step 6 (assignment, My tasks, Technician sees own assigned work) and Step 7 (recording completion, dashboard) are built and covered by automated tests only. Evidence: 635 automated tests pass on Java 25 (`./mvnw test`, 2026-11-15). NOT done: maintenance history (step 8). This is not an MVP yet.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -49,13 +49,13 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
 | Manage user accounts and roles | Y* | N | N | N |
 
-Enforcement note: the table is enforced by role in the backend. Department / work-center scope is enforced for the organization page only; scope for equipment, assignment and completion comes with those features. See REQUIREMENTS.md, "Scope checks still to add".
+Enforcement note: the table is enforced by role in the backend. Department / work-center scope is enforced for the organization pages, equipment, tasks, assignment, completion and the dashboard. A Technician may record completion only on a task assigned to them; a Supervisor on any open task in their own work center. Scope for history comes with Step 8. See REQUIREMENTS.md, "Scope checks still to add".
 
 ## Seeded demo organization (fictional)
 Departments: Shop Floor (work centers Bay A, Bay B) and Facilities (work center Building Systems).
 demo.admin: none (org-wide) | demo.manager: Shop Floor | demo.supervisor and demo.tech: Shop Floor / Bay A | demo.tech.bayb: Shop Floor / Bay B | demo.tech.facilities: Facilities / Building Systems.
 
-Seeded equipment (fictional, matches sample task cards TC-001 to TC-004; no pages show it yet):
+Seeded equipment (fictional, matches sample task cards TC-001 to TC-004):
 | Code | Name | Model | Work center |
 |---|---|---|---|
 | EQ-001 | Shop Air Compressor | AC-200 | Bay A |
@@ -93,3 +93,6 @@ Seeded task cards and sample tasks (fictional). The four cards TC-001 to TC-004 
 | EQ-001 Shop Air Compressor | TC-001 | in 5 days |
 | EQ-002 Backup Generator | TC-002 | in 30 days |
 
+All four sample tasks start open and unassigned. Each work center has at least one Technician, so every sample task can be assigned and completed in the demo.
+
+Time zone: one setting, `torquebook.time-zone` in `src/main/resources/application.properties`, decides "today", "overdue" and the times shown. It is `system` (the computer's own zone) unless changed to a zone name such as `America/Chicago`.

@@ -71,6 +71,7 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-11-12 | The MVP build order step 5 "task creation" now means: four fixed seeded task cards, plus manually scheduled maintenance tasks | Owner decision |
 | 2026-11-11 | Equipment names no longer need to be unique per business (this narrows Input validation rule 4 for equipment: the duplicate rule applies to the equipment code, not the name) | Owner decision: shops have identical machines in different bays |
 | 2026-11-11 | New planned requirement: support 300-1000 users per business (see "Planned: scale and deployment") | Owner decision |
+| 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
 
 ## Input validation rules
 Added 2026-10-31. Applies to department and work center names. For equipment (changed
@@ -122,8 +123,11 @@ Still NOT enforced (the data does not exist yet):
 - **Step 6 (assignment):** DONE 2026-11-14. "Assigned maintenance" means assigned to the
   logged-in user; a Supervisor may assign only within their work center, a Department Manager
   only within their department.
-- **Step 7 (completion):** a Technician may record completion only on maintenance assigned to
-  them; a Supervisor only within their work center.
+- **Step 7 (completion):** DONE 2026-11-15. A Technician may record completion only on
+  maintenance assigned to them; a Supervisor only within their work center; an Administrator
+  within their business; a Department Manager never.
+- **Step 8 (history):** history scoped by the work center stored on the record. The dashboard's
+  "Recently completed" list already follows this rule (Step 7 Part 7C).
 - Post-MVP: inspection and spot-check scope for Department Manager / Supervisor.
 Until these are added, no scoped feature may be built before its scope check.
 
@@ -140,6 +144,69 @@ Until these are added, no scoped feature may be built before its scope check.
 - The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
+
+## Step 7 build notes (Parts 7A, 7B, 7C, 2026-11-15)
+Built in one unattended session. **Automated tests only; not yet verified by the owner in the
+browser.** Part 7D (automatic next task) was cut on 2026-11-12 and is not built.
+- **Demo data fix (before Step 7).** Two fictional demo Technicians added: `demo.tech.bayb`
+  (Bay B) and `demo.tech.facilities` (Building Systems), so every seeded task can be assigned.
+- **7A** Table `maintenance_record`, written once: no setters, Hibernate never updates it, and
+  its repository has no delete method. `CompletionService.complete` checks role and scope
+  itself. The record and the task's change to COMPLETED are one transaction. A unique
+  constraint on the task id means a task can have only one record.
+- **7B** Pages `GET /tasks/{id}/complete` (card steps, tools, safety, a notes box) and
+  `POST /tasks/{id}/complete`. The confirmation is the task page, which now shows the
+  completion record. A "Record completion" link shows on the task page for people who may
+  use it.
+- **7C** `GET /dashboard` now shows four lists, each scoped in the database query and capped at
+  10 rows with the total counted: Overdue, Upcoming, Assigned to me, Recently completed.
+- **Time zone (decision 7.8).** One setting, `torquebook.time-zone`, in
+  `application.properties`.
+
+Rules as built (from the approved permission table and "Decisions for steps 4-8"):
+- May record completion: a Technician only for a task assigned to them; a Supervisor for any
+  open task in their own work center; an Administrator for any task in their own business,
+  under the Administrator's own name. A Department Manager may not (403).
+- Only OPEN tasks. One sign-off. Notes are optional, trimmed, at most 2000 characters.
+- The record stores the card code, title and revision, the work center where the work was
+  done, who completed it and when. Who and when come from the stored account and the server
+  clock; the form sends only the notes.
+- Submitting twice never creates two records: the second attempt gets "This task has already
+  been completed."
+- Completion records cannot be edited or deleted. There is no route or code path for it.
+- No next task is created automatically.
+- Overdue means OPEN with a due date before today. A task due today is upcoming.
+- IDs from the browser: a task outside the caller's business or scope, or (for a Technician)
+  not assigned to them, is 404.
+- Dashboard scope: Administrator = own business; Department Manager = own department;
+  Supervisor = own work center; Technician = tasks assigned to them and work they completed.
+  "Recently completed" is scoped by the work center stored on the record.
+
+Points the design left open, and the default Claude used (change by telling Claude):
+| Point | Default used |
+|---|---|
+| What is the time zone setting's starting value? | `system`: the zone of the computer running the app. Set a zone name such as `America/Chicago` to fix it |
+| What does "Upcoming" mean? | Every OPEN task due today or later, soonest first. The design's separate "due in 7 days" count is not shown |
+| How many rows per dashboard list? | 10, with a link to the full list when there are more |
+| Does the Supervisor get a separate "unassigned" list (design proposal)? | No. The "Assigned to" column shows "(not assigned)" in the Overdue and Upcoming lists |
+| What does a Technician's dashboard show? | Overdue and Upcoming hold only tasks assigned to them, so they repeat "Assigned to me"; "Recently completed" holds only work they completed |
+| What does a Supervisor see under "Recently completed"? | All work recorded in their work center, whoever did it |
+| Do "Recently completed" rows link anywhere? | No. The record detail page comes with Step 8 (history) |
+| What is the confirmation page after completing? | The task page, with a message and the completion record |
+| Is the assignee kept on a completed task? | Yes. The record separately stores who completed it, which may be someone else (a Supervisor or the Administrator) |
+| May a completed task be cancelled, assigned or unassigned? | No. Only OPEN tasks can be changed |
+| Does a Technician still see a machine after completing their task on it? | No (the Step 6 default). The completed task stays in their task list under "Completed" |
+| Line breaks in notes | Kept. A browser's two-character line break counts as one character |
+
+Conflicts between the session instructions and the repository: none found. Two notes:
+- The design's dashboard proposal (counts for overdue, due in 7 days, open; unassigned list for
+  Supervisors) differs from the session instructions (upcoming, overdue, assigned to me,
+  recently completed). The design marks its dashboard content as proposed, so the session's
+  four lists were built; see the defaults above.
+- `docs/DESIGN_STEPS_5_TO_8.md` still opens with "Nothing here is built". That line is out of
+  date for Steps 5 to 7; the design text itself was not changed.
+
+No real bug was found by the server smoke test, so nothing was added to `docs/ERRORS.md`.
 
 ## Step 6 build notes (Parts 6A, 6B, 6C, 2026-11-14)
 Built in one unattended session. **Automated tests only; not yet verified by the owner in the
@@ -443,7 +510,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 ### Belongs in Part D or later MVP steps (planned)
 | Requirement | Where |
 |---|---|
-| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Assignment (task and user ids): done 2026-11-14 (Step 6). Still applies to every later step |
+| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Assignment (task and user ids): done 2026-11-14 (Step 6). Completion (task id): done 2026-11-15 (Step 7). Still applies to every later step |
 | Registering or editing equipment checks the caller's role and that the target work center is in their scope | Done 2026-11-13 (Parts C1, C2): the checks are inside `EquipmentService` |
 | IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Parts C1, C2) |
 | Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Part B1) |
@@ -453,7 +520,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 | Every state-changing action is a POST form with a CSRF token; no changes through GET links | Every step |
 | A role change or disabled account takes effect without waiting for the user to log in again | When user management is built |
 | Password rules (minimum length, no reuse of the username) | When user management is built |
-| Maintenance completion and assignment record who did it and when, from the stored account | Steps 6-8 |
+| Maintenance completion and assignment record who did it and when, from the stored account | Assignment: done 2026-11-14 (Step 6). Completion: done 2026-11-15 (Step 7); the form sends only the notes |
 | Own error pages for 404 and 500 that show no technical detail | 404 page added 2026-11-13 (Part B2). 500 page: later MVP step |
 
 ### Required before any real deployment (planned)

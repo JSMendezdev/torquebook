@@ -1,7 +1,7 @@
 # TorqueBook architecture guide
 
 A guide for explaining TorqueBook in an interview. It describes only what exists in the code
-as of 2026-11-14 (build steps 1-6; Steps 4, 5 and 6 are built but not yet verified by the
+as of 2026-11-15 (build steps 1-7; Steps 4, 5, 6 and 7 are built but not yet verified by the
 owner in the browser). Anything not built is marked
 **(planned)**. Project status: in development, not an MVP.
 
@@ -17,7 +17,8 @@ JavaScript: the server builds each HTML page and sends it whole.
 
 Today it can: log users in, enforce four roles, manage departments and work centers, list
 people, list, register, edit, move and retire equipment, show the four fixed task cards, and
-schedule, cancel and assign maintenance tasks. Completion and history are **(planned)**.
+schedule, cancel, assign and complete maintenance tasks, and show a dashboard scoped to each
+role. The history pages are **(planned)**.
 
 ```
   Browser  (plain HTML forms and links; holds only a session cookie)
@@ -158,9 +159,10 @@ control (RBAC), and data scoping or row-level access.
 | `EquipmentStatus` | Enum: `ACTIVE`, `OUT_OF_SERVICE`, `RETIRED` | Equipment is retired, never deleted |
 | `TaskCard`, `TaskCardStep` | Card: `cardCode`, `codeKey`, `title`, `appliesTo`, `frequency`, `estimatedMinutes`, `tools`, `materials`, `safety`, `revision`, `status`, `steps`. Step: `stepNumber`, `instruction` | The reusable procedure. Four fixed cards in the MVP; `revision` must rise if the text changes |
 | `MaintenanceTask` | `business`, `equipment`, `taskCard`, `dueDate`, `status`, `openSlot`, `cancelReason`, `assignedTo`, `assignedBy`, `assignedAt`, `createdBy`, `createdAt`, `version` | One scheduled job. `openSlot` is unique and filled only while OPEN, so the database allows at most one open task per machine and card |
+| `MaintenanceRecord` | `business`, `maintenanceTask` (unique), `equipment`, `workCenter`, `taskCard`, `cardCode`, `cardTitle`, `cardRevision`, `completedBy`, `completedAt`, `notes` | The record of one completed task. Written once: no setters, marked `@Immutable`. The card's code, title and revision and the work center are copied, so later changes cannot rewrite history |
 | `Frequency`, `TaskCardStatus`, `TaskStatus` | Enums | `TaskStatus`: `OPEN`, `COMPLETED`, `CANCELLED`. Overdue is not stored; it is OPEN with a past due date |
 | `Option` | A record of `id` and `name` | Dropdown choices without loading whole rows |
-| `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation |
+| `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation. `MaintenanceRecordRepository` extends the bare `Repository` interface and lists only save and read methods, so it has no delete method |
 
 `nameKey` and `codeKey` hold the lower-case form of the name or code. The unique constraints
 use them, so "Garage" and "garage" count as the same.
@@ -198,10 +200,13 @@ use them, so "Garage" and "garage" count as the same.
 | `TaskCardService` | `listFor`, `requireFor`, `create` | Cards are readable by every user of the business; only the Administrator may create (used by the seeder) |
 | `SampleTaskCards` | The text of TC-001 to TC-004 | The fixed seed content |
 | `MaintenanceTaskService` | `schedule`, `cancel`, `assign`, `unassign`, `listVisibleTo`, `listAssignedTo`, `requireVisibleTo` | Role and scope are checked here; scope follows the task's machine. A task is visible in scope or to its assignee, which is how a Technician sees their work |
+| `CompletionService` | `complete`, `requireCompletable`, `mayComplete`, `recordOf` | Who may record a completion, only OPEN tasks, the notes rule. Saves the record and marks the task COMPLETED in one transaction |
+| `DashboardService` | `viewFor` | The four dashboard lists (overdue, upcoming, assigned to me, recently completed), each scoped in its query and capped at 10 rows |
 | `OpenTasks` | Counts and cancels a machine's open tasks | Implements `equipment.OpenTaskGuard`, so the equipment rules can ask about tasks without depending on task code |
 | `TaskFilter`, `TaskRuleException`, `TaskNotFoundException`, `TaskCardNotFoundException` | List filter and the failures | One clear failure each |
 
 `TimeConfig` (top level) provides one `Clock`, so "today" and "overdue" mean the same everywhere.
+Its time zone is the single setting `torquebook.time-zone` (a zone name, or `system`).
 
 ### `web/` : controllers
 | File | Routes |
@@ -211,19 +216,20 @@ use them, so "Garage" and "garage" count as the same.
 | `AdminPlaceholderController` | `GET /admin/placeholder` (a placeholder page that proves the 403) |
 | `EquipmentController` | `GET /equipment`, `GET /equipment/{id}`, `GET /equipment/new`, `POST /equipment`, `GET /equipment/{id}/edit`, `POST /equipment/{id}`, `POST /equipment/{id}/retire` |
 | `TaskCardController` | `GET /task-cards`, `GET /task-cards/{id}` |
-| `TaskController` | `GET /tasks`, `GET /tasks/mine`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel`, `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign` |
+| `TaskController` | `GET /tasks`, `GET /tasks/mine`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel`, `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign`, `GET /tasks/{id}/complete`, `POST /tasks/{id}/complete` |
 | `NavAdvice` | No routes. Gives every page the facts the shared navigation header needs, from the logged-in user's authorities |
-| `CurrentUser`, `EquipmentForm` | Helpers: load the stored account; carry the form's raw text |
+| `CurrentUser`, `EquipmentForm`, `AppTime` | Helpers: load the stored account; carry the form's raw text; show a stored moment in the installation's time zone |
 
 ### `resources/`
-- `application.properties`: the app name and `spring.jpa.open-in-view=false`. Nothing else.
+- `application.properties`: the app name, `spring.jpa.open-in-view=false` and `torquebook.time-zone`.
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
-  `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `admin-placeholder`,
+  `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,
+  `admin-placeholder`,
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-563 automated tests (2026-11-14). `RealRequestRenderingTests` renders every page with no
+635 automated tests (2026-11-15). `RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
@@ -316,17 +322,40 @@ SQL but must understand what it generates.
 - **Mentor note.** Running on a supported version is a security practice, not only a
   convenience. Terms: LTS (long-term support), dependency management.
 
+### 4.8 Completion: one transaction, one record
+- **What.** `CompletionService.complete` inserts a `maintenance_record` row and sets the task
+  to COMPLETED inside one `@Transactional` method. The record table has a unique constraint
+  on the task id. The record class has no setters and its repository has no delete method.
+- **Why.** A record without a completed task (or the reverse) would be a lie in the history.
+  A transaction is all-or-nothing: if the second write fails, the database undoes the first.
+  A double click, or two people pressing the button at once, must not produce two records.
+- **How the double submission is stopped.** Normally the second request reads the task, sees
+  COMPLETED and gets a message. If both requests read OPEN at the same instant, the unique
+  constraint refuses the second insert, and the task's `version` column (optimistic locking)
+  refuses a save based on stale data. `CompletionDoubleSubmitTests` runs two real threads to
+  prove exactly one record results; `CompletionAtomicityTests` makes the second write fail and
+  checks the first was rolled back.
+- **Tradeoff.** History can never be corrected in place. Append-only corrections are a
+  recorded future requirement.
+- **Mentor note.** The status check in the service is check-then-act, so by itself it is a
+  race (the same TOCTOU problem as 4.3). The constraint is the real guarantee. Copying the
+  card's code, title and revision into the record is deliberate denormalization: the record
+  must say what was true on the day, not what the card says now. Terms: ACID, atomicity,
+  idempotency, optimistic locking, immutable record, audit trail, denormalization.
+
 ---
 
 ## 5. What is not built yet (so you are not caught out)
 
-- Steps 4, 5 and 6 are built but verified only by automated tests, not yet by the owner in
+- Steps 4, 5, 6 and 7 are built but verified only by automated tests, not yet by the owner in
   the browser.
 - Task cards cannot be created or edited in the pages (cut from the MVP); recurrence from a
   card's frequency is Post-MVP, so due dates are entered by hand.
 - A Technician sees only the tasks assigned to them and the equipment with an open task
   assigned to them.
-- Completion, dashboard content, history: steps 7-8 **(planned)**.
+- History pages (the list and one record's page): step 8 **(planned)**. Until then a
+  completion record is visible on its task's page and in the dashboard's short list.
+- A completion record cannot be corrected; no next task is created after a completion.
 - Before any real deployment **(all planned)**: HTTPS, login lockout and rate limiting, audit
   logs, secrets management, removing the demo users, PostgreSQL, backups.
 - Known limits today: permissions are fixed at login; the demo seeder runs in every
