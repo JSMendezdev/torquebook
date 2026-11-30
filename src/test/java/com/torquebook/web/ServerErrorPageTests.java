@@ -43,11 +43,14 @@ class ServerErrorPageTests {
 
     @Value("${local.server.port}") int port;
 
-    @Test
-    void anUnexpectedErrorShowsTheFriendlyPageAndNoDetail() throws Exception {
-        HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
+    private HttpClient http;
+    private String base;
+
+    /** A browser-like client with its own cookie jar, logged in as the demo Administrator. */
+    private void logIn() throws Exception {
+        http = HttpClient.newBuilder().cookieHandler(new CookieManager())
                 .followRedirects(HttpClient.Redirect.NEVER).build();
-        String base = "http://localhost:" + port;
+        base = "http://localhost:" + port;
         String loginPage = http.send(HttpRequest.newBuilder(URI.create(base + "/login")).build(),
                 HttpResponse.BodyHandlers.ofString()).body();
         Matcher token = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"").matcher(loginPage);
@@ -57,7 +60,16 @@ class ServerErrorPageTests {
         http.send(HttpRequest.newBuilder(URI.create(base + "/login"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.discarding());
+    }
 
+    private HttpResponse<String> getPage(String path) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create(base + path)).header("Accept", "text/html").build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void anUnexpectedErrorShowsTheFriendlyPageAndNoDetail() throws Exception {
+        logIn();
         HttpResponse<String> page = http.send(HttpRequest.newBuilder(URI.create(base + "/test-only/boom"))
                 .header("Accept", "text/html").build(), HttpResponse.BodyHandlers.ofString());
 
@@ -70,5 +82,34 @@ class ServerErrorPageTests {
                 .doesNotContain("IllegalStateException")
                 .doesNotContain("Whitelabel")
                 .doesNotContain("at com.torquebook");
+    }
+
+    /** Security review B5: other error codes get our own page too, not Spring's "Whitelabel" page. */
+    @Test
+    void otherErrorsShowOurGenericPageWithNoFrameworkDetail() throws Exception {
+        logIn();
+        HttpResponse<String> badRequest = getPage("/tasks?page=abc");           // not a number: 400
+        assertThat(badRequest.statusCode()).isEqualTo(400);
+        assertThat(badRequest.body()).contains("<span>400</span> - Request not completed").contains("Log out")
+                .doesNotContain("Whitelabel").doesNotContain("Exception").doesNotContain("NumberFormat");
+        HttpResponse<String> wrongMethod = http.send(HttpRequest.newBuilder(URI.create(base + "/history/1"))
+                .header("Accept", "text/html").method("PUT", HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(wrongMethod.statusCode()).isIn(403, 405);   // PUT has no CSRF token, so 403 may come first
+        assertThat(wrongMethod.body()).doesNotContain("Whitelabel");
+    }
+
+    /** Security review B5: every page, including error pages, carries the security headers. */
+    @Test
+    void pagesCarryTheSecurityHeaders() throws Exception {
+        logIn();
+        for (String path : new String[] {"/dashboard", "/login", "/test-only/boom", "/no-such-page"}) {
+            HttpResponse<String> page = getPage(path);
+            assertThat(page.headers().firstValue("Content-Security-Policy")).as(path)
+                    .hasValueSatisfying(v -> assertThat(v).contains("script-src 'none'").contains("frame-ancestors 'none'"));
+            assertThat(page.headers().firstValue("X-Content-Type-Options")).as(path).contains("nosniff");
+            assertThat(page.headers().firstValue("X-Frame-Options")).as(path).contains("DENY");
+            assertThat(page.headers().firstValue("Referrer-Policy")).as(path).contains("same-origin");
+        }
     }
 }

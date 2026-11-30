@@ -34,7 +34,7 @@ Two words used a lot below:
 | B2 | Misconfiguration | The H2 database console library is still a dependency | Low | Fixed |
 | B3 | Misconfiguration | CSRF protection | Info | Verified enabled |
 | B4 | Misconfiguration | Secrets in `application.properties` | Info | None found |
-| B5 | Misconfiguration | No Content-Security-Policy; other error pages fall back to the framework's page | Low | Pending |
+| B5 | Misconfiguration | No Content-Security-Policy; other error pages fall back to the framework's page | Low | Fixed |
 | B6 | Misconfiguration | Session cookie settings are left to defaults; Secure flag needs HTTPS | Low | Pending |
 | C1 | Authentication | No limit on login attempts, so passwords can be guessed at full speed | Medium | Fixed (basic, per username) |
 | C2 | Authentication | Password storage | Info | Verified (BCrypt) |
@@ -227,7 +227,15 @@ would refuse to run it. Separately, error codes other than 403, 404 and 500 (for
 for a malformed request) show Spring's plain "Whitelabel" page. It shows no secrets, but it does
 reveal the framework and loses the header.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): add a Content-Security-Policy and a generic error page"):
+- `SecurityConfig` now sends `Content-Security-Policy: default-src 'self'; script-src 'none';
+  object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none';
+  form-action 'self'; frame-ancestors 'none'` and `Referrer-Policy: same-origin`. Spring
+  Security's defaults (X-Frame-Options DENY, X-Content-Type-Options nosniff, no-cache) stay.
+- New `templates/error.html`: our own page for every error code without a page of its own. It
+  shows only the status number and has the normal header.
+- Tests (real server, `web/ServerErrorPageTests`): the headers are present on normal pages, the
+  login page and error pages; a 400 shows our page with no "Whitelabel" and no exception name.
 
 ### B6. Session cookie settings (Low)
 **Where:** `src/main/resources/application.properties`.

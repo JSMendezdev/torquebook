@@ -7,15 +7,32 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /** The "bouncer": every web request passes through this filter chain before any controller. */
 @Configuration
 @EnableMethodSecurity // turns on @PreAuthorize checks on controller methods
 public class SecurityConfig {
 
+    /**
+     * Content-Security-Policy (security review B5): tells the browser what a page may load.
+     * TorqueBook has no JavaScript at all, so scripts are forbidden outright. Even if an escaping
+     * bug ever let HTML into a page, the browser would refuse to run any script in it.
+     * Inline style attributes are allowed (a few templates use style="..."), nothing else from
+     * outside, and no other site may frame our pages or receive our forms.
+     */
+    static final String CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'none'; object-src 'none';"
+            + " style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'self';"
+            + " frame-ancestors 'none'";
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, LoginAttempts attempts) throws Exception {
         http
+            // Spring Security's default headers (no framing, no MIME sniffing, no caching) stay on;
+            // these two are added (security review B5).
+            .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN)))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/login", "/error").permitAll()
                 .anyRequest().authenticated())
