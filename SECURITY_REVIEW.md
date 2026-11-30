@@ -26,7 +26,7 @@ Two words used a lot below:
 | ID | Area | Finding | Severity | Status |
 |---|---|---|---|---|
 | A1 | Access control | Creating departments and work centers is checked only on the controller, not in the service, so a user whose role is lowered keeps that power until they log out | Medium | Fixed |
-| A2 | Access control / tenant isolation | Three lookups fetch a row by id alone and check the business afterwards in Java, instead of in the query | Low | Pending |
+| A2 | Access control / tenant isolation | Three lookups fetch a row by id alone and check the business afterwards in Java, instead of in the query | Low | Fixed |
 | A3 | Tenant isolation | The database itself does not forbid a row that mixes two businesses (for example a task of business 1 on a machine of business 2) | Low | To review with Joel |
 | A4 | Access control | Role changes and disabled accounts take effect for page-level checks only at the next login | Low | To review with Joel |
 | A5 | Access control | Endpoint-by-endpoint check: role and scope on every route | Info | Verified |
@@ -92,7 +92,17 @@ and THEN checks in Java that it belongs to the caller's business and scope
 If the query itself says `where id = ? and business_id = ?`, a row from another business can
 never even be loaded. This is defense in depth.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commits "fix(security): check the caller inside OrgService" and
+"fix(security): look rows up within the caller's business"):
+- New repository methods `findByIdAndBusiness` on `AppUserRepository`, `WorkCenterRepository`
+  and `DepartmentRepository` (the last one was added with A1).
+- All three lookups now use them. The existing scope checks stay as well: the business is now
+  checked twice, once in SQL and once in Java.
+- A guard test, `TenantQueryGuardTests`, reads every file in `src/main/java` and fails the build
+  if application code calls a lookup that ignores the business (`findById`, `findAll`,
+  `getReferenceById`, ...). This turns "always filter by business" from a habit into a rule the
+  build enforces. Existing tests for another business's person and work center (404 / refused)
+  still pass.
 
 ### A3. The database does not stop a row from mixing businesses (Low, to review)
 **Where:** the entity classes in `domain/` (for example `MaintenanceTask`, `MaintenanceRecord`).

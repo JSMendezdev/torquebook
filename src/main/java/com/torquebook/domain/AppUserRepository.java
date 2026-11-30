@@ -19,6 +19,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByUsername(String username);
 
+    /** One person, only if they belong to this business (tenant isolation in the query). */
+    Optional<AppUser> findByIdAndBusiness(Long id, Business business);
+
     /**
      * People who can be given a task in one work center: enabled users of that work center
      * whose role is in the given list. Id and "Name (Role)" only, capped by the Pageable.

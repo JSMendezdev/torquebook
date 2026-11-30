@@ -172,7 +172,9 @@ public class MaintenanceTaskService {
     public MaintenanceTask assign(AppUser caller, Long taskId, Long userId) {
         requireAssignPermission(caller);
         MaintenanceTask task = requireVisibleTo(caller, taskId);
-        AppUser assignee = userId == null ? null : users.findById(userId).orElse(null);
+        // Looked up within the caller's business, so another business's person is never loaded.
+        AppUser assignee = userId == null ? null
+                : users.findByIdAndBusiness(userId, caller.getBusiness()).orElse(null);
         if (assignee == null || !scope.canAccessUser(caller, assignee)) {
             throw new AssigneeNotFoundException();
         }

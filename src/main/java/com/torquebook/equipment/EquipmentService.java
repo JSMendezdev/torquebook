@@ -209,7 +209,9 @@ public class EquipmentService {
     }
 
     private WorkCenter requireWorkCenterInScope(AppUser caller, Long workCenterId) {
-        WorkCenter wc = workCenterId == null ? null : workCenters.findById(workCenterId).orElse(null);
+        // Looked up within the caller's business, so another business's work center is never loaded.
+        WorkCenter wc = workCenterId == null ? null
+                : workCenters.findByIdAndBusiness(workCenterId, caller.getBusiness()).orElse(null);
         if (wc == null || !scope.canAccessWorkCenter(caller, wc)) {
             throw new WorkCenterNotAllowedException();
         }

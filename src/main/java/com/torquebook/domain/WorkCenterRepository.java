@@ -12,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 /** Bounded lists only; see DepartmentRepository. One query per scope level. */
 public interface WorkCenterRepository extends JpaRepository<WorkCenter, Long> {
 
+    /** One work center, only if it belongs to this business (tenant isolation in the query). */
+    Optional<WorkCenter> findByIdAndBusiness(Long id, Business business);
+
+
     boolean existsByBusinessAndNameKey(Business business, String nameKey);
 
     Optional<WorkCenter> findByBusinessAndNameKey(Business business, String nameKey);
