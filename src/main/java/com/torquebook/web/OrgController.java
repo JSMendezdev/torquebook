@@ -2,7 +2,7 @@ package com.torquebook.web;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
-import com.torquebook.domain.DepartmentRepository;
+import com.torquebook.org.DepartmentNotAllowedException;
 import com.torquebook.org.DuplicateNameException;
 import com.torquebook.org.InvalidNameException;
 import com.torquebook.org.OrgScope;
@@ -30,14 +30,11 @@ public class OrgController {
             "hasAnyAuthority('VIEW_ORG_WIDE', 'VIEW_DEPARTMENT', 'VIEW_WORK_CENTER')";
 
     private final AppUserRepository users;
-    private final DepartmentRepository departments;
     private final OrgService org;
     private final OrgScope scope;
 
-    public OrgController(AppUserRepository users, DepartmentRepository departments,
-                         OrgService org, OrgScope scope) {
+    public OrgController(AppUserRepository users, OrgService org, OrgScope scope) {
         this.users = users;
-        this.departments = departments;
         this.org = org;
         this.scope = scope;
     }
@@ -93,7 +90,8 @@ public class OrgController {
     String createDepartment(@RequestParam(defaultValue = "") String name,
                             Principal principal, RedirectAttributes flash) {
         try {
-            var d = org.createDepartment(current(principal).getBusiness(), name);
+            // The service checks the caller's stored role again (security review A1).
+            var d = org.createDepartment(current(principal), name);
             flash.addFlashAttribute("message", "Department \"" + d.getName() + "\" created.");
         } catch (InvalidNameException | DuplicateNameException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -106,18 +104,12 @@ public class OrgController {
     String createWorkCenter(@RequestParam(defaultValue = "") String name,
                             @RequestParam(required = false) Long departmentId,
                             Principal principal, RedirectAttributes flash) {
-        AppUser me = current(principal);
-        // The id came from the browser, so it is checked here, not trusted: the department must
-        // exist AND be one this user may reach (own business, inside their scope).
-        var dept = departmentId == null ? null : departments.findById(departmentId).orElse(null);
-        if (dept == null || !scope.canAccessDepartment(me, dept)) {
-            flash.addFlashAttribute("error", "Choose a department from your business.");
-            return "redirect:/org/work-centers";
-        }
         try {
-            var wc = org.createWorkCenter(me.getBusiness(), dept, name);
+            // The department id came from the browser. The service looks it up within the
+            // caller's business and scope, and re-checks the stored role (security review A1, A2).
+            var wc = org.createWorkCenter(current(principal), departmentId, name);
             flash.addFlashAttribute("message", "Work center \"" + wc.getName() + "\" created.");
-        } catch (InvalidNameException | DuplicateNameException e) {
+        } catch (InvalidNameException | DuplicateNameException | DepartmentNotAllowedException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/org/work-centers";

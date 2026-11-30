@@ -25,7 +25,7 @@ Two words used a lot below:
 ## Summary
 | ID | Area | Finding | Severity | Status |
 |---|---|---|---|---|
-| A1 | Access control | Creating departments and work centers is checked only on the controller, not in the service, so a user whose role is lowered keeps that power until they log out | Medium | Pending |
+| A1 | Access control | Creating departments and work centers is checked only on the controller, not in the service, so a user whose role is lowered keeps that power until they log out | Medium | Fixed |
 | A2 | Access control / tenant isolation | Three lookups fetch a row by id alone and check the business afterwards in Java, instead of in the query | Low | Pending |
 | A3 | Tenant isolation | The database itself does not forbid a row that mixes two businesses (for example a task of business 1 on a machine of business 2) | Low | To review with Joel |
 | A4 | Access control | Role changes and disabled accounts take effect for page-level checks only at the next login | Low | To review with Joel |
@@ -63,7 +63,19 @@ while logged in, their session still says "CREATE_DEPARTMENT", and because the s
 check again, they can keep creating departments and work centers until they log out. The other
 features are safe in that situation because their services re-check the stored role.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): check the caller inside OrgService"):
+- `OrgService` has two new methods that take the logged-in user:
+  `createDepartment(AppUser caller, name)` and `createWorkCenter(AppUser caller, departmentId, name)`.
+  They check the caller's STORED role, and for a work center they load the department with
+  `findByIdAndBusiness` (so another business's department cannot even be loaded) and check it is
+  in the caller's scope.
+- `OrgController` now calls only these. The department lookup moved from the controller into the
+  service, next to the other rules.
+- The old methods that take a `Business` stay, for the demo seeder and tests only; their comment
+  says so.
+- Tests: `org/OrgCreationAccessTests` reproduces the attack (a session made as Administrator,
+  then the role lowered in the database: both POSTs now get 403 and nothing is created), plus
+  role checks per role, another business's department, unknown and missing ids.
 
 ### A2. Lookups by id alone, checked afterwards (Low)
 **Where:**

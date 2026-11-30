@@ -1,26 +1,72 @@
 package com.torquebook.org;
 
+import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.Department;
 import com.torquebook.domain.DepartmentRepository;
 import com.torquebook.domain.WorkCenter;
 import com.torquebook.domain.WorkCenterRepository;
+import com.torquebook.security.Permission;
+import com.torquebook.security.RolePermissions;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Creates departments and work centers, applying the name rules before touching the database. */
+/**
+ * Creates departments and work centers, applying the name rules before touching the database.
+ *
+ * Two kinds of method (security review A1, 2026-11-29):
+ *   - createDepartment(AppUser, ...) and createWorkCenter(AppUser, ...) are for requests from
+ *     users. Like every other service, they check the caller's STORED role (and for a work
+ *     center, that the department is in the caller's business and scope) themselves, so the
+ *     check cannot be skipped and does not depend on the permissions copied into the session.
+ *   - createDepartment(Business, ...) and createWorkCenter(Business, ...) do no caller check.
+ *     They are for trusted code only: the demo seeder and tests. Controllers must not call them.
+ */
 @Service
 public class OrgService {
 
     private final DepartmentRepository departments;
     private final WorkCenterRepository workCenters;
+    private final OrgScope scope;
 
-    public OrgService(DepartmentRepository departments, WorkCenterRepository workCenters) {
+    public OrgService(DepartmentRepository departments, WorkCenterRepository workCenters, OrgScope scope) {
         this.departments = departments;
         this.workCenters = workCenters;
+        this.scope = scope;
     }
 
+    /** A department in the caller's own business. Administrator only (CREATE_DEPARTMENT). */
+    @Transactional
+    public Department createDepartment(AppUser caller, String rawName) {
+        requirePermission(caller, Permission.CREATE_DEPARTMENT);
+        return createDepartment(caller.getBusiness(), rawName);
+    }
+
+    /**
+     * A work center in one of the caller's departments. Administrator only (CREATE_WORK_CENTER).
+     * The department id came from the browser, so it is looked up WITHIN the caller's business
+     * and must be in their scope; otherwise DepartmentNotAllowedException.
+     */
+    @Transactional
+    public WorkCenter createWorkCenter(AppUser caller, Long departmentId, String rawName) {
+        requirePermission(caller, Permission.CREATE_WORK_CENTER);
+        Department department = departmentId == null ? null
+                : departments.findByIdAndBusiness(departmentId, caller.getBusiness()).orElse(null);
+        if (department == null || !scope.canAccessDepartment(caller, department)) {
+            throw new DepartmentNotAllowedException();
+        }
+        return createWorkCenter(caller.getBusiness(), department, rawName);
+    }
+
+    private static void requirePermission(AppUser caller, Permission permission) {
+        if (!RolePermissions.has(caller.getRole(), permission)) {
+            throw new AccessDeniedException("Role " + caller.getRole() + " may not " + permission.getLabel() + ".");
+        }
+    }
+
+    /** Trusted callers only (seeder, tests): no caller check. See the class comment. */
     @Transactional
     public Department createDepartment(Business business, String rawName) {
         String name = NameRules.normalize(rawName);
@@ -35,6 +81,7 @@ public class OrgService {
         }
     }
 
+    /** Trusted callers only (seeder, tests): no caller check. See the class comment. */
     @Transactional
     public WorkCenter createWorkCenter(Business business, Department department, String rawName) {
         if (department == null || !department.getBusiness().getId().equals(business.getId())) {

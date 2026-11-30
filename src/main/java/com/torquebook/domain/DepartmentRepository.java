@@ -19,6 +19,9 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
 
     Optional<Department> findByBusinessAndNameKey(Business business, String nameKey);
 
+    /** One department, only if it belongs to this business (tenant isolation in the query). */
+    Optional<Department> findByIdAndBusiness(Long id, Business business);
+
     @Query("select d from Department d where d.business = :business"
             + " and d.nameKey like :pattern escape '!'")
     Page<Department> searchInBusiness(@Param("business") Business business,
