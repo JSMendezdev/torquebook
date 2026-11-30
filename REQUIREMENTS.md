@@ -71,6 +71,7 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-11-12 | The MVP build order step 5 "task creation" now means: four fixed seeded task cards, plus manually scheduled maintenance tasks | Owner decision |
 | 2026-11-11 | Equipment names no longer need to be unique per business (this narrows Input validation rule 4 for equipment: the duplicate rule applies to the equipment code, not the name) | Owner decision: shops have identical machines in different bays |
 | 2026-11-11 | New planned requirement: support 300-1000 users per business (see "Planned: scale and deployment") | Owner decision |
+| 2026-11-29 | Security review (owner request): basic login lockout, demo users only with the `dev` profile, H2 console removed, Content-Security-Policy and session cookie settings. Details in SECURITY_REVIEW.md | Owner asked for a security review and fixes while in finals |
 | 2026-11-29 | A completion record also stores the machine's code and name as they were on the day (as well as the card's code, title and revision) | Needed for the Step 8 test "a record still shows the original equipment code after the equipment is renamed" in the design. Without it a rename would change old history |
 | 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
 
@@ -599,7 +600,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 | Requirement | Status |
 |---|---|
 | HTTPS only, with the session cookie marked Secure and SameSite, and HSTS | Planned, not implemented |
-| Account lockout and rate limiting on login | Planned, not implemented |
+| Account lockout and rate limiting on login | Basic version done 2026-11-29 (security review C1): per username, in memory. Per-address limits and a store shared by several servers are still planned |
 | Audit logs (logins, failed logins, permission denials, changes to data) | Planned, not implemented |
 | Secrets management (database password and any keys outside the code and the repository) | Planned, not implemented |
 | Removing the demo users and the demo seeder | Planned, not implemented |

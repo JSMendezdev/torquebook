@@ -20,10 +20,12 @@ import org.springframework.stereotype.Service;
 public class DbUserDetailsService implements UserDetailsService {
 
     private final AppUserRepository users;
+    private final LoginAttempts attempts;
 
     // Constructor injection: Spring creates the repository and passes it in.
-    public DbUserDetailsService(AppUserRepository users) {
+    public DbUserDetailsService(AppUserRepository users, LoginAttempts attempts) {
         this.users = users;
+        this.attempts = attempts;
     }
 
     @Override
@@ -40,6 +42,9 @@ public class DbUserDetailsService implements UserDetailsService {
                 .password(u.getPasswordHash())
                 .authorities(authorities)
                 .disabled(!u.isEnabled())
+                // Locked after too many failed logins (security review C1). Spring Security checks
+                // this BEFORE the password, so a locked account cannot be used to test passwords.
+                .accountLocked(attempts.isLocked(username))
                 .build();
     }
 }

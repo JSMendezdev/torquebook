@@ -14,14 +14,16 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, LoginAttempts attempts) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/login", "/error").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")
-                .defaultSuccessUrl("/dashboard", true)
+                // Count failed logins and lock a username after too many (security review C1).
+                .successHandler(new LoginHandlers.ResettingSuccessHandler(attempts))
+                .failureHandler(new LoginHandlers.CountingFailureHandler(attempts))
                 .permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
         return http.build();

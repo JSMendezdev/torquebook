@@ -36,7 +36,7 @@ Two words used a lot below:
 | B4 | Misconfiguration | Secrets in `application.properties` | Info | None found |
 | B5 | Misconfiguration | No Content-Security-Policy; other error pages fall back to the framework's page | Low | Pending |
 | B6 | Misconfiguration | Session cookie settings are left to defaults; Secure flag needs HTTPS | Low | Pending |
-| C1 | Authentication | No limit on login attempts, so passwords can be guessed at full speed | Medium | Pending |
+| C1 | Authentication | No limit on login attempts, so passwords can be guessed at full speed | Medium | Fixed (basic, per username) |
 | C2 | Authentication | Password storage | Info | Verified (BCrypt) |
 | C3 | Authentication | Logout and session fixation | Low | Pending |
 | C4 | Authentication | Login error message reveals whether a username exists | Info | Verified (it does not) |
@@ -254,7 +254,23 @@ hundreds of thousands of common passwords per day.
 **Why it is exploitable here.** Usernames are easy to guess (`demo.admin`, or a predictable
 `first.last` pattern later), so guessing a weak password is realistic.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): lock a username after repeated failed logins"):
+- New `security/LoginAttempts`: after **5** wrong passwords for one username within
+  **15 minutes**, that username is locked for **15 minutes**. A successful login clears the
+  count. Attempts made while locked do not extend the lock.
+- New `security/LoginHandlers`: after Spring Security checks a password, these count the
+  failure (or clear the count on success) and then redirect exactly as before
+  (`/dashboard`, or `/login?error`).
+- `DbUserDetailsService` marks a locked account as locked. Spring Security checks that BEFORE
+  the password, so a locked account cannot be used to test passwords.
+- The page for a locked account is the same "Incorrect username or password." page, and made-up
+  usernames are counted just like real ones, so the lock does not reveal which usernames exist.
+- Memory is capped (100,000 tracked names) so a flood of made-up names cannot exhaust it; active
+  locks are kept when it is trimmed. Typed usernames are cleaned before they are logged, so a
+  username containing a line break cannot forge extra log lines ("log injection").
+- Tests: `security/LoginAttemptsTests` (timing rules, with a clock the test moves by hand) and
+  `security/LoginRateLimitTests` (real logins through the filter chain: locked after five, the
+  right password refused while locked, other users unaffected, unknown names behave the same).
 
 ### C2. Password storage (Info, verified)
 Passwords are stored as BCrypt hashes (`SecurityConfig.passwordEncoder`, cost 10), never as
