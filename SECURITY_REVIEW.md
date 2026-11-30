@@ -38,7 +38,7 @@ Two words used a lot below:
 | B6 | Misconfiguration | Session cookie settings are left to defaults; Secure flag needs HTTPS | Low | Fixed (Secure flag waits for HTTPS) |
 | C1 | Authentication | No limit on login attempts, so passwords can be guessed at full speed | Medium | Fixed (basic, per username) |
 | C2 | Authentication | Password storage | Info | Verified (BCrypt) |
-| C3 | Authentication | Logout and session fixation | Low | Pending |
+| C3 | Authentication | Logout and session fixation | Low | Fixed and tested |
 | C4 | Authentication | Login error message reveals whether a username exists | Info | Verified (it does not) |
 | D1 | Injection | SQL built from user input | Info | None found |
 | E1 | XSS | Unescaped output of user data in templates | Info | None found |
@@ -300,7 +300,15 @@ Spring already gives the browser a NEW session id at login ("session fixation pr
 otherwise an attacker who planted a session id before you logged in could ride your login).
 Both were implicit and untested.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): make logout explicit and test session handling"):
+- `SecurityConfig` now states the logout behaviour instead of relying on defaults: end the
+  session on the server, forget the login, delete the `JSESSIONID` cookie, go to
+  `/login?logout`. Logout stays a POST with a CSRF token.
+- Tests (real server, `security/SessionHandlingTests`): the session id changes at login and the
+  pre-login id gives no access; after logout the old cookie, replayed, is refused (the session
+  is gone on the server, not only in the browser); logout without the CSRF token is refused; a
+  plain GET to `/logout` (which another website could trigger with an image tag) does not log
+  you out.
 
 ### C4. Login error message (Info, verified)
 A wrong username and a wrong password show the same text, "Incorrect username or password."

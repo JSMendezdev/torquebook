@@ -85,4 +85,49 @@ class SessionHandlingTests {
         String cookie = sessionCookie(login).orElseThrow();
         assertThat(cookie).containsIgnoringCase("HttpOnly").containsIgnoringCase("SameSite=Lax");
     }
+
+    // ================= C3: session fixation and logout =================
+
+    @Test
+    void loggingInGivesANewSessionIdSoAPlantedIdIsUseless() throws Exception {
+        Object[] ids = logIn();
+        String before = (String) ids[0];
+        String after = (String) ids[1];
+        assertThat(after).isNotEqualTo(before);
+        assertThat(get("/dashboard", after).statusCode()).isEqualTo(200);
+        // An attacker who planted (or saw) the pre-login id gets nothing from it.
+        assertThat(get("/dashboard", before).statusCode()).isEqualTo(302);
+    }
+
+    @Test
+    void logoutEndsTheSessionOnTheServerAndDeletesTheCookie() throws Exception {
+        String session = (String) logIn()[1];
+        HttpResponse<String> dashboard = get("/dashboard", session);
+        assertThat(dashboard.statusCode()).isEqualTo(200);
+        HttpResponse<String> logout = post("/logout", session, "_csrf=" + enc(csrfToken(dashboard.body())));
+        assertThat(logout.statusCode()).isEqualTo(302);
+        assertThat(logout.headers().firstValue("Location")).hasValueSatisfying(l -> assertThat(l).endsWith("/login?logout"));
+        // The browser is told to delete the cookie: empty value, expiry date in the past (1970).
+        assertThat(sessionCookie(logout)).hasValueSatisfying(c -> assertThat(c).startsWith("JSESSIONID=;")
+                .satisfiesAnyOf(v -> assertThat(v).containsIgnoringCase("Max-Age=0"),
+                        v -> assertThat(v).contains("1970")));
+        // Even if someone kept a copy of the cookie, the session is gone on the server.
+        HttpResponse<String> replay = get("/dashboard", session);
+        assertThat(replay.statusCode()).isEqualTo(302);
+        assertThat(replay.headers().firstValue("Location")).hasValueSatisfying(l -> assertThat(l).endsWith("/login"));
+    }
+
+    @Test
+    void logoutWithoutTheCsrfTokenIsRefused() throws Exception {
+        String session = (String) logIn()[1];
+        assertThat(post("/logout", session, "").statusCode()).isEqualTo(403);
+        assertThat(get("/dashboard", session).statusCode()).isEqualTo(200);   // still logged in
+    }
+
+    @Test
+    void logoutByASimpleLinkDoesNotWork() throws Exception {
+        String session = (String) logIn()[1];
+        get("/logout", session);                                             // a GET, as an <img> tag on another site could send
+        assertThat(get("/dashboard", session).statusCode()).isEqualTo(200);
+    }
 }

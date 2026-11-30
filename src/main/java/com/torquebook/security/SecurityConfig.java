@@ -42,7 +42,15 @@ public class SecurityConfig {
                 .successHandler(new LoginHandlers.ResettingSuccessHandler(attempts))
                 .failureHandler(new LoginHandlers.CountingFailureHandler(attempts))
                 .permitAll())
-            .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
+            // Logout (security review C3): a POST with a CSRF token (Spring's default) that ends
+            // the session on the server, forgets the login and tells the browser to delete the
+            // cookie. Spring also gives a NEW session id at every login (session fixation
+            // protection, on by default), so an id planted before login is useless afterwards.
+            .logout(logout -> logout
+                .logoutSuccessUrl("/login?logout")
+                .invalidateHttpSession(true)
+                .clearAuthentication(true)
+                .deleteCookies("JSESSIONID"));
         return http.build();
     }
 
