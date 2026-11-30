@@ -31,7 +31,7 @@ Two words used a lot below:
 | A4 | Access control | Role changes and disabled accounts take effect for page-level checks only at the next login | Low | To review with Joel |
 | A5 | Access control | Endpoint-by-endpoint check: role and scope on every route | Info | Verified |
 | B1 | Misconfiguration | Demo users with published passwords are created in every environment, including a real deployment | High (for deployment) | Fixed (dev profile only); removal still a deployment blocker |
-| B2 | Misconfiguration | The H2 database console library is still a dependency | Low | Pending |
+| B2 | Misconfiguration | The H2 database console library is still a dependency | Low | Fixed |
 | B3 | Misconfiguration | CSRF protection | Info | Verified enabled |
 | B4 | Misconfiguration | Secrets in `application.properties` | Info | None found |
 | B5 | Misconfiguration | No Content-Security-Policy; other error pages fall back to the framework's page | Low | Pending |
@@ -198,7 +198,12 @@ database. It is switched off unless `spring.h2.console.enabled=true` is set, and
 sit behind the login. But it is one setting away from giving every logged-in user, even a
 Technician, full read/write access to every table of every business. Nothing in the app uses it.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): remove the H2 console library"):
+- The `spring-boot-h2console` dependency was removed from `pom.xml`. The H2 database itself
+  stays (the app needs it); only the web console is gone.
+- Test `security/H2ConsoleAbsentTests`: the console's Spring Boot 4 auto-configuration class is
+  not on the classpath, and `/h2-console` is a 404 even for the Administrator.
+- This also closes the planned deployment item "Remove the unused H2 console dependency".
 
 ### B3. CSRF protection (Info, verified enabled)
 Spring Security's CSRF protection is on (it was never disabled in `SecurityConfig`). Every form

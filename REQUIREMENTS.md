@@ -605,7 +605,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 | Removing the demo users and the demo seeder | Planned, not implemented |
 | PostgreSQL with a least-privilege database user (no schema-owner rights for the app) | Planned, not implemented |
 | Backups, with a tested restore | Planned, not implemented |
-| Remove the unused H2 console dependency | Planned, not implemented |
+| Remove the unused H2 console dependency | Done 2026-11-29 (security review B2) |
 | A supported long-term Java version | Done 2026-11-12 (Java 25 LTS) |
 | A dependency vulnerability scan in the build | Planned, not implemented |
 | Database schema managed by migration scripts, not generated at startup | Planned, not implemented |
