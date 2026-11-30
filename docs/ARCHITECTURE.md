@@ -1,8 +1,8 @@
 # TorqueBook architecture guide
 
 A guide for explaining TorqueBook in an interview. It describes only what exists in the code
-as of 2026-11-15 (build steps 1-7; Steps 4, 5, 6 and 7 are built but not yet verified by the
-owner in the browser). Anything not built is marked
+as of 2026-11-29 (build steps 1-8, the whole MVP build order; Steps 4 to 8 are built but not
+yet verified by the owner in the browser). Anything not built is marked
 **(planned)**. Project status: in development, not an MVP.
 
 Each section ends with a **Mentor note** that names the industry terms.
@@ -17,8 +17,8 @@ JavaScript: the server builds each HTML page and sends it whole.
 
 Today it can: log users in, enforce four roles, manage departments and work centers, list
 people, list, register, edit, move and retire equipment, show the four fixed task cards, and
-schedule, cancel, assign and complete maintenance tasks, and show a dashboard scoped to each
-role. The history pages are **(planned)**.
+schedule, cancel, assign and complete maintenance tasks, show a dashboard scoped to each
+role, and list the maintenance history.
 
 ```
   Browser  (plain HTML forms and links; holds only a session cookie)
@@ -159,7 +159,7 @@ control (RBAC), and data scoping or row-level access.
 | `EquipmentStatus` | Enum: `ACTIVE`, `OUT_OF_SERVICE`, `RETIRED` | Equipment is retired, never deleted |
 | `TaskCard`, `TaskCardStep` | Card: `cardCode`, `codeKey`, `title`, `appliesTo`, `frequency`, `estimatedMinutes`, `tools`, `materials`, `safety`, `revision`, `status`, `steps`. Step: `stepNumber`, `instruction` | The reusable procedure. Four fixed cards in the MVP; `revision` must rise if the text changes |
 | `MaintenanceTask` | `business`, `equipment`, `taskCard`, `dueDate`, `status`, `openSlot`, `cancelReason`, `assignedTo`, `assignedBy`, `assignedAt`, `createdBy`, `createdAt`, `version` | One scheduled job. `openSlot` is unique and filled only while OPEN, so the database allows at most one open task per machine and card |
-| `MaintenanceRecord` | `business`, `maintenanceTask` (unique), `equipment`, `workCenter`, `taskCard`, `cardCode`, `cardTitle`, `cardRevision`, `completedBy`, `completedAt`, `notes` | The record of one completed task. Written once: no setters, marked `@Immutable`. The card's code, title and revision and the work center are copied, so later changes cannot rewrite history |
+| `MaintenanceRecord` | `business`, `maintenanceTask` (unique), `equipment`, `workCenter`, `taskCard`, `cardCode`, `cardTitle`, `cardRevision`, `equipmentCode`, `equipmentName`, `completedBy`, `completedAt`, `notes` | The record of one completed task. Written once: no setters, marked `@Immutable`. The card's code, title and revision, the machine's code and name, and the work center are kept as they were, so later changes cannot rewrite history |
 | `Frequency`, `TaskCardStatus`, `TaskStatus` | Enums | `TaskStatus`: `OPEN`, `COMPLETED`, `CANCELLED`. Overdue is not stored; it is OPEN with a past due date |
 | `Option` | A record of `id` and `name` | Dropdown choices without loading whole rows |
 | `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation. `MaintenanceRecordRepository` extends the bare `Repository` interface and lists only save and read methods, so it has no delete method |
@@ -205,6 +205,12 @@ use them, so "Garage" and "garage" count as the same.
 | `OpenTasks` | Counts and cancels a machine's open tasks | Implements `equipment.OpenTaskGuard`, so the equipment rules can ask about tasks without depending on task code |
 | `TaskFilter`, `TaskRuleException`, `TaskNotFoundException`, `TaskCardNotFoundException` | List filter and the failures | One clear failure each |
 
+### `history/`
+| File | What it does | Why it exists |
+|---|---|---|
+| `HistoryService` | `listVisibleTo` (search, From/To dates, paging), `requireVisibleTo`, `canSee` | Read-only. Scope follows the work center stored on the record; a Technician sees only their own work |
+| `HistoryNotFoundException`, `HistoryFilterException` | A record out of scope (404); a date that cannot be used (message) | One clear failure each |
+
 `TimeConfig` (top level) provides one `Clock`, so "today" and "overdue" mean the same everywhere.
 Its time zone is the single setting `torquebook.time-zone` (a zone name, or `system`).
 
@@ -217,6 +223,7 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 | `EquipmentController` | `GET /equipment`, `GET /equipment/{id}`, `GET /equipment/new`, `POST /equipment`, `GET /equipment/{id}/edit`, `POST /equipment/{id}`, `POST /equipment/{id}/retire` |
 | `TaskCardController` | `GET /task-cards`, `GET /task-cards/{id}` |
 | `TaskController` | `GET /tasks`, `GET /tasks/mine`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel`, `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign`, `GET /tasks/{id}/complete`, `POST /tasks/{id}/complete` |
+| `HistoryController` | `GET /history`, `GET /history/{id}` (no POST routes: history is read-only) |
 | `NavAdvice` | No routes. Gives every page the facts the shared navigation header needs, from the logged-in user's authorities |
 | `CurrentUser`, `EquipmentForm`, `AppTime` | Helpers: load the stored account; carry the form's raw text; show a stored moment in the installation's time zone |
 
@@ -225,11 +232,11 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
   `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,
-  `admin-placeholder`,
+  `history-list`, `history-detail`, `admin-placeholder`, `error/500`,
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-635 automated tests (2026-11-15). `RealRequestRenderingTests` renders every page with no
+675 automated tests (2026-11-29). `RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
@@ -343,24 +350,34 @@ SQL but must understand what it generates.
   must say what was true on the day, not what the card says now. Terms: ACID, atomicity,
   idempotency, optimistic locking, immutable record, audit trail, denormalization.
 
+### 4.9 History is a read-only view of the records
+- **What.** Step 8 adds no table. `HistoryService` reads `maintenance_record` with one query per
+  scope level, and `HistoryController` has only GET routes.
+- **Why.** The records were made write-once in Step 7, so history is just the read side. Scope
+  uses the work center saved ON the record, so moving a machine later does not move its past.
+- **Tradeoff.** Copying the machine's code and name into each record repeats data that also
+  lives in `equipment`. That is deliberate: history must say what was true on the day.
+- **Mentor note.** Filters (search, dates) are extra `AND` conditions in the same query as the
+  scope, so they can only remove rows, never add them. Terms: read model, query predicates,
+  snapshot/denormalization, least privilege.
+
 ---
 
 ## 5. What is not built yet (so you are not caught out)
 
-- Steps 4, 5, 6 and 7 are built but verified only by automated tests, not yet by the owner in
-  the browser.
+- Steps 4 to 8 are built and tested, and Claude clicked through them on 2026-11-29, but they
+  are not yet verified by the owner in the browser.
 - Task cards cannot be created or edited in the pages (cut from the MVP); recurrence from a
   card's frequency is Post-MVP, so due dates are entered by hand.
 - A Technician sees only the tasks assigned to them and the equipment with an open task
   assigned to them.
-- History pages (the list and one record's page): step 8 **(planned)**. Until then a
-  completion record is visible on its task's page and in the dashboard's short list.
+- There is no history page per machine and no export to a file (both Post-MVP).
 - A completion record cannot be corrected; no next task is created after a completion.
 - Before any real deployment **(all planned)**: HTTPS, login lockout and rate limiting, audit
   logs, secrets management, removing the demo users, PostgreSQL, backups.
 - Known limits today: permissions are fixed at login; the demo seeder runs in every
-  environment; there is no way to create or disable a user; error pages other than 403 are
-  the framework's defaults.
+  environment; there is no way to create or disable a user; error pages other than 403, 404
+  and 500 (for example 400, a malformed request) are the framework's defaults.
 
 The full lists are in `REQUIREMENTS.md` ("Security requirements" and "Planned: scale and
 deployment").

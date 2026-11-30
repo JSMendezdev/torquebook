@@ -23,3 +23,15 @@ Failures found while building, written down as CLAUDE.md rule 1 requires. Newest
   fix and passes after it.
 - **Lesson:** a test that passes inside a transaction does not prove a page renders for a real
   request. Any new page gets added to `RealRequestRenderingTests`.
+
+## 2026-11-29: a test passed although the page it checks was missing (test-only, no app bug)
+
+- **Where:** `ServerErrorPageTests`, written for the new 500 error page.
+- **How it was found:** as a deliberate check, the new template was moved away and the test
+  run again. It still passed.
+- **Cause:** Maven copies templates into `target/classes` and does not delete old copies. The
+  earlier run had copied `error/500.html` there, so the app still found it.
+- **Fix:** none needed in the code. With the old copy removed as well, the test failed as it
+  should (Spring's default error page appeared) and passed again once the template was back.
+- **Lesson:** when checking that a test can fail, remove the build output too (or run
+  `./mvnw clean test`). A green test only means something if it can turn red.

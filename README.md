@@ -7,7 +7,7 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. **Step 7 built, awaiting Joel's browser verification.** **Step 6 built, awaiting Joel's browser verification.** **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment), Step 5 (four fixed task cards, manual scheduling), Step 6 (assignment, My tasks, Technician sees own assigned work) and Step 7 (recording completion, dashboard) are built and covered by automated tests only. Evidence: 635 automated tests pass on Java 25 (`./mvnw test`, 2026-11-15). NOT done: maintenance history (step 8). This is not an MVP yet.
+**Status:** in development. **Step 8 built, awaiting Joel's browser verification.** **Step 7 built, awaiting Joel's browser verification.** **Step 6 built, awaiting Joel's browser verification.** **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment), Step 5 (four fixed task cards, manual scheduling), Step 6 (assignment, My tasks, Technician sees own assigned work), Step 7 (recording completion, dashboard) and Step 8 (maintenance history) are built and covered by automated tests. Evidence: 675 automated tests pass on Java 25 (`./mvnw test`, 2026-11-29). Claude also ran the app and clicked through Steps 4-8 as every demo user on 2026-11-29 and found no bugs; that is Claude's check, not the owner's verification. All eight MVP build steps are now built. The project is not labelled MVP until Joel has verified Steps 4-8 in the browser. To rehearse the December demo, see `docs/DEMO_SCRIPT.md`.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -49,7 +49,7 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
 | Manage user accounts and roles | Y* | N | N | N |
 
-Enforcement note: the table is enforced by role in the backend. Department / work-center scope is enforced for the organization pages, equipment, tasks, assignment, completion and the dashboard. A Technician may record completion only on a task assigned to them; a Supervisor on any open task in their own work center. Scope for history comes with Step 8. See REQUIREMENTS.md, "Scope checks still to add".
+Enforcement note: the table is enforced by role in the backend. Department / work-center scope is enforced for the organization pages, equipment, tasks, assignment, completion, the dashboard and the maintenance history. A Technician may record completion only on a task assigned to them; a Supervisor on any open task in their own work center. History follows the work center where the work was done; a Technician sees only work they completed. See REQUIREMENTS.md, "Scope checks still to add".
 
 ## Seeded demo organization (fictional)
 Departments: Shop Floor (work centers Bay A, Bay B) and Facilities (work center Building Systems).

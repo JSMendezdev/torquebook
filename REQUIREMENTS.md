@@ -71,6 +71,7 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-11-12 | The MVP build order step 5 "task creation" now means: four fixed seeded task cards, plus manually scheduled maintenance tasks | Owner decision |
 | 2026-11-11 | Equipment names no longer need to be unique per business (this narrows Input validation rule 4 for equipment: the duplicate rule applies to the equipment code, not the name) | Owner decision: shops have identical machines in different bays |
 | 2026-11-11 | New planned requirement: support 300-1000 users per business (see "Planned: scale and deployment") | Owner decision |
+| 2026-11-29 | A completion record also stores the machine's code and name as they were on the day (as well as the card's code, title and revision) | Needed for the Step 8 test "a record still shows the original equipment code after the equipment is renamed" in the design. Without it a rename would change old history |
 | 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
 
 ## Input validation rules
@@ -126,10 +127,11 @@ Still NOT enforced (the data does not exist yet):
 - **Step 7 (completion):** DONE 2026-11-15. A Technician may record completion only on
   maintenance assigned to them; a Supervisor only within their work center; an Administrator
   within their business; a Department Manager never.
-- **Step 8 (history):** history scoped by the work center stored on the record. The dashboard's
-  "Recently completed" list already follows this rule (Step 7 Part 7C).
+- **Step 8 (history):** DONE 2026-11-29. History is scoped by the work center stored on the
+  record; a Technician sees only records they completed.
 - Post-MVP: inspection and spot-check scope for Department Manager / Supervisor.
-Until these are added, no scoped feature may be built before its scope check.
+All MVP scope checks are now in place. Any later feature still needs its own scope check before
+it is built.
 
 ## Step 4 Part D notes (organization page retrofit, 2026-11-12)
 - The organization page is now a menu plus three lists: `/org/departments`, `/org/work-centers`
@@ -144,6 +146,71 @@ Until these are added, no scoped feature may be built before its scope check.
 - The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
+
+## Step 8 build notes (Parts 8A, 8B, 2026-11-29)
+Built in one unattended session while the owner was in finals. **Automated tests, a server
+smoke test and a click-through by Claude; not yet verified by the owner in the browser.**
+Part 8C (per-machine history page) was cut on 2026-11-12 and is not built.
+- **8A** `HistoryService`: one query per scope level, newest first, 25 per page. Search and the
+  From/To dates sit in the same query, so they can only narrow what the scope allows. The
+  record now also copies the machine's code and name (see "Requirement changes").
+- **8B** Pages `GET /history` (list with search, From and To) and `GET /history/{id}` (one
+  record). Read-only: no POST route exists. A "History" link is in the header for every role;
+  the dashboard's "Recently completed" rows link to their records; a completed task links to
+  its record.
+- **Also finished:** the 500 error page from "Security requirements", which was the last open
+  MVP item there.
+
+Rules as built (from "Decisions for steps 4-8", History):
+- Administrator: every record of their business. Department Manager: records whose work
+  center is in their department. Supervisor: records of their work center. Technician: only
+  records they completed.
+- Scope uses the work center stored on the record. After a machine moves, the new work
+  center's Supervisor does not see its old records; the Administrator and the Department
+  Manager of the recorded department still do.
+- A record outside the user's scope, from another business, or unknown, is 404.
+- Records cannot be changed or deleted; history of retired equipment stays readable.
+
+Points the design left open, and the default Claude used (change by telling Claude):
+| Point | Default used |
+|---|---|
+| What does search match? | The machine code or name as recorded, or the card code, ignoring letter case. Not the card title or the notes |
+| How do the From and To dates work? | Both days are included, in the installation's one time zone. Either may be left blank. From after To, an impossible date, or a year outside 2000-2999 shows a message |
+| Rows per page | 25, newest first, like every other list |
+| Links between task and record | The record page links to its task only when that task page would open for the user; the task page links to its record only when the history page would open |
+| Export to a file (decision 8.2) | Not built (postponed) |
+
+Open point for the owner (not changed, just noticed): the task page (Step 7) shows a task's
+completion record to anyone who may open the task. So a Technician whose assigned task was
+completed by their Supervisor can read that record on the task page, but not in the history
+(decision 8.1: only records they completed). This seems harmless, because it is their own task.
+Tell Claude if the task page should hide it too.
+
+### Claude's browser click-through (2026-11-29), NOT the owner's verification
+Claude started the app in the desktop app's built-in browser and used it as every demo user.
+Everything below behaved as specified; no bug was found, so `docs/ERRORS.md` has no new bug.
+- **Administrator:** dashboard (2 overdue, 2 upcoming); equipment list and detail; registered
+  EQ-900; refused a duplicate code in lower case, a blank code and a 101-character name;
+  accepted a repeated name with a padded code (saved trimmed); moved EQ-900 to Bay B and Out of
+  service; moving EQ-001 refused (1 open task); retired EQ-902, hidden by default, listed under
+  Retired, locked; `%` search returns nothing; task cards; overdue filter; scheduling (blank due
+  date refused); cancelling; assigning each seeded task (each list offered only that work
+  center's people); history list, search, date filter, From-after-To message.
+- **Department Manager:** Shop Floor only; no Retire; EQ-002 and a Facilities task are 404;
+  recording completion is 403 (the denied action for the demo).
+- **Supervisor:** Bay A only; EQ-004 is 404; registering is 403; "Record completion" offered.
+- **Taylor (Technician, Bay A):** only own task and machine; completed it with notes; going
+  back to the form shows "This task has already been completed."; history shows only own work;
+  the record page; the machine leaves their equipment list.
+- **Riley (Bay B):** cannot open Taylor's record (404); completed the pump task with no notes.
+- **Casey (Building Systems):** only the fan task, still overdue; empty history; others' tasks 404.
+- Log out works; afterwards pages go to the login page.
+
+Cosmetic notes, not changed:
+- The safety text of all four cards starts with a lower-case letter (for example "system
+  depressurized..."). Changing card text means raising the revision, so it was left alone.
+- After a Technician's only task is completed, the Equipment page says "Nothing is assigned to
+  you yet." The word "yet" reads a little oddly at that point.
 
 ## Step 7 build notes (Parts 7A, 7B, 7C, 2026-11-15)
 Built in one unattended session. **Automated tests only; not yet verified by the owner in the
@@ -461,6 +528,11 @@ Shown live:
 2. One overdue task.
 3. One denied action.
 
+### Status after Step 8 (2026-11-29)
+All 18 build parts are built. Left before the December demo: the owner's browser verification
+of Steps 4-8 (the checklist in `docs/DEMO_SCRIPT.md` doubles as a short one), and one demo
+rehearsal.
+
 ### Timeline after the cuts (estimate, 2026-11-12)
 18 build parts remain: Step 4 (6: B1, B2, B3, C1, C2, C3), Step 5 (4: 5A, 5B, 5D, 5E),
 Step 6 (3), Step 7 (3), Step 8 (2). With one session to rehearse the demo that is
@@ -510,7 +582,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 ### Belongs in Part D or later MVP steps (planned)
 | Requirement | Where |
 |---|---|
-| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Assignment (task and user ids): done 2026-11-14 (Step 6). Completion (task id): done 2026-11-15 (Step 7). Still applies to every later step |
+| Every new route that takes an ID (equipment, later tasks) checks the record is in the user's business AND scope on the server, returns 404 otherwise, and has a test that tries another department's and another business's ID | Equipment: done 2026-11-13 (Parts B2, C2, C3). Task cards and tasks: done 2026-11-13 (Step 5). Assignment (task and user ids): done 2026-11-14 (Step 6). Completion (task id): done 2026-11-15 (Step 7). History (record id): done 2026-11-29 (Step 8). Still applies to every later step |
 | Registering or editing equipment checks the caller's role and that the target work center is in their scope | Done 2026-11-13 (Parts C1, C2): the checks are inside `EquipmentService` |
 | IDs chosen in forms (work center, department) are re-checked on the server; a hidden or disabled option in the page is never the control | Organization page: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Parts C1, C2) |
 | Scope and search are applied in the database query; page size and search length are capped on the server; `%` and `_` in search text are escaped | Organization pages: done in Part D (2026-11-12). Equipment: done 2026-11-13 (Part B1) |
@@ -521,7 +593,7 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 | A role change or disabled account takes effect without waiting for the user to log in again | When user management is built |
 | Password rules (minimum length, no reuse of the username) | When user management is built |
 | Maintenance completion and assignment record who did it and when, from the stored account | Assignment: done 2026-11-14 (Step 6). Completion: done 2026-11-15 (Step 7); the form sends only the notes |
-| Own error pages for 404 and 500 that show no technical detail | 404 page added 2026-11-13 (Part B2). 500 page: later MVP step |
+| Own error pages for 404 and 500 that show no technical detail | 404 page added 2026-11-13 (Part B2). 500 page added 2026-11-29, tested against the real server |
 
 ### Required before any real deployment (planned)
 | Requirement | Status |

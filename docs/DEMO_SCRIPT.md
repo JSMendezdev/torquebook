@@ -1,0 +1,60 @@
+# December demo script
+
+About 10 minutes. It shows what the demo must show (REQUIREMENTS.md, "December demo:
+definition of done"): **one complete workflow** (schedule, assign, complete, view in history),
+**one overdue task** and **one denied action**. Everything is fictional local demo data.
+
+Passwords are in the README's demo users table. The app starts fresh on every run, so the
+steps below always work in this order.
+
+## Before you start
+1. In a terminal in the project folder, run `./mvnw spring-boot:run`.
+2. Wait for `Started TorqueBookApplication`, then open http://localhost:8080.
+
+## 1. The overdue task (Administrator, `demo.admin`)
+1. Log in. The dashboard shows **Overdue (2)**: EQ-003 Ventilation Fan and EQ-004 Hydraulic
+   Pump, both marked OVERDUE.
+2. Say: "Overdue is not stored. It is any open task whose due date is before today, in the one
+   time zone set for the whole installation."
+
+## 2. Schedule (still Administrator)
+1. **Equipment** > **Register equipment**: Bay A, code `EQ-005`, name `Shop Air Compressor 2`,
+   model `AC-200`. Press **Register equipment**.
+2. On its page, choose **Schedule maintenance**: card TC-001, due date three days from today.
+   Press **Schedule**. You see "Maintenance scheduled."
+3. Log out.
+
+## 3. Assign (Supervisor, `demo.supervisor`)
+1. Log in. **Tasks** shows the new EQ-005 task. Open it and choose **Assign this task**.
+2. The list offers only the people of Bay A. Choose **Taylor Technician** and press **Assign**.
+3. Say: "The list is a convenience. The server checks the person again, so a forged id from
+   another work center gets a 404."
+4. Log out.
+
+## 4. The denied action (Department Manager, `demo.manager`)
+1. Log in and open the same task. There is no "Record completion" link.
+2. Type `/complete` at the end of the address (for example `http://localhost:8080/tasks/5/complete`)
+   and press Enter. The **403 - Not allowed** page appears.
+3. Say: "Hiding the link is only tidiness. The server refuses on its own, because the approved
+   permission table says the person who did the work signs off, not the manager."
+4. Log out.
+
+## 5. Complete (Technician, `demo.tech`)
+1. Log in. The dashboard's **Assigned to me** shows the EQ-005 task. Open it and choose
+   **Record completion**.
+2. The form shows the safety text and the eight steps. Type a note, for example
+   `Drained the tank. No leaks.`, and press **Record completion**.
+3. The task now shows **Completed**, with Taylor's name, the time and the note.
+4. Optional: press the browser's Back button. The form will not open again: "This task has
+   already been completed." Only one record can exist for a task.
+
+## 6. View in history (Technician, then Supervisor)
+1. Still as Taylor, choose **History**: only Taylor's own work is listed. Open the record.
+2. Say: "This record cannot be edited. It keeps the card's revision and the machine as they
+   were on the day, so a later change cannot rewrite the past."
+3. Log out and log in as `demo.supervisor`. **History** lists the same record, because it was
+   done in their work center.
+
+## If something goes wrong
+- Stop the app with Ctrl+C and start it again: the data resets.
+- If a page shows **500 - Something went wrong**, the details are in the terminal window.
