@@ -145,7 +145,8 @@ control (RBAC), and data scoping or row-level access.
 | File | What it does | Why it exists |
 |---|---|---|
 | `TorqueBookApplication` | The `main` method; starts Spring Boot | Entry point |
-| `DemoDataSeeder` | Inserts fictional demo data at startup when the database is empty | So the prototype can be tried without a setup screen. Must be removed before deployment **(planned)** |
+| `NoDemoDataWarning` | Logs a warning when the app starts without the `dev` profile | So an empty login is not mistaken for a bug (SECURITY_REVIEW.md, B1) |
+| `DemoDataSeeder` | Inserts fictional demo data at startup when the database is empty, only with the `dev` profile | So the prototype can be tried without a setup screen. Must be removed before deployment **(planned)** |
 
 ### `domain/` : the data
 | File | What it does | Why it exists |
@@ -174,6 +175,7 @@ use them, so "Garage" and "garage" count as the same.
 | `DbUserDetailsService` | Loads an account by username and turns its role into authorities | Tells Spring Security where accounts live |
 | `Permission` | Enum with one constant per row of the permission table | Controllers check permissions, never role names |
 | `RolePermissions` | A static table: role to set of permissions | The approved permission table, in one place |
+| `LoginAttempts`, `LoginHandlers` | Count failed logins; lock a username for 15 minutes after 5 failures in 15 minutes | Basic login rate limiting (SECURITY_REVIEW.md, C1) |
 
 ### `org/` : organization rules
 | File | What it does | Why it exists |
@@ -228,7 +230,8 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 | `CurrentUser`, `EquipmentForm`, `AppTime` | Helpers: load the stored account; carry the form's raw text; show a stored moment in the installation's time zone |
 
 ### `resources/`
-- `application.properties`: the app name, `spring.jpa.open-in-view=false` and `torquebook.time-zone`.
+- `application.properties`: the app name, `spring.jpa.open-in-view=false`, `torquebook.time-zone`
+  and the session cookie settings (HttpOnly, SameSite=Lax, 30-minute timeout).
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
   `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,
@@ -236,7 +239,7 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-675 automated tests (2026-11-29). `RealRequestRenderingTests` renders every page with no
+704 automated tests (2026-11-29, after the security review). `RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
@@ -361,6 +364,13 @@ SQL but must understand what it generates.
   scope, so they can only remove rows, never add them. Terms: read model, query predicates,
   snapshot/denormalization, least privilege.
 
+### 4.10 Security review (2026-11-29)
+The full write-up, written for learning, is `SECURITY_REVIEW.md` in the project root. In short:
+services now check the caller for every change (including creating departments), every lookup
+filters by business in the query (and a test enforces it), demo users exist only with the `dev`
+profile, logins lock after repeated failures, pages send a strict Content-Security-Policy, and
+session and logout behaviour is explicit and tested against the real server.
+
 ---
 
 ## 5. What is not built yet (so you are not caught out)
@@ -373,11 +383,12 @@ SQL but must understand what it generates.
   assigned to them.
 - There is no history page per machine and no export to a file (both Post-MVP).
 - A completion record cannot be corrected; no next task is created after a completion.
-- Before any real deployment **(all planned)**: HTTPS, login lockout and rate limiting, audit
-  logs, secrets management, removing the demo users, PostgreSQL, backups.
-- Known limits today: permissions are fixed at login; the demo seeder runs in every
-  environment; there is no way to create or disable a user; error pages other than 403, 404
-  and 500 (for example 400, a malformed request) are the framework's defaults.
+- Before any real deployment **(all planned)**: HTTPS and the Secure cookie flag, per-address
+  login limits, audit logs, secrets management, removing the demo users, PostgreSQL, backups.
+  (A basic per-username login lockout exists since the 2026-11-29 security review.)
+- Known limits today: page-level permission checks use the permissions copied at login (the
+  services always re-check the stored role); the demo users exist only with the `dev` profile;
+  there is no way to create or disable a user.
 
 The full lists are in `REQUIREMENTS.md` ("Security requirements" and "Planned: scale and
 deployment").

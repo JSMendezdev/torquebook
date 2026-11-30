@@ -5,8 +5,13 @@ AND fixed, one small commit per fix, so every change can be read or reverted on 
 This file is written to be studied later: each finding says what it is in plain words, why it
 matters in THIS app, how bad it is, where it is, and what was changed.
 
-**Status of this file:** findings recorded first (before any fix); each "What changed" part is
-filled in as the fix is committed.
+**Status:** review finished 2026-11-29. Every finding marked "Fixed" has its own commit and
+tests. **704 automated tests pass** (`./mvnw test`), and the real server was checked by hand (see
+"How it was verified" at the end). Nothing was left broken, and nothing was pushed anywhere.
+
+**Order to study it in later:** read the Summary table, then A1 and C1 (the two real
+weaknesses), then B1 (the deployment blocker), then the two closing sections. The commits are
+listed at the end so you can read each change on its own with `git show <commit>`.
 
 ## How to read the severities
 | Severity | Meaning here |
@@ -340,7 +345,101 @@ Tests check this for completion notes (`CompletionPageTests.notesWithHtmlAreEsca
 ---
 
 ## DECISIONS I MADE
-(filled in as the fixes are made)
+Judgment calls made without you. Each can be changed; tell Claude which.
+
+1. **I fixed instead of only reporting**, as you asked, but only inside the MVP. No new
+   features were added: no user management screens, no password reset, no HTTPS setup.
+2. **Severity of A1 is Medium, not High.** It needs a role to be lowered while the person is
+   logged in, and there is no screen to change roles yet. It would become High once user
+   management exists, which is why it was fixed now.
+3. **A2: kept the Java scope checks AND added the business to the query.** Checking twice is
+   deliberate (defense in depth). I also added a build rule (`TenantQueryGuardTests`) that bans
+   `findById`/`findAll` in application code. If you ever need one of them, the test will
+   tell you, and you should use a `...AndBusiness` method instead.
+4. **A3 (database-level tenant constraints) was NOT changed.** Composite foreign keys touch
+   every table and are best done with migration scripts when moving to PostgreSQL.
+5. **A4 (role changes and disabling take effect at next login for page checks) was NOT changed.**
+   With A1 fixed, every service already uses the stored role. A per-request account check is
+   better built together with user management, which does not exist yet.
+6. **Demo users: switched by a profile, not deleted** (as you asked). I chose to turn `dev` on
+   automatically for `./mvnw spring-boot:run` and `./mvnw test` (in `pom.xml`), so your workflow
+   and the demo script did not change. The safe default is "no demo data": a jar started
+   normally gets none.
+7. **Login lockout numbers: 5 failures in 15 minutes lock the username for 15 minutes.** These
+   are common textbook values: low enough to stop guessing, short enough that a locked-out
+   real user waits only 15 minutes. Counting is per username (not per network address), kept in
+   memory. Unknown usernames are counted too, and the message never changes, so the lock reveals
+   nothing.
+8. **The lockout can be used to annoy someone** (anyone can lock `demo.admin` for 15 minutes by
+   typing 5 wrong passwords). I accepted this: it is the standard trade-off of username-based
+   locking, and the lock is short. See "TO REVIEW".
+9. **CSP allows inline `style="..."` attributes** (`'unsafe-inline'` for styles only), because
+   three templates use them. Scripts are fully forbidden, which is what matters for XSS.
+10. **Session timeout: 30 minutes idle** (made explicit; it was already Spring's default).
+11. **No change where the review found nothing**: CSRF, password hashing (BCrypt), the login
+    message, SQL injection, and XSS escaping were all already right. I wrote down WHY each is
+    right instead of changing working code.
+12. **A test that changes the database role of `demo.admin`** (`OrgCreationAccessTests`) runs
+    inside a rolled-back transaction, so it cannot affect other tests.
 
 ## TO REVIEW WITH JOEL LATER
-(filled in as the fixes are made)
+Things to understand before any real deployment, and decisions only you can make.
+
+**Must do before a real deployment (blockers):**
+1. **Remove the demo seeder and its passwords** (`DemoDataSeeder`, the README table). The `dev`
+   profile keeps them off by default, but a profile can be switched on by mistake.
+2. **HTTPS, then the Secure cookie flag** (`server.servlet.session.cookie.secure=true`) and HSTS.
+   Without HTTPS, passwords and session cookies travel readable on the network.
+3. **A way to create real accounts.** With demo data off, nobody can log in. User management
+   (create, disable, change role, password rules, password reset) is planned and not built.
+4. **PostgreSQL with migration scripts**, with the database password in an environment
+   variable, never in `application.properties`. Then add the database-level tenant constraints
+   from A3.
+
+**Decisions for you:**
+5. **Lockout policy (C1):** are 5 tries / 15 minutes right for a shop? Should an Administrator
+   be able to unlock someone early? Should there also be a limit per network address (harder
+   behind a proxy)? If the app ever runs on more than one server, the counts must move to a
+   shared store (the database or a cache), because memory is per server.
+6. **Live role changes (A4):** when user management is built, should a disabled user be logged
+   out immediately? (Recommended: yes, with a check of the stored account on every request.)
+7. **Usernames are unique across ALL businesses** (`app_user.username` is unique). With several
+   businesses, two shops could not both have `j.smith`. Decide whether usernames become unique
+   per business (then login needs a business identifier) or stay global.
+8. **Audit log:** the requirements already list "logins, failed logins, permission denials,
+   changes to data". The lockout writes a warning to the server log, which is a start, not an
+   audit log.
+
+**To understand (good interview material):**
+9. Why a role check on the controller is not enough by itself (A1): session copies go stale.
+10. Why "filter by business in the query" beats "load, then check" (A2), and how
+    `TenantQueryGuardTests` turns a habit into a rule the build enforces.
+11. Why the lockout is checked before the password and shows the same message (C1): no oracle.
+12. Why the Content-Security-Policy is a second layer and not a replacement for escaping (B5, E1).
+13. Session fixation, and why a new session id at login defeats it (C3).
+
+## How it was verified
+- `./mvnw test`: **704 tests, 0 failures** (675 before the review; 29 new security tests).
+- For three new tests I first checked that they FAIL without the fix (the 500 page, the SameSite
+  cookie flag, and A1's stale-session case), so they really test something.
+- Real server, `./mvnw spring-boot:run`: the `dev` profile was active, and the full workflow
+  (schedule, assign, complete, view history, plus denied actions) passed with curl.
+- Packaged jar started normally (`java -jar`): no profile, "Demo data is OFF" warning, 0
+  accounts, `demo.admin` refused; the CSP, X-Frame-Options and Referrer-Policy headers present.
+- Both servers stopped afterwards; nothing listens on port 8080.
+
+## The commits of this review (oldest first)
+| Commit message | Finding |
+|---|---|
+| docs: record security review findings before fixing | all (the "before" state) |
+| fix(security): check the caller inside OrgService (review A1) | A1 |
+| fix(security): look rows up within the caller's business (review A2) | A2 |
+| fix(security): create demo users only with the dev profile (review B1) | B1 |
+| fix(security): remove the H2 console library (review B2) | B2 |
+| fix(security): lock a username after repeated failed logins (review C1) | C1 |
+| fix(security): add a Content-Security-Policy and a generic error page (review B5) | B5 |
+| fix(security): set the session cookie's safety flags (review B6) | B6 |
+| fix(security): make logout explicit and test session handling (review C3) | C3 |
+| docs: finish the security review and update the guides | this file, README, ARCHITECTURE |
+
+Any one fix can be undone on its own with `git revert <commit>`.
