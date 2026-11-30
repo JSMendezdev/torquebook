@@ -1,5 +1,11 @@
 # TorqueBook (working name)
 
+> **Work in progress: this project is in development and not finished.** All eight planned
+> build steps exist and the automated tests pass, but the owner has not yet verified the
+> later steps by hand, and the app is not ready for real use: it has no HTTPS, no way to
+> create real accounts, and only an in-memory demo database. See **Status** below and the
+> deployment blockers in `SECURITY_REVIEW.md`.
+
 An original web-based maintenance management system (CMMS) for small businesses such as auto
 shops and maintenance shops. It schedules, assigns, tracks and records preventive
 maintenance. Users log in through a browser; nothing to install. All sample data is
