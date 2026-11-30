@@ -15,6 +15,7 @@
     | <a th:href="@{/tasks}">Tasks</a>
     | <a th:href="@{/tasks/mine}">My tasks</a>
     | <a th:href="@{/task-cards}">Task cards</a>
+    | <a th:href="@{/history}">History</a>
     <th:block th:if="${nav.canSeeAdminPage}">| <a th:href="@{/admin/placeholder}">Admin (placeholder)</a></th:block>
     | Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
     <form th:action="@{/logout}" method="post" style="display:inline">

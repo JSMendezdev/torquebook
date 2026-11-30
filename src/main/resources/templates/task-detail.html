@@ -37,6 +37,7 @@
     <tr><th>Notes</th><td id="completion-notes" style="white-space: pre-wrap"
             th:text="${record.notes != null ? record.notes : '(none)'}">Notes</td></tr>
 </table>
+<p th:if="${canOpenRecord}"><a id="record-link" th:href="@{/history/{id}(id=${record.id})}">Open this record in the maintenance history</a></p>
 </th:block>
 
 <h2>Safety</h2>

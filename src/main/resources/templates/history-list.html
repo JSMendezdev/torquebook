@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Maintenance history</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Maintenance history</h1>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<p th:if="${ownWorkOnly}" id="own-work-only">You see only the maintenance you completed yourself.</p>
+<p th:unless="${ownWorkOnly}">Completed maintenance in your scope, newest first. A record stays with the
+    work center where the work was done, even if the machine moves later.</p>
+
+<!-- A GET form: filtering changes nothing, so the values travel in the address bar. -->
+<form th:action="@{/history}" method="get" id="history-filter">
+    <label>Search <input type="text" name="q" th:value="${q}" maxlength="100"
+                         placeholder="machine code or name, card code"></label>
+    <label>From <input type="date" name="from" th:value="${from}"></label>
+    <label>To <input type="date" name="to" th:value="${to}"></label>
+    <button type="submit">Search</button>
+    <a th:if="${filtered}" th:href="@{/history}">Clear</a>
+</form>
+
+<table th:if="${page.totalElements > 0}" id="history-records">
+    <tr><th>Completed</th><th>Machine</th><th>Task card</th><th>Work center</th><th>Completed by</th></tr>
+    <tr th:each="r : ${page.content}">
+        <td><a th:href="@{/history/{id}(id=${r.id})}" th:text="${@appTime.format(r.completedAt)}">2026-01-01 09:00</a></td>
+        <td th:text="${r.equipmentCode + ' ' + r.equipmentName}">EQ-000 Name</td>
+        <td th:text="${r.cardCode + ' ' + r.cardTitle + ' (rev ' + r.cardRevision + ')'}">TC-000 Title (rev 1)</td>
+        <td th:text="${r.workCenter.name}">WC</td>
+        <td th:text="${r.completedBy.displayName}">Person</td>
+    </tr>
+</table>
+<p th:if="${page.totalElements == 0 and error == null}" class="empty" id="no-history">No records found.</p>
+<p th:if="${page.totalElements > 0}" class="paging">
+    Page <span th:text="${page.number + 1}">1</span>
+    of <span th:text="${page.totalPages}">1</span>
+    (<span th:text="${page.totalElements}">0</span> total).
+    Times are in <span th:text="${@appTime.zone()}">zone</span>.
+</p>
+<p>
+    <a th:if="${page.hasPrevious()}" th:href="@{/history(q=${q}, from=${from}, to=${to}, page=${page.number - 1})}">Previous</a>
+    <a th:if="${page.hasNext()}" th:href="@{/history(q=${q}, from=${from}, to=${to}, page=${page.number + 1})}">Next</a>
+</p>
+</body>
+</html>

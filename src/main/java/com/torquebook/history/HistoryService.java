@@ -104,7 +104,11 @@ public class HistoryService {
         return r;
     }
 
-    private boolean canSee(AppUser user, MaintenanceRecord r) {
+    /** May this user open this record in the history? Same rules as the list. */
+    public boolean canSee(AppUser user, MaintenanceRecord r) {
+        if (!user.getBusiness().getId().equals(r.getBusiness().getId())) {
+            return false;
+        }
         if (seesOnlyOwnWork(user)) {
             return r.getCompletedBy().getId().equals(user.getId());
         }

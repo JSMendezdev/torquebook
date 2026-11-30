@@ -44,8 +44,8 @@
     <table id="recent-records">
         <tr><th>Completed</th><th>Machine</th><th>Task card</th><th>Work center</th><th>Completed by</th></tr>
         <tr th:each="r : ${d.recent.content}">
-            <td th:text="${@appTime.format(r.completedAt)}">2026-01-01 09:00</td>
-            <td th:text="${r.equipment.equipmentCode + ' ' + r.equipment.name}">EQ-000 Name</td>
+            <td><a th:href="@{/history/{id}(id=${r.id})}" th:text="${@appTime.format(r.completedAt)}">2026-01-01 09:00</a></td>
+            <td th:text="${r.equipmentCode + ' ' + r.equipmentName}">EQ-000 Name</td>
             <td th:text="${r.cardCode + ' ' + r.cardTitle + ' (rev ' + r.cardRevision + ')'}">TC-000 Title (rev 1)</td>
             <td th:text="${r.workCenter.name}">WC</td>
             <td th:text="${r.completedBy.displayName}">Person</td>
@@ -53,6 +53,7 @@
     </table>
     <p th:if="${d.recent.totalElements > maxRows}">Showing the newest <span th:text="${maxRows}">10</span>
         of <span th:text="${d.recent.totalElements}">0</span>.</p>
+    <p><a id="history-link" th:href="@{/history}">See the full maintenance history</a></p>
 </th:block>
 
 <h2>What your role allows (role part only)</h2>

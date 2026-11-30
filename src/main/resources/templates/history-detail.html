@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Maintenance record</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Maintenance record</h1>
+<p>This record was written when the work was signed off. It cannot be changed.</p>
+
+<table id="record-fields">
+    <tr><th>Machine (as recorded)</th><td id="record-machine" th:text="${r.equipmentCode + ' ' + r.equipmentName}">EQ-000 Name</td></tr>
+    <tr><th>Work center where the work was done</th>
+        <td id="record-work-center" th:text="${r.workCenter.name + ' (' + r.workCenter.department.name + ')'}">WC</td></tr>
+    <tr><th>Task card followed</th>
+        <td id="record-card" th:text="${r.cardCode + ' ' + r.cardTitle + ', revision ' + r.cardRevision}">TC-000 Title, revision 1</td></tr>
+    <tr><th>Completed by</th><td id="record-by" th:text="${r.completedBy.displayName}">Name</td></tr>
+    <tr><th>Completed at</th><td id="record-at"><span th:text="${@appTime.format(r.completedAt)}">2026-01-01 09:00</span>
+        (<span th:text="${@appTime.zone()}">zone</span>)</td></tr>
+    <tr><th>Task due date</th><td th:text="${r.maintenanceTask.dueDate}">2026-01-01</td></tr>
+    <tr><th>Notes</th><td id="record-notes" style="white-space: pre-wrap"
+            th:text="${r.notes != null ? r.notes : '(none)'}">Notes</td></tr>
+</table>
+
+<p th:if="${canOpenTask}"><a id="task-link" th:href="@{/tasks/{id}(id=${r.maintenanceTask.id})}">Open the maintenance task</a></p>
+<p><a th:href="@{/history}">Back to history</a></p>
+</body>
+</html>

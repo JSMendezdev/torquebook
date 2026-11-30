@@ -150,9 +150,15 @@ class RealRequestRenderingTests {
             for (String who : List.of("demo.admin", "demo.supervisor", "demo.tech")) {
                 renderAs(who, "/tasks/" + task + "/complete");
             }
-            completion.complete(tech, task, "Checked and cleaned.\nNo faults found.");
+            Long record = completion.complete(tech, task, "Checked and cleaned.\nNo faults found.").getId();
+            // Step 8: the record page, for every role whose history scope includes it
+            // (the Department Manager through the department, the others directly).
             for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor", "demo.tech")) {
-                for (String url : List.of("/tasks/" + task, "/tasks?show=completed", "/tasks/mine?show=completed", "/dashboard")) {
+                renderAs(who, "/history/" + record);
+            }
+            for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor", "demo.tech")) {
+                for (String url : List.of("/tasks/" + task, "/tasks?show=completed", "/tasks/mine?show=completed", "/dashboard",
+                        "/history", "/history?q=eq&from=2000-01-01&to=2999-12-31", "/history?from=bad")) {
                     renderAs(who, url);
                 }
             }

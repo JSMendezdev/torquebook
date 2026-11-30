@@ -2,9 +2,11 @@ package com.torquebook.web;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Equipment;
+import com.torquebook.domain.MaintenanceRecord;
 import com.torquebook.domain.MaintenanceTask;
 import com.torquebook.domain.TaskStatus;
 import com.torquebook.equipment.EquipmentService;
+import com.torquebook.history.HistoryService;
 import com.torquebook.org.SearchText;
 import com.torquebook.security.Permission;
 import com.torquebook.security.RolePermissions;
@@ -36,11 +38,13 @@ public class TaskController {
     private final EquipmentService equipment;
     private final CurrentUser currentUser;
     private final CompletionService completion;
+    private final HistoryService history;
 
     public TaskController(MaintenanceTaskService tasks, TaskCardService cards,
                           EquipmentService equipment, CurrentUser currentUser,
-                          CompletionService completion) {
+                          CompletionService completion, HistoryService history) {
         this.completion = completion;
+        this.history = history;
         this.tasks = tasks;
         this.cards = cards;
         this.equipment = equipment;
@@ -99,7 +103,11 @@ public class TaskController {
         model.addAttribute("canAssign", can(me, Permission.ASSIGN_MAINTENANCE) && task.isOpen());
         // The link is a convenience; CompletionService decides again when the form is used.
         model.addAttribute("canComplete", task.isOpen() && completion.mayComplete(me, task));
-        model.addAttribute("record", completion.recordOf(me, task).orElse(null)); // null until completed
+        MaintenanceRecord record = completion.recordOf(me, task).orElse(null); // null until completed
+        model.addAttribute("record", record);
+        // The history follows the record's own work center, which may differ from the task's
+        // current scope, so the link is shown only when the history page would open.
+        model.addAttribute("canOpenRecord", record != null && history.canSee(me, record));
         return "task-detail";
     }
 
