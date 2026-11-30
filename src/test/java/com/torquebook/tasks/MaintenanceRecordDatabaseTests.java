@@ -59,7 +59,8 @@ class MaintenanceRecordDatabaseTests extends TaskTestBase {
     void requiredColumnsAreEnforced() {
         Long id = save("ok").getId();
         for (String column : List.of("business_id", "maintenance_task_id", "equipment_id", "work_center_id",
-                "task_card_id", "card_code", "card_title", "completed_by_user_id", "completed_at")) {
+                "task_card_id", "card_code", "card_title", "equipment_code", "equipment_name",
+                "completed_by_user_id", "completed_at")) {
             String sql = "UPDATE maintenance_record SET " + column + " = NULL WHERE id = ?";
             assertThatThrownBy(() -> jdbc.update(sql, id)).as(sql).isInstanceOf(DataAccessException.class);
         }
@@ -68,7 +69,9 @@ class MaintenanceRecordDatabaseTests extends TaskTestBase {
                 "UPDATE maintenance_record SET completed_by_user_id = 999999999 WHERE id = ?",  // no such person
                 "UPDATE maintenance_record SET card_revision = 0 WHERE id = ?",
                 "UPDATE maintenance_record SET card_code = '   ' WHERE id = ?",
-                "UPDATE maintenance_record SET card_title = '' WHERE id = ?")) {
+                "UPDATE maintenance_record SET card_title = '' WHERE id = ?",
+                "UPDATE maintenance_record SET equipment_code = ' ' WHERE id = ?",
+                "UPDATE maintenance_record SET equipment_name = '' WHERE id = ?")) {
             assertThatThrownBy(() -> jdbc.update(sql, id)).as(sql).isInstanceOf(DataAccessException.class);
         }
     }

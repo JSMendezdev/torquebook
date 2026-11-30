@@ -264,13 +264,19 @@ public class MaintenanceTaskService {
         }
         MaintenanceTask task = tasks.findByIdAndBusiness(id, user.getBusiness())
                 .orElseThrow(TaskNotFoundException::new);
-        // In scope by the machine's work center, or assigned to this user (the Technician's way in).
-        boolean visible = scope.canAccessWorkCenter(user, task.getEquipment().getWorkCenter())
-                || task.isAssignedTo(user);
-        if (!visible) {
+        if (!canSee(user, task)) {
             throw new TaskNotFoundException();
         }
         return task;
+    }
+
+    /**
+     * May this user open this task's page? In scope by the machine's work center, or assigned
+     * to this user (the Technician's way in). The task must already be from the user's business.
+     */
+    public boolean canSee(AppUser user, MaintenanceTask task) {
+        return user.getBusiness().getId().equals(task.getBusiness().getId())
+                && (scope.canAccessWorkCenter(user, task.getEquipment().getWorkCenter()) || task.isAssignedTo(user));
     }
 
     /** True for a role whose task view depends on assignment (today: the Technician). */

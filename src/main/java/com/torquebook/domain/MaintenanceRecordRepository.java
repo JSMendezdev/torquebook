@@ -1,5 +1,6 @@
 package com.torquebook.domain;
 
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +32,51 @@ public interface MaintenanceRecordRepository extends Repository<MaintenanceRecor
     // page is drawn after the database session has closed (see docs/ERRORS.md).
     @EntityGraph(attributePaths = {"completedBy", "workCenter", "workCenter.department"})
     Optional<MaintenanceRecord> findByMaintenanceTaskAndBusiness(MaintenanceTask task, Business business);
+
+    // ---- maintenance history (Step 8): one query per scope level, newest first ----
+    // The date range and the search are in the WHERE clause. Search matches the machine code
+    // or name AS RECORDED, or the card code, ignoring letter case.
+
+    String HISTORY = " and r.completedAt >= :from and r.completedAt < :before"
+            + " and (lower(r.equipmentCode) like :pattern escape '!' or lower(r.equipmentName) like :pattern escape '!'"
+            + " or lower(r.cardCode) like :pattern escape '!')";
+
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
+    @Query("select r from MaintenanceRecord r where r.business = :business" + HISTORY)
+    Page<MaintenanceRecord> historyInBusiness(@Param("business") Business business,
+                                              @Param("from") Instant from, @Param("before") Instant before,
+                                              @Param("pattern") String pattern, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
+    @Query("select r from MaintenanceRecord r where r.business = :business"
+            + " and r.workCenter.department = :department" + HISTORY)
+    Page<MaintenanceRecord> historyInDepartment(@Param("business") Business business,
+                                                @Param("department") Department department,
+                                                @Param("from") Instant from, @Param("before") Instant before,
+                                                @Param("pattern") String pattern, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
+    @Query("select r from MaintenanceRecord r where r.business = :business"
+            + " and r.workCenter = :workCenter" + HISTORY)
+    Page<MaintenanceRecord> historyInWorkCenter(@Param("business") Business business,
+                                                @Param("workCenter") WorkCenter workCenter,
+                                                @Param("from") Instant from, @Param("before") Instant before,
+                                                @Param("pattern") String pattern, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
+    @Query("select r from MaintenanceRecord r where r.business = :business"
+            + " and r.completedBy = :user" + HISTORY)
+    Page<MaintenanceRecord> historyCompletedBy(@Param("business") Business business,
+                                               @Param("user") AppUser user,
+                                               @Param("from") Instant from, @Param("before") Instant before,
+                                               @Param("pattern") String pattern, Pageable pageable);
+
+    /** One record of a business. Everything its page shows is fetched here (see docs/ERRORS.md). */
+    @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy", "maintenanceTask",
+            "equipment", "taskCard"})
+    Optional<MaintenanceRecord> findByIdAndBusiness(Long id, Business business);
+
+    // ---- dashboard (Step 7) ----
 
     @EntityGraph(attributePaths = {"equipment", "workCenter", "completedBy"})
     @Query("select r from MaintenanceRecord r where r.business = :business")

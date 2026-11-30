@@ -26,8 +26,10 @@ import org.hibernate.annotations.Immutable;
  *   - MaintenanceRecordRepository has no delete method.
  *
  * The card's code, title and revision are COPIED here. If the card is revised later, this
- * record still says which revision of the instructions was followed. The work center is
- * copied too: it is the work center where the work was done, even if the machine moves later.
+ * record still says which revision of the instructions was followed. The machine's code and
+ * name are copied too (Step 8), so renaming the machine later does not rewrite its history.
+ * The work center is kept as well: it is the work center where the work was done, even if the
+ * machine moves later.
  *
  * The unique constraint on maintenance_task_id is the final guard against a double
  * submission: the database refuses a second record for the same task.
@@ -44,7 +46,8 @@ import org.hibernate.annotations.Immutable;
             @Index(name = "idx_record_card", columnList = "task_card_id")
         })
 @Check(constraints = "(notes IS NULL OR (LENGTH(TRIM(notes)) > 0 AND notes = TRIM(notes)))"
-        + " AND LENGTH(TRIM(card_code)) > 0 AND LENGTH(TRIM(card_title)) > 0 AND card_revision >= 1")
+        + " AND LENGTH(TRIM(card_code)) > 0 AND LENGTH(TRIM(card_title)) > 0 AND card_revision >= 1"
+        + " AND LENGTH(TRIM(equipment_code)) > 0 AND LENGTH(TRIM(equipment_name)) > 0")
 public class MaintenanceRecord {
 
     public static final String UK_TASK = "uk_maintenance_record_task";
@@ -65,6 +68,12 @@ public class MaintenanceRecord {
     @ManyToOne(optional = false)
     @JoinColumn(name = "equipment_id", nullable = false, updatable = false)
     private Equipment equipment;
+
+    @Column(name = "equipment_code", nullable = false, length = 100, updatable = false)
+    private String equipmentCode;
+
+    @Column(name = "equipment_name", nullable = false, length = 100, updatable = false)
+    private String equipmentName;
 
     /** The work center the machine belonged to when the work was done. */
     @ManyToOne(optional = false)
@@ -101,6 +110,8 @@ public class MaintenanceRecord {
         this.business = task.getBusiness();
         this.maintenanceTask = task;
         this.equipment = task.getEquipment();
+        this.equipmentCode = task.getEquipment().getEquipmentCode();
+        this.equipmentName = task.getEquipment().getName();
         this.workCenter = task.getEquipment().getWorkCenter();
         this.taskCard = task.getTaskCard();
         this.cardCode = task.getTaskCard().getCardCode();
@@ -115,6 +126,8 @@ public class MaintenanceRecord {
     public Business getBusiness() { return business; }
     public MaintenanceTask getMaintenanceTask() { return maintenanceTask; }
     public Equipment getEquipment() { return equipment; }
+    public String getEquipmentCode() { return equipmentCode; }
+    public String getEquipmentName() { return equipmentName; }
     public WorkCenter getWorkCenter() { return workCenter; }
     public TaskCard getTaskCard() { return taskCard; }
     public String getCardCode() { return cardCode; }
