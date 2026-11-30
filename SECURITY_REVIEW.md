@@ -35,7 +35,7 @@ Two words used a lot below:
 | B3 | Misconfiguration | CSRF protection | Info | Verified enabled |
 | B4 | Misconfiguration | Secrets in `application.properties` | Info | None found |
 | B5 | Misconfiguration | No Content-Security-Policy; other error pages fall back to the framework's page | Low | Fixed |
-| B6 | Misconfiguration | Session cookie settings are left to defaults; Secure flag needs HTTPS | Low | Pending |
+| B6 | Misconfiguration | Session cookie settings are left to defaults; Secure flag needs HTTPS | Low | Fixed (Secure flag waits for HTTPS) |
 | C1 | Authentication | No limit on login attempts, so passwords can be guessed at full speed | Medium | Fixed (basic, per username) |
 | C2 | Authentication | Password storage | Info | Verified (BCrypt) |
 | C3 | Authentication | Logout and session fixation | Low | Pending |
@@ -246,7 +246,14 @@ left to defaults: HttpOnly (JavaScript cannot read it) is already on by default,
 timeout was implicit. The Secure flag (only send over HTTPS) cannot be turned on until the app
 runs on HTTPS.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): set the session cookie's safety flags"):
+- `application.properties` now states `http-only=true`, `same-site=lax` and a 30-minute idle
+  timeout for the session cookie. Each line has a comment saying what it does.
+- `secure=true` is NOT set, because the app runs on plain HTTP locally and the browser would
+  then drop the cookie (nobody could log in). It is listed under "TO REVIEW WITH JOEL LATER".
+- Test `security/SessionHandlingTests` logs in against the real server and reads the
+  `Set-Cookie` header: it must say HttpOnly and SameSite=Lax. (Checked that it fails without
+  the SameSite line.)
 
 ---
 
