@@ -19,13 +19,20 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
  * Local demo data only: a fictional business, org, four machines and six fake users with obviously fake
  * passwords (stored hashed). Runs once at startup if the database is empty.
+ *
+ * ONLY with the "dev" profile (security review B1): the passwords are published in the README,
+ * so these accounts must never exist on a real server. ./mvnw spring-boot:run and the tests turn
+ * the profile on (see pom.xml); anything else starts with no demo data. Removing this class
+ * before a real deployment is still a recorded deployment blocker.
  */
+@Profile("dev")
 @Component
 public class DemoDataSeeder implements ApplicationRunner {
 

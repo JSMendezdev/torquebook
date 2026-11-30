@@ -75,7 +75,12 @@ Java: the project started on Java 24 (a short-lived release that no longer gets 
 ```
 Then open http://localhost:8080 . The database is in memory, so it resets on every start.
 
-## Demo users (LOCAL DEMO ONLY, fictional, fake passwords, stored as BCrypt hashes)
+`./mvnw spring-boot:run` (and `./mvnw test`) turn on the **`dev` profile**, which creates the demo
+users below. Started any other way (for example a packaged jar, or the IDE's Run button without
+`--spring.profiles.active=dev`), the app creates **no** demo users and logs a warning saying so.
+This keeps the published demo passwords off any real server (see `SECURITY_REVIEW.md`, B1).
+
+## Demo users (LOCAL DEMO ONLY, `dev` profile only, fictional, fake passwords, stored as BCrypt hashes)
 | Username | Password | Role |
 |---|---|---|
 | demo.admin | demo-only-admin-pw | Administrator |

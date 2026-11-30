@@ -30,7 +30,7 @@ Two words used a lot below:
 | A3 | Tenant isolation | The database itself does not forbid a row that mixes two businesses (for example a task of business 1 on a machine of business 2) | Low | To review with Joel |
 | A4 | Access control | Role changes and disabled accounts take effect for page-level checks only at the next login | Low | To review with Joel |
 | A5 | Access control | Endpoint-by-endpoint check: role and scope on every route | Info | Verified |
-| B1 | Misconfiguration | Demo users with published passwords are created in every environment, including a real deployment | High (for deployment) | Pending |
+| B1 | Misconfiguration | Demo users with published passwords are created in every environment, including a real deployment | High (for deployment) | Fixed (dev profile only); removal still a deployment blocker |
 | B2 | Misconfiguration | The H2 database console library is still a dependency | Low | Pending |
 | B3 | Misconfiguration | CSRF protection | Info | Verified enabled |
 | B4 | Misconfiguration | Secrets in `application.properties` | Info | None found |
@@ -177,7 +177,18 @@ wrong anywhere else.
 classmate's laptop on the campus network), anyone who has read the README could log in as
 `demo.admin`.
 
-**What changed:** (filled in below when fixed)
+**What changed** (commit "fix(security): create demo users only with the dev profile"):
+- `DemoDataSeeder` now has `@Profile("dev")`: Spring creates it only when the `dev` profile is
+  active. (A "profile" is a named switch for configuration, like a `#ifdef DEBUG` block in C++
+  that you turn on at launch instead of at compile time.)
+- `pom.xml` turns `dev` on for `./mvnw spring-boot:run` and for `./mvnw test`, so your local demo
+  and all tests work exactly as before. Nothing was deleted.
+- Started any other way, the app has no demo data, and the new `NoDemoDataWarning` writes a
+  warning in the log so an empty login is not mistaken for a bug.
+- Tests: `DemoDataProfileTests` starts the app with another profile and checks there is no demo
+  business and no account at all; a second test checks the demo accounts exist with `dev`.
+- **Still a deployment blocker:** remove the seeder (and its passwords in the source and README)
+  before any real deployment. A profile is a switch, and switches can be flipped by mistake.
 
 ### B2. H2 console library still included (Low)
 **Where:** `pom.xml:35` (`spring-boot-h2console`).
