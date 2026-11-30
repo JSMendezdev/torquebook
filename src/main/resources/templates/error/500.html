@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Something went wrong</title></head>
+<body>
+<!-- Shown for any unexpected server error. It deliberately shows NO technical detail
+     (no exception, no stack trace, no SQL): those help an attacker and confuse a user.
+     The detail is still written to the server log for the developer. -->
+<header th:replace="~{fragments :: nav}"></header>
+<h1>500 - Something went wrong</h1>
+<p>The server could not finish this request. Nothing was changed by the part that failed.
+   Please go back and try again. If it keeps happening, tell the person who runs TorqueBook.</p>
+<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</body>
+</html>
