@@ -10,7 +10,7 @@
 <p th:if="${assignedOnly}">You see only the maintenance tasks assigned to you.</p>
 <p th:if="${assignedOnly and page.totalElements == 0 and q == ''}" id="assigned-only">
     You will see maintenance tasks here once they are assigned to you.
-    No maintenance is assigned to you yet.
+    No maintenance is assigned to you right now.
 </p>
 
 <th:block th:unless="${assignedOnly and page.totalElements == 0 and q == ''}">

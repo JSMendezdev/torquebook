@@ -168,7 +168,7 @@ class EquipmentListTests extends EquipmentTestBase {
     @WithUserDetails("demo.tech")
     void technicianGetsAFriendlyEmptyPageNotAnError() throws Exception {
         mvc.perform(get("/equipment")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Nothing is assigned to you yet.")))
+                .andExpect(content().string(containsString("Nothing is assigned to you right now.")))
                 .andExpect(content().string(not(containsString("EQ-00"))));
         mvc.perform(get("/equipment").param("q", "EQ-001")).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Shop Air Compressor"))));

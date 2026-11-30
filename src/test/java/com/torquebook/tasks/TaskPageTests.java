@@ -96,7 +96,7 @@ class TaskPageTests extends TaskTestBase {
     @WithUserDetails("demo.tech")
     void technicianGetsAFriendlyEmptyStateNotAnError() throws Exception {
         mvc.perform(get("/tasks")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("No maintenance is assigned to you yet.")))
+                .andExpect(content().string(containsString("No maintenance is assigned to you right now.")))
                 .andExpect(content().string(not(containsString("EQ-00"))));
         mvc.perform(get("/tasks").param("q", "EQ-001").param("show", "all")).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Shop Air Compressor"))));

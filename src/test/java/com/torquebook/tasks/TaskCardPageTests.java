@@ -92,7 +92,7 @@ class TaskCardPageTests {
         Long compressorId = equipment.findByBusinessAndCodeKey(admin.getBusiness(), "eq-001").orElseThrow().getId();
         mvc.perform(get("/task-cards/" + tc001.getId())).andExpect(status().isOk());
         mvc.perform(get("/equipment/" + compressorId)).andExpect(status().isNotFound());
-        mvc.perform(get("/equipment")).andExpect(content().string(containsString("Nothing is assigned to you yet.")));
+        mvc.perform(get("/equipment")).andExpect(content().string(containsString("Nothing is assigned to you right now.")));
         mvc.perform(get("/org")).andExpect(status().isForbidden());
     }
 

@@ -211,7 +211,8 @@ Cosmetic notes, not changed:
 - The safety text of all four cards starts with a lower-case letter (for example "system
   depressurized..."). Changing card text means raising the revision, so it was left alone.
 - After a Technician's only task is completed, the Equipment page says "Nothing is assigned to
-  you yet." The word "yet" reads a little oddly at that point.
+  you yet." The word "yet" reads a little oddly at that point. **Fixed 2026-11-30:** the
+  Equipment and My tasks pages now say "... assigned to you right now." (wording only).
 
 ## Step 7 build notes (Parts 7A, 7B, 7C, 2026-11-15)
 Built in one unattended session. **Automated tests only; not yet verified by the owner in the

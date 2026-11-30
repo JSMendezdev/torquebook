@@ -154,7 +154,7 @@ class TechnicianScopeTests extends TaskTestBase {
                 .andExpect(content().string(containsString("(<span>1</span> total)")))
                 .andExpect(content().string(not(containsString("TC-002"))))
                 .andExpect(content().string(not(containsString("LF-1"))))
-                .andExpect(content().string(not(containsString("No maintenance is assigned to you yet."))));
+                .andExpect(content().string(not(containsString("No maintenance is assigned to you right now."))));
         mvc.perform(get("/tasks/" + myTask.getId())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Power off and lock out.")))
                 .andExpect(content().string(containsString("Taylor Technician")))
@@ -206,9 +206,9 @@ class TechnicianScopeTests extends TaskTestBase {
     void technicianWithNothingAssignedStillGetsTheFriendlyEmptyPages() throws Exception {
         taskService.unassign(supervisor, myTask.getId());
         mvc.perform(get("/tasks")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("No maintenance is assigned to you yet.")));
+                .andExpect(content().string(containsString("No maintenance is assigned to you right now.")));
         mvc.perform(get("/equipment")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Nothing is assigned to you yet.")));
+                .andExpect(content().string(containsString("Nothing is assigned to you right now.")));
         mvc.perform(get("/tasks/mine")).andExpect(status().isOk());
     }
 }

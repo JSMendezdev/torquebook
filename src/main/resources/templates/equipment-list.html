@@ -12,7 +12,7 @@
 <p th:if="${assignedOnly}">You see only the equipment that has open maintenance assigned to you.</p>
 <p th:if="${assignedOnly and page.totalElements == 0 and q == ''}" id="assigned-only">
     You will see equipment here once maintenance on it is assigned to you.
-    Nothing is assigned to you yet.
+    Nothing is assigned to you right now.
 </p>
 
 <th:block th:unless="${assignedOnly and page.totalElements == 0 and q == ''}">
