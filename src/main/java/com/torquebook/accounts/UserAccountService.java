@@ -1,5 +1,7 @@
 package com.torquebook.accounts;
 
+import com.torquebook.domain.AuditAction;
+import com.torquebook.audit.AuditLog;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
 import com.torquebook.domain.Business;
@@ -63,10 +65,12 @@ public class UserAccountService {
     private final MaintenanceTaskRepository tasks;
     private final PasswordEncoder encoder;
     private final LoginAttempts attempts;
+    private final AuditLog audit;
 
     public UserAccountService(AppUserRepository users, DepartmentRepository departments,
                               WorkCenterRepository workCenters, MaintenanceTaskRepository tasks,
-                              PasswordEncoder encoder, LoginAttempts attempts) {
+                              PasswordEncoder encoder, LoginAttempts attempts, AuditLog audit) {
+        this.audit = audit;
         this.users = users;
         this.departments = departments;
         this.workCenters = workCenters;
@@ -110,13 +114,16 @@ public class UserAccountService {
         AppUser created = new AppUser(caller.getBusiness(), username, encoder.encode(temporaryPassword),
                 displayName, role, where.department(), where.workCenter());
         created.changePassword(created.getPasswordHash(), true);
+        AppUser saved;
         try {
-            return users.saveAndFlush(created);
+            saved = users.saveAndFlush(created);
         } catch (DataIntegrityViolationException e) {
             // Two requests racing past the check above: the unique constraint is the final guard.
             if (ConstraintErrors.violates(e, AppUser.UK_USERNAME)) throw duplicate(username);
             throw e;
         }
+        audit.record(caller, AuditAction.USER_CREATED, "User " + username + " as " + role.name() + ".");
+        return saved;
     }
 
     /**
@@ -136,6 +143,9 @@ public class UserAccountService {
         target.changeProfile(displayName, role, where.department(), where.workCenter());
         users.saveAndFlush(target);
         int unassigned = moved ? tasks.unassignOpenFor(target) : 0;
+        audit.record(caller, AuditAction.USER_CHANGED, "User " + target.getUsername() + ": role " + role.name()
+                + ", work center " + (where.workCenter() == null ? "none" : "\"" + where.workCenter().getName() + "\"")
+                + "; open tasks unassigned: " + unassigned + ".");
         return new UserChange(require(caller, id), unassigned);
     }
 
@@ -149,6 +159,8 @@ public class UserAccountService {
         target.setEnabled(false);
         users.saveAndFlush(target);
         int unassigned = tasks.unassignOpenFor(target);
+        audit.record(caller, AuditAction.USER_DISABLED, "User " + target.getUsername()
+                + "; open tasks unassigned: " + unassigned + ".");
         return new UserChange(require(caller, id), unassigned);
     }
 
@@ -156,6 +168,7 @@ public class UserAccountService {
     public AppUser enable(AppUser caller, Long id) {
         AppUser target = require(caller, id);
         target.setEnabled(true);
+        audit.record(caller, AuditAction.USER_ENABLED, "User " + target.getUsername() + ".");
         return users.saveAndFlush(target);
     }
 
@@ -176,6 +189,7 @@ public class UserAccountService {
         target.changePassword(encoder.encode(temporaryPassword), true);
         AppUser saved = users.saveAndFlush(target);
         attempts.recordSuccess(target.getUsername());
+        audit.record(caller, AuditAction.PASSWORD_RESET, "Temporary password set for user " + target.getUsername() + ".");
         return saved;
     }
 
@@ -194,6 +208,7 @@ public class UserAccountService {
         }
         user.changePassword(encoder.encode(replacement), false);
         users.saveAndFlush(user);
+        audit.record(user, AuditAction.PASSWORD_CHANGED, "Changed their own password.");
     }
 
     // ---------------- rules ----------------

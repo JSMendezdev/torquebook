@@ -1,5 +1,7 @@
 package com.torquebook.org;
 
+import com.torquebook.domain.AuditAction;
+import com.torquebook.audit.AuditLog;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.Department;
@@ -30,18 +32,23 @@ public class OrgService {
     private final DepartmentRepository departments;
     private final WorkCenterRepository workCenters;
     private final OrgScope scope;
+    private final AuditLog audit;
 
-    public OrgService(DepartmentRepository departments, WorkCenterRepository workCenters, OrgScope scope) {
+    public OrgService(DepartmentRepository departments, WorkCenterRepository workCenters, OrgScope scope,
+                      AuditLog audit) {
         this.departments = departments;
         this.workCenters = workCenters;
         this.scope = scope;
+        this.audit = audit;
     }
 
     /** A department in the caller's own business. Administrator only (CREATE_DEPARTMENT). */
     @Transactional
     public Department createDepartment(AppUser caller, String rawName) {
         requirePermission(caller, Permission.CREATE_DEPARTMENT);
-        return createDepartment(caller.getBusiness(), rawName);
+        Department created = createDepartment(caller.getBusiness(), rawName);
+        audit.record(caller, AuditAction.DEPARTMENT_CREATED, "Department \"" + created.getName() + "\".");
+        return created;
     }
 
     /**
@@ -57,7 +64,10 @@ public class OrgService {
         if (department == null || !scope.canAccessDepartment(caller, department)) {
             throw new DepartmentNotAllowedException();
         }
-        return createWorkCenter(caller.getBusiness(), department, rawName);
+        WorkCenter created = createWorkCenter(caller.getBusiness(), department, rawName);
+        audit.record(caller, AuditAction.WORK_CENTER_CREATED, "Work center \"" + created.getName()
+                + "\" in department \"" + department.getName() + "\".");
+        return created;
     }
 
     private static void requirePermission(AppUser caller, Permission permission) {

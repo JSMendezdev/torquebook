@@ -1,5 +1,7 @@
 package com.torquebook.tasks;
 
+import com.torquebook.domain.AuditAction;
+import com.torquebook.audit.AuditLog;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.MaintenanceRecord;
 import com.torquebook.domain.MaintenanceRecordRepository;
@@ -39,9 +41,11 @@ public class CompletionService {
     private final MaintenanceRecordRepository records;
     private final OrgScope scope;
     private final Clock clock;
+    private final AuditLog audit;
 
     public CompletionService(MaintenanceTaskService taskService, MaintenanceTaskRepository tasks,
-                             MaintenanceRecordRepository records, OrgScope scope, Clock clock) {
+                             MaintenanceRecordRepository records, OrgScope scope, Clock clock, AuditLog audit) {
+        this.audit = audit;
         this.taskService = taskService;
         this.tasks = tasks;
         this.records = records;
@@ -91,6 +95,7 @@ public class CompletionService {
             task.complete();
             tasks.saveAndFlush(task);
             scheduleNext(task, caller);
+            audit.record(caller, AuditAction.TASK_COMPLETED, MaintenanceTaskService.describe(task) + ".");
             return record;
         } catch (DataIntegrityViolationException e) {
             // Two requests racing past the status check: the unique constraint is the final guard.

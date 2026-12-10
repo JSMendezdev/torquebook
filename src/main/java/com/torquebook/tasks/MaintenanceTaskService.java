@@ -1,5 +1,7 @@
 package com.torquebook.tasks;
 
+import com.torquebook.domain.AuditAction;
+import com.torquebook.audit.AuditLog;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
 import com.torquebook.domain.Business;
@@ -59,10 +61,12 @@ public class MaintenanceTaskService {
     private final OrgScope scope;
     private final AppUserRepository users;
     private final Clock clock;
+    private final AuditLog audit;
 
     public MaintenanceTaskService(MaintenanceTaskRepository tasks, TaskCardRepository cards,
                                   EquipmentService equipment, OrgScope scope,
-                                  AppUserRepository users, Clock clock) {
+                                  AppUserRepository users, Clock clock, AuditLog audit) {
+        this.audit = audit;
         this.tasks = tasks;
         this.cards = cards;
         this.users = users;
@@ -103,13 +107,16 @@ public class MaintenanceTaskService {
         if (tasks.existsByEquipmentAndTaskCardAndStatus(machine, card, TaskStatus.OPEN)) {
             throw alreadyOpen(card);
         }
+        MaintenanceTask saved;
         try {
-            return tasks.saveAndFlush(new MaintenanceTask(machine, card, dueDate, caller, clock.instant()));
+            saved = tasks.saveAndFlush(new MaintenanceTask(machine, card, dueDate, caller, clock.instant()));
         } catch (DataIntegrityViolationException e) {
             // Two requests racing past the check above: the unique open_slot is the final guard.
             if (ConstraintErrors.violates(e, MaintenanceTask.UK_OPEN_SLOT)) throw alreadyOpen(card);
             throw e;
         }
+        audit.record(caller, AuditAction.TASK_SCHEDULED, describe(saved) + ", due " + dueDate + ".");
+        return saved;
     }
 
     private LocalDate parseDueDate(String raw) {
@@ -145,7 +152,15 @@ public class MaintenanceTaskService {
             throw new TaskRuleException("Only an open task can be cancelled.");
         }
         task.cancel("Cancelled by " + caller.getUsername());
-        return tasks.saveAndFlush(task);
+        MaintenanceTask saved = tasks.saveAndFlush(task);
+        audit.record(caller, AuditAction.TASK_CANCELLED, describe(saved) + ".");
+        return saved;
+    }
+
+    /** "Task 12: TC-001 on EQ-001", for the audit log. */
+    static String describe(MaintenanceTask task) {
+        return "Task " + task.getId() + ": " + task.getTaskCard().getCardCode() + " on "
+                + task.getEquipment().getEquipmentCode();
     }
 
     private void requirePermission(AppUser caller) {
@@ -186,7 +201,9 @@ public class MaintenanceTaskService {
                     + " of the machine's work center.");
         }
         task.assign(assignee, caller, clock.instant());
-        return tasks.saveAndFlush(task);
+        MaintenanceTask saved = tasks.saveAndFlush(task);
+        audit.record(caller, AuditAction.TASK_ASSIGNED, describe(saved) + " to " + assignee.getUsername() + ".");
+        return saved;
     }
 
     /** Removes the assignee of an OPEN task. Same role and scope as assigning. */
@@ -198,7 +215,9 @@ public class MaintenanceTaskService {
             throw new TaskRuleException("Only an open task can be unassigned.");
         }
         task.unassign();
-        return tasks.saveAndFlush(task);
+        MaintenanceTask saved = tasks.saveAndFlush(task);
+        audit.record(caller, AuditAction.TASK_UNASSIGNED, describe(saved) + ".");
+        return saved;
     }
 
     /** The people who can be given this task: id and name only, capped. Empty unless the caller may assign. */

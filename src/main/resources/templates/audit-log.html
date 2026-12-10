@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Audit log</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Audit log</h1>
+<p>Who did what, newest first: logins, failed logins, refused requests and every change to data.
+    Entries cannot be changed or deleted.</p>
+
+<!-- A GET form: filtering changes nothing, so the values travel in the address bar. -->
+<form th:action="@{/admin/audit}" method="get" id="audit-filter">
+    <label>Search <input type="text" name="q" th:value="${q}" maxlength="100" placeholder="username or detail"></label>
+    <label>Kind
+        <select name="action">
+            <option value="">Every kind</option>
+            <option th:each="a : ${actions}" th:value="${a.name()}" th:text="${a.label}"
+                    th:selected="${a.name() == action}">Logged in</option>
+        </select></label>
+    <button type="submit">Search</button>
+    <a th:if="${q != '' or action != ''}" th:href="@{/admin/audit}">Clear</a>
+</form>
+
+<table th:if="${page.totalElements > 0}" id="audit-events">
+    <tr><th>When</th><th>User</th><th>What</th><th>Detail</th></tr>
+    <tr th:each="e : ${page.content}">
+        <td th:text="${@appTime.format(e.occurredAt)}">2026-01-01 09:00</td>
+        <td th:text="${e.actorUsername}">user</td>
+        <td th:text="${e.action.label}">Logged in</td>
+        <td th:text="${e.detail}">Detail</td>
+    </tr>
+</table>
+<p th:if="${page.totalElements == 0}" class="empty" id="no-events">No entries found.</p>
+<p th:if="${page.totalElements > 0}" class="paging">
+    Page <span th:text="${page.number + 1}">1</span>
+    of <span th:text="${page.totalPages}">1</span>
+    (<span th:text="${page.totalElements}">0</span> total).
+    Times are in <span th:text="${@appTime.zone()}">zone</span>.
+</p>
+<p>
+    <a th:if="${page.hasPrevious()}" th:href="@{/admin/audit(q=${q}, action=${action}, page=${page.number - 1})}">Previous</a>
+    <a th:if="${page.hasNext()}" th:href="@{/admin/audit(q=${q}, action=${action}, page=${page.number + 1})}">Next</a>
+</p>
+</body>
+</html>

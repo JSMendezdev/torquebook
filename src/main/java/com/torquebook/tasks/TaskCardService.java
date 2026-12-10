@@ -1,5 +1,7 @@
 package com.torquebook.tasks;
 
+import com.torquebook.domain.AuditAction;
+import com.torquebook.audit.AuditLog;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Option;
 import com.torquebook.domain.TaskCard;
@@ -48,8 +50,11 @@ public class TaskCardService {
     private final TaskCardRepository cards;
     private final TaskCardRevisionRepository revisions;
     private final Clock clock;
+    private final AuditLog audit;
 
-    public TaskCardService(TaskCardRepository cards, TaskCardRevisionRepository revisions, Clock clock) {
+    public TaskCardService(TaskCardRepository cards, TaskCardRevisionRepository revisions, Clock clock,
+                           AuditLog audit) {
+        this.audit = audit;
         this.cards = cards;
         this.revisions = revisions;
         this.clock = clock;
@@ -85,12 +90,15 @@ public class TaskCardService {
         TaskCard card = new TaskCard(caller.getBusiness(), code, c.title(), c.appliesTo(), c.frequency(),
                 c.minutes(), c.tools(), c.materials(), c.safety());
         c.steps().forEach(card::addStep);
+        TaskCard saved;
         try {
-            return cards.saveAndFlush(card);
+            saved = cards.saveAndFlush(card);
         } catch (DataIntegrityViolationException e) {
             if (ConstraintErrors.violates(e, TaskCard.UK_CODE)) throw duplicate(code);
             throw e;
         }
+        audit.record(caller, AuditAction.TASK_CARD_CREATED, "Task card " + code + " \"" + c.title() + "\".");
+        return saved;
     }
 
     // ---------------- revising and retiring (Step 12) ----------------
@@ -115,7 +123,10 @@ public class TaskCardService {
             revisions.saveAndFlush(new TaskCardRevision(card, caller, clock.instant()));
             card.revise(c.title(), c.appliesTo(), c.frequency(), c.minutes(), c.tools(), c.materials(),
                     c.safety(), c.steps());
-            return cards.saveAndFlush(card);
+            TaskCard saved = cards.saveAndFlush(card);
+            audit.record(caller, AuditAction.TASK_CARD_REVISED, "Task card " + saved.getCardCode()
+                    + " is now revision " + saved.getRevision() + ".");
+            return saved;
         } catch (OptimisticLockingFailureException e) {
             throw changedMeanwhile();
         } catch (DataIntegrityViolationException e) {
@@ -131,6 +142,7 @@ public class TaskCardService {
         requireManage(caller);
         TaskCard card = requireFor(caller, id);
         card.retire();
+        audit.record(caller, AuditAction.TASK_CARD_RETIRED, "Task card " + card.getCardCode() + ".");
         return cards.saveAndFlush(card);
     }
 
@@ -139,6 +151,7 @@ public class TaskCardService {
         requireManage(caller);
         TaskCard card = requireFor(caller, id);
         card.reactivate();
+        audit.record(caller, AuditAction.TASK_CARD_REACTIVATED, "Task card " + card.getCardCode() + ".");
         return cards.saveAndFlush(card);
     }
 

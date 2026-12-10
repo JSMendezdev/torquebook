@@ -18,7 +18,8 @@ public enum Permission {
     MANAGE_TASK_CARDS("Create or revise a task card"),
     TRIGGER_INSPECTION("Trigger a quality inspection (post-MVP)"),
     RECORD_SPOT_CHECK("Record a spot check (post-MVP)"),
-    MANAGE_USERS("Manage user accounts and roles");
+    MANAGE_USERS("Manage user accounts and roles"),
+    VIEW_AUDIT_LOG("View the audit log (Administrator only; added in step 14)");
 
     private final String label;
 

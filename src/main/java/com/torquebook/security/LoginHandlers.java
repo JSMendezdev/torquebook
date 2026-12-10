@@ -1,5 +1,6 @@
 package com.torquebook.security;
 
+import com.torquebook.audit.AuditLog;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,10 +23,12 @@ public final class LoginHandlers {
     /** Wrong password or unknown username: count it. A refusal because of a lock is not counted. */
     public static class CountingFailureHandler extends SimpleUrlAuthenticationFailureHandler {
         private final LoginAttempts attempts;
+        private final AuditLog audit;
 
-        public CountingFailureHandler(LoginAttempts attempts) {
+        public CountingFailureHandler(LoginAttempts attempts, AuditLog audit) {
             super("/login?error");
             this.attempts = attempts;
+            this.audit = audit;
         }
 
         @Override
@@ -33,6 +36,7 @@ public final class LoginHandlers {
                                             AuthenticationException exception) throws IOException, ServletException {
             if (exception instanceof BadCredentialsException) {
                 attempts.recordFailure(request.getParameter("username"));
+                audit.loginFailed(request.getParameter("username"));   // Step 14
             }
             super.onAuthenticationFailure(request, response, exception);
         }
@@ -41,17 +45,20 @@ public final class LoginHandlers {
     /** A successful login clears the count, then always goes to the dashboard. */
     public static class ResettingSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         private final LoginAttempts attempts;
+        private final AuditLog audit;
 
-        public ResettingSuccessHandler(LoginAttempts attempts) {
+        public ResettingSuccessHandler(LoginAttempts attempts, AuditLog audit) {
             super("/dashboard");
             setAlwaysUseDefaultTargetUrl(true);
             this.attempts = attempts;
+            this.audit = audit;
         }
 
         @Override
         public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                             Authentication authentication) throws IOException, ServletException {
             attempts.recordSuccess(authentication.getName());
+            audit.loginSucceeded(authentication.getName());   // Step 14
             super.onAuthenticationSuccess(request, response, authentication);
         }
     }

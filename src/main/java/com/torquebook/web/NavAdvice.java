@@ -20,7 +20,7 @@ public class NavAdvice {
 
     /** What the header shows. Null when nobody is logged in (the login page has no header). */
     public record Nav(String username, boolean canViewOrg, boolean canViewEquipment,
-                      boolean canSeeAdminPage) {
+                      boolean canSeeAdminPage, boolean canSeeAuditLog) {
     }
 
     @ModelAttribute("nav")
@@ -32,6 +32,7 @@ public class NavAdvice {
                 .map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
         boolean org = has.contains("VIEW_ORG_WIDE") || has.contains("VIEW_DEPARTMENT")
                 || has.contains("VIEW_WORK_CENTER");
-        return new Nav(auth.getName(), org, has.contains("VIEW_EQUIPMENT"), has.contains("MANAGE_USERS"));
+        return new Nav(auth.getName(), org, has.contains("VIEW_EQUIPMENT"), has.contains("MANAGE_USERS"),
+                has.contains("VIEW_AUDIT_LOG"));
     }
 }

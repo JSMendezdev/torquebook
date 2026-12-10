@@ -1,5 +1,7 @@
 package com.torquebook.equipment;
 
+import com.torquebook.domain.AuditAction;
+import com.torquebook.audit.AuditLog;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Business;
 import com.torquebook.domain.Equipment;
@@ -38,9 +40,11 @@ public class EquipmentService {
     private final WorkCenterRepository workCenters;
     private final OrgScope scope;
     private final OpenTaskGuard openTasks;
+    private final AuditLog audit;
 
     public EquipmentService(EquipmentRepository equipment, WorkCenterRepository workCenters,
-                            OrgScope scope, OpenTaskGuard openTasks) {
+                            OrgScope scope, OpenTaskGuard openTasks, AuditLog audit) {
+        this.audit = audit;
         this.equipment = equipment;
         this.workCenters = workCenters;
         this.scope = scope;
@@ -122,7 +126,10 @@ public class EquipmentService {
     public Equipment register(AppUser caller, Long workCenterId, EquipmentInput input) {
         requirePermission(caller, Permission.REGISTER_EQUIPMENT);
         WorkCenter workCenter = requireWorkCenterInScope(caller, workCenterId);
-        return create(caller.getBusiness(), workCenter, input);
+        Equipment created = create(caller.getBusiness(), workCenter, input);
+        audit.record(caller, AuditAction.EQUIPMENT_REGISTERED, "Equipment " + created.getEquipmentCode() + " \""
+                + created.getName() + "\" in work center \"" + workCenter.getName() + "\".");
+        return created;
     }
 
     /**
@@ -166,11 +173,15 @@ public class EquipmentService {
             throw duplicateCode(code);
         }
         e.applyEdit(target, name, code, manufacturer, model, serial, status);
+        Equipment saved;
         try {
-            return equipment.saveAndFlush(e);
+            saved = equipment.saveAndFlush(e);
         } catch (DataIntegrityViolationException ex) {
             throw translate(ex, code);
         }
+        audit.record(caller, AuditAction.EQUIPMENT_EDITED, "Equipment " + code + " \"" + name + "\", status "
+                + status.name() + (moving ? ", moved to work center \"" + target.getName() + "\"." : "."));
+        return saved;
     }
 
     /**
@@ -191,6 +202,8 @@ public class EquipmentService {
         e.retire();
         Equipment retired = equipment.saveAndFlush(e);
         int cancelled = openTasks.cancelAllFor(retired, "Equipment retired");
+        audit.record(caller, AuditAction.EQUIPMENT_RETIRED, "Equipment " + retired.getEquipmentCode() + " \""
+                + retired.getName() + "\"; open tasks cancelled: " + cancelled + ".");
         return new RetireResult(retired, cancelled);
     }
 

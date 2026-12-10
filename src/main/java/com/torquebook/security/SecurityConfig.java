@@ -1,5 +1,6 @@
 package com.torquebook.security;
 
+import com.torquebook.audit.AuditLog;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -26,7 +27,7 @@ public class SecurityConfig {
             + " frame-ancestors 'none'";
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, LoginAttempts attempts) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, LoginAttempts attempts, AuditLog audit) throws Exception {
         http
             // Spring Security's default headers (no framing, no MIME sniffing, no caching) stay on;
             // these two are added (security review B5).
@@ -39,9 +40,11 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 // Count failed logins and lock a username after too many (security review C1).
-                .successHandler(new LoginHandlers.ResettingSuccessHandler(attempts))
-                .failureHandler(new LoginHandlers.CountingFailureHandler(attempts))
+                .successHandler(new LoginHandlers.ResettingSuccessHandler(attempts, audit))
+                .failureHandler(new LoginHandlers.CountingFailureHandler(attempts, audit))
                 .permitAll())
+            // Step 14: every refusal of a logged-in user (403) is written to the audit log.
+            .exceptionHandling(denied -> denied.accessDeniedHandler(new AuditingAccessDeniedHandler(audit)))
             // Logout (security review C3): a POST with a CSRF token (Spring's default) that ends
             // the session on the server, forgets the login and tells the browser to delete the
             // cookie. Spring also gives a NEW session id at every login (session fixation

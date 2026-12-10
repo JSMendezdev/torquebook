@@ -17,6 +17,7 @@
     | <a th:href="@{/task-cards}">Task cards</a>
     | <a th:href="@{/history}">History</a>
     <th:block th:if="${nav.canSeeAdminPage}">| <a th:href="@{/admin/users}">Users</a></th:block>
+    <th:block th:if="${nav.canSeeAuditLog}">| <a th:href="@{/admin/audit}">Audit log</a></th:block>
     | Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
     (<a th:href="@{/account/password}">Change password</a>)
     <form th:action="@{/logout}" method="post" style="display:inline">
