@@ -50,6 +50,7 @@ class RealRequestRenderingTests {
         List<String> urls = new ArrayList<>(List.of(
                 "/dashboard", "/org", "/org/departments", "/org/work-centers", "/org/people",
                 "/equipment", "/equipment?show=all&q=eq", "/equipment/" + machine,
+                "/equipment/" + machine + "/history",
                 "/task-cards", "/task-cards/" + card,
                 "/tasks", "/tasks?show=all&q=eq", "/tasks/" + task, "/tasks/mine"));
         return urls;
@@ -69,7 +70,7 @@ class RealRequestRenderingTests {
     @WithUserDetails("demo.admin")
     void everyPageRendersForTheAdministrator() throws Exception {
         List<String> urls = everyPage("eq-002");
-        Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));
+        Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));   // urls.get(7) is "/equipment/{id}"
         Long supervisorId = users.findByUsername("demo.supervisor").orElseThrow().getId();
         Long adminId = users.findByUsername("demo.admin").orElseThrow().getId();
         urls.addAll(List.of("/admin/users", "/admin/users?q=demo", "/admin/users/new",
@@ -83,7 +84,7 @@ class RealRequestRenderingTests {
     @WithUserDetails("demo.manager")
     void everyPageRendersForTheDepartmentManager() throws Exception {
         List<String> urls = everyPage("eq-004");   // Bay B, in the manager's department
-        Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));
+        Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));   // urls.get(7) is "/equipment/{id}"
         urls.addAll(List.of("/equipment/new", "/equipment/" + machine + "/edit", "/tasks/new?equipmentId=" + machine));
         allRender(urls);
     }
@@ -92,7 +93,7 @@ class RealRequestRenderingTests {
     @WithUserDetails("demo.supervisor")
     void everyPageRendersForTheSupervisor() throws Exception {
         List<String> urls = everyPage("eq-001");   // Bay A, the supervisor's work center
-        Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));
+        Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));   // urls.get(7) is "/equipment/{id}"
         urls.add("/tasks/new?equipmentId=" + machine);
         allRender(urls);
     }
@@ -163,6 +164,12 @@ class RealRequestRenderingTests {
             for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor", "demo.tech")) {
                 for (String url : List.of("/tasks/" + task, "/tasks?show=completed", "/tasks/mine?show=completed", "/dashboard",
                         "/history", "/history?q=eq&from=2000-01-01&to=2999-12-31", "/history?from=bad")) {
+                    renderAs(who, url);
+                }
+            }
+            // Step 10: the machine's own history, for the roles that may open the machine.
+            for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor")) {
+                for (String url : List.of("/equipment/" + machine + "/history", "/equipment/" + machine + "/history?q=tc")) {
                     renderAs(who, url);
                 }
             }

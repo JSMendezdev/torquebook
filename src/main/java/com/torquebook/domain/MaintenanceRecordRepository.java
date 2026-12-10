@@ -35,9 +35,11 @@ public interface MaintenanceRecordRepository extends Repository<MaintenanceRecor
 
     // ---- maintenance history (Step 8): one query per scope level, newest first ----
     // The date range and the search are in the WHERE clause. Search matches the machine code
-    // or name AS RECORDED, or the card code, ignoring letter case.
+    // or name AS RECORDED, or the card code, ignoring letter case. equipmentId is optional
+    // (Step 10): null means "every machine", a number narrows the list to that one machine.
 
     String HISTORY = " and r.completedAt >= :from and r.completedAt < :before"
+            + " and (:equipmentId is null or r.equipment.id = :equipmentId)"
             + " and (lower(r.equipmentCode) like :pattern escape '!' or lower(r.equipmentName) like :pattern escape '!'"
             + " or lower(r.cardCode) like :pattern escape '!')";
 
@@ -45,6 +47,7 @@ public interface MaintenanceRecordRepository extends Repository<MaintenanceRecor
     @Query("select r from MaintenanceRecord r where r.business = :business" + HISTORY)
     Page<MaintenanceRecord> historyInBusiness(@Param("business") Business business,
                                               @Param("from") Instant from, @Param("before") Instant before,
+                                              @Param("equipmentId") Long equipmentId,
                                               @Param("pattern") String pattern, Pageable pageable);
 
     @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
@@ -53,6 +56,7 @@ public interface MaintenanceRecordRepository extends Repository<MaintenanceRecor
     Page<MaintenanceRecord> historyInDepartment(@Param("business") Business business,
                                                 @Param("department") Department department,
                                                 @Param("from") Instant from, @Param("before") Instant before,
+                                                @Param("equipmentId") Long equipmentId,
                                                 @Param("pattern") String pattern, Pageable pageable);
 
     @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
@@ -61,6 +65,7 @@ public interface MaintenanceRecordRepository extends Repository<MaintenanceRecor
     Page<MaintenanceRecord> historyInWorkCenter(@Param("business") Business business,
                                                 @Param("workCenter") WorkCenter workCenter,
                                                 @Param("from") Instant from, @Param("before") Instant before,
+                                                @Param("equipmentId") Long equipmentId,
                                                 @Param("pattern") String pattern, Pageable pageable);
 
     @EntityGraph(attributePaths = {"workCenter", "workCenter.department", "completedBy"})
@@ -69,6 +74,7 @@ public interface MaintenanceRecordRepository extends Repository<MaintenanceRecor
     Page<MaintenanceRecord> historyCompletedBy(@Param("business") Business business,
                                                @Param("user") AppUser user,
                                                @Param("from") Instant from, @Param("before") Instant before,
+                                               @Param("equipmentId") Long equipmentId,
                                                @Param("pattern") String pattern, Pageable pageable);
 
     /** One record of a business. Everything its page shows is fetched here (see docs/ERRORS.md). */

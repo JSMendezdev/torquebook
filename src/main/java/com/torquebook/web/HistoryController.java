@@ -1,6 +1,8 @@
 package com.torquebook.web;
 
 import com.torquebook.domain.AppUser;
+import com.torquebook.domain.Equipment;
+import com.torquebook.equipment.EquipmentService;
 import com.torquebook.domain.MaintenanceRecord;
 import com.torquebook.history.HistoryFilterException;
 import com.torquebook.history.HistoryService;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * Step 8: maintenance history pages. Read-only: this controller has no POST routes, so
+ * Step 8: maintenance history pages (and Step 10: one machine's history). Read-only: this controller has no POST routes, so
  * nothing here can change or delete a record. Every logged-in user may open the pages;
  * HistoryService decides which records they see and answers 404 for anything else.
  */
@@ -25,8 +27,11 @@ public class HistoryController {
     private final HistoryService history;
     private final MaintenanceTaskService tasks;
     private final CurrentUser currentUser;
+    private final EquipmentService equipment;
 
-    public HistoryController(HistoryService history, MaintenanceTaskService tasks, CurrentUser currentUser) {
+    public HistoryController(HistoryService history, MaintenanceTaskService tasks, CurrentUser currentUser,
+                             EquipmentService equipment) {
+        this.equipment = equipment;
         this.history = history;
         this.tasks = tasks;
         this.currentUser = currentUser;
@@ -40,13 +45,39 @@ public class HistoryController {
                 @RequestParam(defaultValue = "0") int page,
                 Principal principal, Model model) {
         AppUser me = currentUser.require(principal);
+        return listPage(model, me, null, q, from, to, page);
+    }
+
+    /**
+     * Step 10: the history of one machine. Two checks: the machine must be one this user may
+     * see (404 otherwise, exactly like the machine's own page), and the records are then
+     * limited by the user's history scope, exactly like the main list.
+     */
+    @PreAuthorize("hasAuthority('VIEW_EQUIPMENT')")
+    @GetMapping("/equipment/{id:[0-9]{1,18}}/history")
+    String forEquipment(@PathVariable Long id,
+                        @RequestParam(defaultValue = "") String q,
+                        @RequestParam(defaultValue = "") String from,
+                        @RequestParam(defaultValue = "") String to,
+                        @RequestParam(defaultValue = "0") int page,
+                        Principal principal, Model model) {
+        AppUser me = currentUser.require(principal);
+        Equipment machine = equipment.requireVisibleTo(me, id); // 404 if out of scope
+        return listPage(model, me, machine, q, from, to, page);
+    }
+
+    /** Fills the list page; machine is null for the main history list. */
+    private String listPage(Model model, AppUser me, Equipment machine, String q, String from, String to, int page) {
         Page<MaintenanceRecord> result;
         try {
-            result = history.listVisibleTo(me, q, from, to, page);
+            result = machine == null ? history.listVisibleTo(me, q, from, to, page)
+                    : history.listForEquipment(me, machine, q, from, to, page);
         } catch (HistoryFilterException e) {
             model.addAttribute("error", e.getMessage());
             result = Page.empty();
         }
+        model.addAttribute("machine", machine);
+        model.addAttribute("path", machine == null ? "/history" : "/equipment/" + machine.getId() + "/history");
         HistoryService.Filter f = HistoryService.cleanFilter(q, from, to);
         model.addAttribute("page", result);
         model.addAttribute("q", f.q());

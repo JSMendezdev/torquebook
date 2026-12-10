@@ -2,6 +2,7 @@ package com.torquebook.history;
 
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Business;
+import com.torquebook.domain.Equipment;
 import com.torquebook.domain.MaintenanceRecord;
 import com.torquebook.domain.MaintenanceRecordRepository;
 import com.torquebook.org.OrgScope;
@@ -61,6 +62,23 @@ public class HistoryService {
      */
     @Transactional(readOnly = true)
     public Page<MaintenanceRecord> listVisibleTo(AppUser user, String search, String fromRaw, String toRaw, int page) {
+        return listVisibleTo(user, null, search, fromRaw, toRaw, page);
+    }
+
+    /**
+     * Step 10: the same list narrowed to one machine. The machine only NARROWS the list: the
+     * user's history scope still applies, so a Supervisor does not see records made in another
+     * work center before the machine moved, and a Technician sees only their own work.
+     * The caller must already have checked that the user may see the machine itself.
+     */
+    @Transactional(readOnly = true)
+    public Page<MaintenanceRecord> listForEquipment(AppUser user, Equipment machine, String search,
+                                                    String fromRaw, String toRaw, int page) {
+        return listVisibleTo(user, machine.getId(), search, fromRaw, toRaw, page);
+    }
+
+    private Page<MaintenanceRecord> listVisibleTo(AppUser user, Long equipmentId, String search,
+                                                  String fromRaw, String toRaw, int page) {
         LocalDate from = parseDate(fromRaw, "From");
         LocalDate to = parseDate(toRaw, "To");
         if (from != null && to != null && from.isAfter(to)) {
@@ -73,17 +91,17 @@ public class HistoryService {
         Pageable p = Paging.page(page, NEWEST_FIRST);
         Business business = user.getBusiness();
         if (has(user, Permission.VIEW_ORG_WIDE)) {
-            return records.historyInBusiness(business, start, before, pattern, p);
+            return records.historyInBusiness(business, start, before, equipmentId, pattern, p);
         }
         if (has(user, Permission.VIEW_DEPARTMENT)) {
             return user.getDepartment() == null ? Page.empty(p)
-                    : records.historyInDepartment(business, user.getDepartment(), start, before, pattern, p);
+                    : records.historyInDepartment(business, user.getDepartment(), start, before, equipmentId, pattern, p);
         }
         if (has(user, Permission.VIEW_WORK_CENTER)) {
             return user.getWorkCenter() == null ? Page.empty(p)
-                    : records.historyInWorkCenter(business, user.getWorkCenter(), start, before, pattern, p);
+                    : records.historyInWorkCenter(business, user.getWorkCenter(), start, before, equipmentId, pattern, p);
         }
-        return records.historyCompletedBy(business, user, start, before, pattern, p);   // Technician
+        return records.historyCompletedBy(business, user, start, before, equipmentId, pattern, p);   // Technician
     }
 
     /**
