@@ -172,7 +172,8 @@ class CompletionServiceTests extends TaskTestBase {
         String title = tc001.getTitle();
         int revision = tc001.getRevision();
         completion.complete(tech, mine.getId(), null);
-        completion.complete(supervisor, sameBayUnassigned.getId(), null);   // the compressor now has no open task
+        completion.complete(supervisor, sameBayUnassigned.getId(), null);
+        cancelNextTasks();                                                   // the compressor now has no open task
         em.flush();
         // Later the card is revised and the machine moves to Bay B.
         jdbc.update("UPDATE task_card SET title = 'Rewritten Title', revision = revision + 1 WHERE id = ?", tc001.getId());
@@ -227,12 +228,14 @@ class CompletionServiceTests extends TaskTestBase {
     }
 
     @Test
-    void completingFreesTheSlotButNothingIsScheduledAutomatically() {
+    void completingSchedulesTheNextTaskSoTheCardCannotBeScheduledTwice() {
         completion.complete(tech, mine.getId(), null);
-        // No automatic next task (post-MVP): the machine has no open task for this card now.
-        assertThat(tasks.existsByEquipmentAndTaskCardAndStatus(compressor, tc001, TaskStatus.OPEN)).isFalse();
-        assertThat(tasks.count()).isEqualTo(6);
-        // The same card can be scheduled again by hand.
+        // Step 11: the next task took the freed slot (details in NextTaskTests).
+        assertThat(tasks.existsByEquipmentAndTaskCardAndStatus(compressor, tc001, TaskStatus.OPEN)).isTrue();
+        assertThat(tasks.count()).isEqualTo(7);
+        assertThatThrownBy(() -> scheduled(compressor, tc001, 30)).isInstanceOf(TaskRuleException.class);
+        // Once that follow-up is cancelled, the card can be scheduled by hand again.
+        cancelNextTasks();
         assertThat(scheduled(compressor, tc001, 30).isOpen()).isTrue();
     }
 

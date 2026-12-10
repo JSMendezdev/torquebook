@@ -57,6 +57,19 @@ public abstract class TaskTestBase extends EquipmentTestBase {
         return taskService.schedule(admin, machine.getId(), card.getId(), inDays(dueInDays));
     }
 
+    /**
+     * Step 11 creates the next task automatically at every completion. Tests that then move
+     * the machine, or schedule the same card again by hand, first clear those follow-ups away.
+     */
+    protected void cancelNextTasks() {
+        for (MaintenanceTask t : tasks.findAll()) {
+            if (t.isOpen() && t.getGeneratedFromId() != null) {
+                t.cancel("cancelled by a test");
+                tasks.saveAndFlush(t);
+            }
+        }
+    }
+
     /** A task in the other business, written straight to the database. */
     protected MaintenanceTask foreignTask() {
         return tasks.saveAndFlush(new MaintenanceTask(foreignLathe, foreignCard, today.plusDays(3),

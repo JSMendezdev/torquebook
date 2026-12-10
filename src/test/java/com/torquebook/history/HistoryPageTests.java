@@ -168,6 +168,7 @@ class HistoryPageTests extends TaskTestBase {
         as("demo.tech", "/history/" + rA.getId()).andExpect(content().string(containsString("id=\"task-link\"")));
         // After the compressor moves to Bay B, the Bay A supervisor still sees the record but
         // can no longer open the task, which follows the machine.
+        cancelNextTasks();
         service.update(admin, compressor.getId(), bayB.getId(),
                 new EquipmentInput(compressor.getName(), compressor.getEquipmentCode(), null, null, null), "ACTIVE");
         em.flush();
@@ -237,6 +238,7 @@ class HistoryPageTests extends TaskTestBase {
         for (int i = 0; i < 30; i++) {
             MaintenanceTask t = scheduled(compressor, tc004, 1);
             completion.complete(supervisor, t.getId(), null);
+            cancelNextTasks();   // so the same card can be scheduled again in the next round
         }
         mvc.perform(get("/history").param("q", "eq-001")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<span>32</span> total")))

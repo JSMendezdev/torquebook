@@ -105,6 +105,7 @@ class EquipmentHistoryPageTests extends TaskTestBase {
 
     @Test
     void afterAMachineMovesTheNewSupervisorSeesTheMachineButNotItsOldRecords() throws Exception {
+        cancelNextTasks();   // a machine with open tasks cannot move
         service.update(admin, compressor.getId(), bayB.getId(),
                 new EquipmentInput(compressor.getName(), compressor.getEquipmentCode(), null, null, null), "ACTIVE");
         em.flush();

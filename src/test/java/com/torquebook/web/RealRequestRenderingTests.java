@@ -167,6 +167,12 @@ class RealRequestRenderingTests {
                     renderAs(who, url);
                 }
             }
+            // Step 11: the task that was scheduled automatically, which links back to this one.
+            Long next = tasks.findByGeneratedFromAndBusiness(tasks.findById(task).orElseThrow(), admin.getBusiness())
+                    .orElseThrow().getId();
+            for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor")) {
+                renderAs(who, "/tasks/" + next);
+            }
             // Step 10: the machine's own history, for the roles that may open the machine.
             for (String who : List.of("demo.admin", "demo.manager", "demo.supervisor")) {
                 for (String url : List.of("/equipment/" + machine + "/history", "/equipment/" + machine + "/history?q=tc")) {
@@ -174,6 +180,7 @@ class RealRequestRenderingTests {
                 }
             }
         } finally {
+            jdbc.update("DELETE FROM maintenance_task WHERE generated_from_task_id = ?", task);
             jdbc.update("DELETE FROM maintenance_record WHERE maintenance_task_id = ?", task);
             jdbc.update("DELETE FROM maintenance_task WHERE id = ?", task);
         }

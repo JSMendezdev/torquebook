@@ -31,6 +31,8 @@
         <textarea id="notes" name="notes" rows="6" cols="70" maxlength="2000" th:text="${notes}"></textarea></p>
     <p>This records that <strong id="signer" th:text="${me.displayName}">Name</strong> completed all the steps now.
         A completion record cannot be changed afterwards.</p>
+    <p id="next-note" th:if="${card.active}">The next <span th:text="${#strings.toLowerCase(card.frequency.label)}">weekly</span>
+        task for this machine will be scheduled automatically, counted from today.</p>
     <p><button type="submit">Record completion</button></p>
 </form>
 

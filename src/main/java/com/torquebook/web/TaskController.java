@@ -108,6 +108,8 @@ public class TaskController {
         // The history follows the record's own work center, which may differ from the task's
         // current scope, so the link is shown only when the history page would open.
         model.addAttribute("canOpenRecord", record != null && history.canSee(me, record));
+        // Step 11: the task that followed this one automatically, if the user may see it.
+        model.addAttribute("nextTask", record == null ? null : completion.nextTaskAfter(me, task).orElse(null));
         return "task-detail";
     }
 
@@ -235,7 +237,9 @@ public class TaskController {
         try {
             // The service re-checks the role, the scope, the status and the notes; 404 if out of scope.
             completion.complete(me, id, notes);
-            flash.addFlashAttribute("message", "Completion recorded.");
+            String next = completion.nextTaskAfter(me, tasks.requireVisibleTo(me, id))
+                    .map(t -> " The next one is scheduled for " + t.getDueDate() + ".").orElse("");
+            flash.addFlashAttribute("message", "Completion recorded." + next);
             return "redirect:/tasks/" + id;
         } catch (TaskRuleException e) {
             MaintenanceTask task = completion.requireCompletable(me, id);

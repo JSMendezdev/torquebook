@@ -23,6 +23,9 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
 
     long countByEquipmentAndStatus(Equipment equipment, TaskStatus status);
 
+    /** The task that was created automatically when this one was completed, if any (Step 11). */
+    Optional<MaintenanceTask> findByGeneratedFromAndBusiness(MaintenanceTask generatedFrom, Business business);
+
     // The detail page shows who scheduled the task, so createdBy is fetched here too. With an
     // @EntityGraph, anything NOT listed is left unloaded, and the page is drawn after the
     // database session has closed (open-in-view is off), so it could not be loaded later.

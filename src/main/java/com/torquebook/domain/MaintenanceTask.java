@@ -3,6 +3,7 @@ package com.torquebook.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -40,6 +41,7 @@ import org.hibernate.annotations.Check;
             @Index(name = "idx_task_business_status_due", columnList = "business_id, status, due_date"),
             @Index(name = "idx_task_equipment", columnList = "equipment_id"),
             @Index(name = "idx_task_card", columnList = "task_card_id"),
+            @Index(name = "idx_task_generated_from", columnList = "generated_from_task_id"),
             // "My tasks": the tasks of one assignee, by status, soonest due first.
             @Index(name = "idx_task_assignee", columnList = "assigned_to_user_id, status, due_date")
         })
@@ -97,6 +99,15 @@ public class MaintenanceTask {
     @Column(name = "assigned_at")
     private Instant assignedAt;
 
+    /**
+     * Step 11: the completed task this one was created from automatically, or NULL for a task
+     * somebody scheduled by hand. LAZY: the earlier task is not loaded unless asked for,
+     * otherwise opening one task would load its whole chain of predecessors.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "generated_from_task_id")
+    private MaintenanceTask generatedFrom;
+
     @Version
     private long version;
 
@@ -112,6 +123,18 @@ public class MaintenanceTask {
         this.createdBy = createdBy;
         this.createdAt = createdAt;
         this.openSlot = slotFor(equipment, taskCard);
+    }
+
+    /**
+     * The next task after a completed one: same machine and card, new due date, nobody
+     * assigned yet. "createdBy" is the person whose sign-off caused it.
+     */
+    public static MaintenanceTask followUp(MaintenanceTask completed, LocalDate dueDate,
+                                           AppUser completedBy, Instant createdAt) {
+        MaintenanceTask next = new MaintenanceTask(completed.equipment, completed.taskCard, dueDate,
+                completedBy, createdAt);
+        next.generatedFrom = completed;
+        return next;
     }
 
     public static String slotFor(Equipment equipment, TaskCard taskCard) {
@@ -180,4 +203,7 @@ public class MaintenanceTask {
     public Instant getAssignedAt() { return assignedAt; }
     public AppUser getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
+
+    /** The id of the task this one followed automatically, or null. Reading only the id loads nothing. */
+    public Long getGeneratedFromId() { return generatedFrom == null ? null : generatedFrom.getId(); }
 }

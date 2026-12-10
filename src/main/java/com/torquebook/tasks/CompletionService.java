@@ -5,12 +5,14 @@ import com.torquebook.domain.MaintenanceRecord;
 import com.torquebook.domain.MaintenanceRecordRepository;
 import com.torquebook.domain.MaintenanceTask;
 import com.torquebook.domain.MaintenanceTaskRepository;
+import com.torquebook.domain.TaskCard;
 import com.torquebook.domain.TaskStatus;
 import com.torquebook.org.ConstraintErrors;
 import com.torquebook.org.OrgScope;
 import com.torquebook.security.Permission;
 import com.torquebook.security.RolePermissions;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -57,9 +59,11 @@ public class CompletionService {
      * Who completed it and when come from the stored account and the server clock, never from
      * the form.
      *
-     * ATOMIC: Transactional makes the two writes (insert the record, mark the task COMPLETED)
-     * one unit. If either fails, the database rolls both back: there is never a record
-     * without a completed task, or a completed task without a record.
+     * ATOMIC: Transactional makes the three writes (insert the record, mark the task COMPLETED,
+     * create the next task) one unit. If any fails, the database rolls all back: there is
+     * never a record without a completed task, or a completed task without a record.
+     *
+     * NEXT TASK (Step 11): see scheduleNext.
      *
      * SUBMITTING TWICE: a second click normally finds the task already COMPLETED (check 4).
      * If two requests arrive at the same moment and both pass check 4, two database rules
@@ -86,6 +90,7 @@ public class CompletionService {
             MaintenanceRecord record = records.saveAndFlush(new MaintenanceRecord(task, caller, clock.instant(), notes));
             task.complete();
             tasks.saveAndFlush(task);
+            scheduleNext(task, caller);
             return record;
         } catch (DataIntegrityViolationException e) {
             // Two requests racing past the status check: the unique constraint is the final guard.
@@ -95,6 +100,34 @@ public class CompletionService {
             // Somebody else changed the task between our read and our save.
             throw new TaskRuleException("This task was changed by someone else just now. Open it again.");
         }
+    }
+
+    /**
+     * Step 11: creates the next task for the same machine and card, due one interval of the
+     * card's frequency after today (the day the work was done). It starts unassigned, so the
+     * Supervisor decides who gets it. Skipped when the card has been retired.
+     *
+     * No permission check here on purpose: a Technician may not schedule maintenance by hand,
+     * but the next task is a consequence of their sign-off, not a choice they make. Whoever
+     * holds SCHEDULE_MAINTENANCE can still cancel it.
+     *
+     * Completing the task freed its "one open task per machine and card" slot a moment ago, in
+     * this same transaction, so the new task can take it.
+     */
+    private void scheduleNext(MaintenanceTask completed, AppUser completedBy) {
+        TaskCard card = completed.getTaskCard();
+        if (!card.isActive()) {
+            return;
+        }
+        LocalDate due = card.getFrequency().nextAfter(LocalDate.now(clock));
+        tasks.saveAndFlush(MaintenanceTask.followUp(completed, due, completedBy, clock.instant()));
+    }
+
+    /** The task created automatically when this one was completed, if this user may see it. */
+    @Transactional(readOnly = true)
+    public Optional<MaintenanceTask> nextTaskAfter(AppUser user, MaintenanceTask completed) {
+        return tasks.findByGeneratedFromAndBusiness(completed, user.getBusiness())
+                .filter(next -> taskService.canSee(user, next));
     }
 
     /**

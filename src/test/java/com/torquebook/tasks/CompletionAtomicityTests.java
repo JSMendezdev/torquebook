@@ -59,4 +59,30 @@ class CompletionAtomicityTests {
         assertThat(records.countByMaintenanceTask(task)).isZero();
         assertThat(tasks.findById(task.getId()).orElseThrow().getStatus()).isEqualTo(TaskStatus.OPEN);
     }
+
+    /**
+     * Step 11: the next task is part of the same unit. Here the record is inserted and the
+     * task is marked COMPLETED, and only then does creating the NEXT task fail. Everything
+     * must be rolled back: no record, and the task is OPEN again.
+     */
+    @Test
+    void ifCreatingTheNextTaskFailsTheCompletionIsRolledBackToo() {
+        AppUser admin = users.findByUsername("demo.admin").orElseThrow();
+        Equipment compressor = equipment.findByBusinessAndCodeKey(admin.getBusiness(), "eq-001").orElseThrow();
+        Long cardId = cards.findByBusinessAndCodeKey(admin.getBusiness(), "tc-004").orElseThrow().getId();
+        MaintenanceTask task = taskService.schedule(admin, compressor.getId(), cardId,
+                taskService.today().plusDays(4).toString());
+        long before = records.count();
+        long tasksBefore = tasks.count();
+
+        doThrow(new IllegalStateException("simulated failure while creating the next task"))
+                .when(tasks).saveAndFlush(org.mockito.ArgumentMatchers.argThat(t -> t != null && t.getGeneratedFromId() != null));
+
+        assertThatThrownBy(() -> completion.complete(admin, task.getId(), "should be rolled back"))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(records.count()).isEqualTo(before);
+        assertThat(tasks.count()).isEqualTo(tasksBefore);
+        assertThat(tasks.findById(task.getId()).orElseThrow().getStatus()).isEqualTo(TaskStatus.OPEN);
+    }
 }

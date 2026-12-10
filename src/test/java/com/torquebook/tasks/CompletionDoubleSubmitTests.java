@@ -80,10 +80,16 @@ class CompletionDoubleSubmitTests {
                 assertThat(outcome).as("round %s", round).containsExactlyInAnyOrder("ok", "refused");
                 assertThat(records.countByMaintenanceTask(task)).as("round %s", round).isEqualTo(1);
                 assertThat(tasks.findById(task.getId()).orElseThrow().getStatus()).isEqualTo(TaskStatus.COMPLETED);
+                // Step 11: the two racing sign-offs must also produce exactly ONE next task.
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM maintenance_task WHERE generated_from_task_id = ?",
+                        Long.class, task.getId())).as("round %s", round).isEqualTo(1);
+                // Remove it so the next round can schedule the same card again.
+                jdbc.update("DELETE FROM maintenance_task WHERE generated_from_task_id = ?", task.getId());
             }
         } finally {
             pool.shutdownNow();
             for (Long id : created) {
+                jdbc.update("DELETE FROM maintenance_task WHERE generated_from_task_id = ?", id);
                 jdbc.update("DELETE FROM maintenance_record WHERE maintenance_task_id = ?", id);
                 jdbc.update("DELETE FROM maintenance_task WHERE id = ?", id);
             }

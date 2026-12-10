@@ -198,7 +198,8 @@ class DashboardTests extends TaskTestBase {
         AppUser supB = users.save(new AppUser(demo, "sup.b", "h", "Sup BayB", Role.WORK_CENTER_SUPERVISOR,
                 bayB.getDepartment(), bayB));
         completion.complete(tech, a1.getId(), null);
-        completion.complete(supervisor, a2.getId(), null);     // the compressor now has no open task
+        completion.complete(supervisor, a2.getId(), null);
+        cancelNextTasks();                                     // the compressor now has no open task
         service.update(admin, compressor.getId(), bayB.getId(),
                 new EquipmentInput(compressor.getName(), compressor.getEquipmentCode(), null, null, null), "ACTIVE");
         em.flush();
@@ -220,7 +221,8 @@ class DashboardTests extends TaskTestBase {
         completion.complete(admin, f2.getId(), "Fan cleaned.");
         dashboardAs("demo.admin")
                 .andExpect(content().string(containsString("id=\"overdue-count\">2<")))
-                .andExpect(content().string(containsString("id=\"upcoming-count\">3<")))
+                // 3 scheduled here plus the next fan task that the completion created (Step 11).
+                .andExpect(content().string(containsString("id=\"upcoming-count\">4<")))
                 .andExpect(content().string(containsString("id=\"mine-count\">0<")))
                 .andExpect(content().string(containsString("your whole business")))
                 .andExpect(content().string(containsString("EQ-001 Shop Air Compressor")))
