@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
  */
 @Profile("!dev")
 @Component
+@Order(2) // after FirstAdminSetup, so the count below includes an account it just created
 public class NoDemoDataWarning implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(NoDemoDataWarning.class);
@@ -28,6 +30,8 @@ public class NoDemoDataWarning implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         log.warn("Demo data is OFF: the 'dev' profile is not active, so no demo users were created."
                 + " Use ./mvnw spring-boot:run (or --spring.profiles.active=dev) for the local demo."
+                + " With no accounts, set TORQUEBOOK_SETUP_ADMIN_USERNAME and TORQUEBOOK_SETUP_ADMIN_PASSWORD"
+                + " to create the first Administrator (see .env.example)."
                 + " Accounts in the database: {}", users.count());
     }
 }

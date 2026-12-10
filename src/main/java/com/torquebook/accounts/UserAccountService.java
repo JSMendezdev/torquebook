@@ -199,7 +199,7 @@ public class UserAccountService {
     // ---------------- rules ----------------
 
     /** Trimmed, lower-cased, 3 to 100 characters: letters, digits, dot, dash, underscore. */
-    static String cleanUsername(String raw) {
+    public static String cleanUsername(String raw) {
         String username = NameRules.normalize(raw, "Username").toLowerCase(Locale.ROOT);
         if (username.length() < MIN_USERNAME) {
             throw new InvalidNameException("Username must be at least " + MIN_USERNAME + " characters.");

@@ -28,6 +28,10 @@
 	</scm>
 	<properties>
 		<java.version>25</java.version>
+		<!-- ./mvnw spring-boot:run is the local demo: it turns on the "dev" profile, which
+		     creates the fictional demo users (security review B1). A packaged jar started
+		     any other way does NOT get them. run-local.sh overrides this with "local". -->
+		<spring-boot.run.profiles>dev</spring-boot.run.profiles>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -92,14 +96,6 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
-				<configuration>
-					<!-- ./mvnw spring-boot:run is the local demo: turn on the "dev" profile, which
-					     creates the fictional demo users (security review B1). A packaged jar
-					     started any other way does NOT get them. -->
-					<profiles>
-						<profile>dev</profile>
-					</profiles>
-				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
