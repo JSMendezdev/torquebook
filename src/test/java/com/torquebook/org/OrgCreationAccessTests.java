@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.torquebook.domain.AppUser;
@@ -79,8 +80,10 @@ class OrgCreationAccessTests extends EquipmentTestBase {
 
     /**
      * The session was created while demo.admin was an Administrator, so it still carries
-     * CREATE_DEPARTMENT. The role is then lowered in the database. The controller's annotation
-     * passes (it reads the session), but the service reads the stored role and refuses.
+     * CREATE_DEPARTMENT. The role is then lowered in the database. Since Step 9 the stale
+     * session is ended before any controller runs (AccountStateInterceptor), so the request is
+     * sent to the login page. The service-level tests above prove the second line of defence:
+     * even if a request got through, OrgService reads the stored role and refuses.
      */
     @Test
     void aDemotedAdministratorCannotKeepCreatingWithAnOldSession() throws Exception {
@@ -91,12 +94,16 @@ class OrgCreationAccessTests extends EquipmentTestBase {
         long depts = departmentCount();
         long wcs = workCenterCount();
         mvc.perform(post("/org/departments").with(csrf()).with(user(sessionMadeAsAdmin)).param("name", "Stale Session Dept"))
-                .andExpect(status().isForbidden());
+                .andExpect(redirectedUrl("/login?changed"));
         mvc.perform(post("/org/work-centers").with(csrf()).with(user(sessionMadeAsAdmin))
                         .param("name", "Stale Session WC").param("departmentId", bayA.getDepartment().getId().toString()))
-                .andExpect(status().isForbidden());
+                .andExpect(redirectedUrl("/login?changed"));
         assertThat(departmentCount()).isEqualTo(depts);
         assertThat(workCenterCount()).isEqualTo(wcs);
+        // The demoted account itself (a Technician now) is refused by the service.
+        AppUser demoted = users.findByUsername("demo.admin").orElseThrow();
+        assertThatThrownBy(() -> org.createDepartment(demoted, "Stale Session Dept"))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test

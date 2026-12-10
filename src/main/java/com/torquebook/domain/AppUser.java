@@ -10,20 +10,33 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.Check;
 
 /**
  * A person who can log in. The role is stored here, in the database, so the backend
  * decides what a user may do; nothing is trusted from the browser.
  * Department and work center say where the user works; they are the basis of scope checks.
+ *
+ * Usernames are stored trimmed and in lower case, and are unique across the whole installation
+ * (the login form has no "which business" box). The rules are enforced in UserAccountService
+ * (friendly messages) AND here in the database (NOT NULL, max 100, CHECK, unique constraint).
+ * Accounts are never deleted, only disabled, because history records point to them.
  */
 @Entity
-@Table(name = "app_user", indexes = {
+@Table(name = "app_user",
+    uniqueConstraints = @UniqueConstraint(name = AppUser.UK_USERNAME, columnNames = "username"),
+    indexes = {
     // H2 indexes every foreign key by itself; PostgreSQL does not, so they are declared here.
     @Index(name = "idx_app_user_business", columnList = "business_id"),
     @Index(name = "idx_app_user_department", columnList = "department_id"),
     @Index(name = "idx_app_user_work_center", columnList = "work_center_id")
 })
+@Check(constraints = "LENGTH(TRIM(username)) > 0 AND username = TRIM(username) AND username = LOWER(username)"
+        + " AND LENGTH(TRIM(display_name)) > 0 AND display_name = TRIM(display_name)")
 public class AppUser {
+
+    public static final String UK_USERNAME = "uk_app_user_username";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,14 +45,14 @@ public class AppUser {
     @ManyToOne(optional = false)
     private Business business;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, length = 100)
     private String username;
 
     /** BCrypt hash, never the plain password. */
     @Column(nullable = false)
     private String passwordHash;
 
-    @Column(nullable = false)
+    @Column(name = "display_name", nullable = false, length = 100)
     private String displayName;
 
     @Enumerated(EnumType.STRING)
@@ -54,6 +67,13 @@ public class AppUser {
     private WorkCenter workCenter;
 
     private boolean enabled = true;
+
+    /**
+     * True while the password is one somebody else chose (a new account, or a reset by an
+     * Administrator). The user is sent to the "change password" page until they pick their own.
+     */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
 
     protected AppUser() {}
 
@@ -70,6 +90,11 @@ public class AppUser {
     public AppUser(Business business, String username, String passwordHash,
                    String displayName, Role role, Department department, WorkCenter workCenter) {
         this(business, username, passwordHash, displayName, role);
+        place(department, workCenter);
+    }
+
+    /** Sets where the user works, refusing another business or a mismatched pair. */
+    private void place(Department department, WorkCenter workCenter) {
         if (department != null && !sameBusiness(business, department.getBusiness())) {
             throw new IllegalArgumentException("Department belongs to a different business.");
         }
@@ -86,6 +111,24 @@ public class AppUser {
         this.workCenter = workCenter;
     }
 
+    // ---- changes (Step 9, user management). The rules live in UserAccountService. ----
+
+    public void changeProfile(String displayName, Role role, Department department, WorkCenter workCenter) {
+        this.displayName = displayName;
+        this.role = role;
+        place(department, workCenter);
+    }
+
+    /** Stores a new BCrypt hash. mustChange says whether the user has to replace it at next login. */
+    public void changePassword(String passwordHash, boolean mustChange) {
+        this.passwordHash = passwordHash;
+        this.mustChangePassword = mustChange;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
     private static boolean sameBusiness(Business x, Business y) {
         return x.getId().equals(y.getId());
     }
@@ -99,4 +142,5 @@ public class AppUser {
     public Department getDepartment() { return department; }
     public WorkCenter getWorkCenter() { return workCenter; }
     public boolean isEnabled() { return enabled; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
 }

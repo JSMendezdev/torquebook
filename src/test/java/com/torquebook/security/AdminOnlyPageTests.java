@@ -16,40 +16,40 @@ import org.springframework.test.web.servlet.MockMvc;
 /** @WithUserDetails loads the real stored account, so authorities come from the database role. */
 @SpringBootTest
 @AutoConfigureMockMvc
-class AdminPlaceholderTests {
+class AdminOnlyPageTests {
 
     @Autowired MockMvc mvc;
 
     @Test
     @WithUserDetails("demo.admin")
-    void administratorMaySeePlaceholder() throws Exception {
-        mvc.perform(get("/admin/placeholder"))
+    void administratorMaySeeTheUsersPage() throws Exception {
+        mvc.perform(get("/admin/users"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("placeholder")));
+                .andExpect(content().string(Matchers.containsString("Add a user")));
     }
 
     @Test
     @WithUserDetails("demo.tech")
     void technicianIsDenied() throws Exception {
-        mvc.perform(get("/admin/placeholder")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/users")).andExpect(status().isForbidden());
     }
 
     @Test
     @WithUserDetails("demo.supervisor")
     void supervisorIsDenied() throws Exception {
-        mvc.perform(get("/admin/placeholder")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/users")).andExpect(status().isForbidden());
     }
 
     @Test
     @WithUserDetails("demo.manager")
     void departmentManagerIsDenied() throws Exception {
-        mvc.perform(get("/admin/placeholder")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/users")).andExpect(status().isForbidden());
     }
 
     @Test
     @WithUserDetails("demo.tech")
     void clientCannotClaimAHigherRole() throws Exception {
-        mvc.perform(get("/admin/placeholder")
+        mvc.perform(get("/admin/users")
                         .param("role", "ADMINISTRATOR")
                         .header("X-Role", "ADMINISTRATOR"))
                 .andExpect(status().isForbidden());
@@ -57,7 +57,7 @@ class AdminPlaceholderTests {
 
     @Test
     void anonymousUserIsSentToLogin() throws Exception {
-        mvc.perform(get("/admin/placeholder"))
+        mvc.perform(get("/admin/users"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
     }

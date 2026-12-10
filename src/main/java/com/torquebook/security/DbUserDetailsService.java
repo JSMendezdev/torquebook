@@ -30,7 +30,9 @@ public class DbUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) {
-        AppUser u = users.findByUsername(username)
+        // Usernames are stored trimmed and in lower case, so "Demo.Admin " logs in as demo.admin.
+        String typed = username == null ? "" : username.strip().toLowerCase(java.util.Locale.ROOT);
+        AppUser u = users.findByUsername(typed)
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
         // Authorities come only from the stored role: ROLE_<role> plus one per permission.
         List<GrantedAuthority> authorities = new ArrayList<>();

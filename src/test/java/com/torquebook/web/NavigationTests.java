@@ -31,7 +31,7 @@ class NavigationTests {
     private static final String DASHBOARD = "href=\"/dashboard\"";
     private static final String ORG = "href=\"/org\"";
     private static final String EQUIPMENT = "href=\"/equipment\"";
-    private static final String ADMIN = "href=\"/admin/placeholder\"";
+    private static final String ADMIN = "href=\"/admin/users\"";
     private static final String LOGOUT_FORM = "<form action=\"/logout\" method=\"post\"";
     private static final String CSRF_FIELD = "name=\"_csrf\"";
 
@@ -85,7 +85,7 @@ class NavigationTests {
     @Test
     @WithUserDetails("demo.manager")
     void hiddenAdminLinkStillReturns403WhenTypedByHand() throws Exception {
-        mvc.perform(get("/admin/placeholder")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/users")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -97,7 +97,7 @@ class NavigationTests {
     // ---- Log out on every authenticated page, as a CSRF-protected POST form ----
     @ParameterizedTest
     @ValueSource(strings = {"/dashboard", "/org", "/org/departments", "/org/work-centers",
-            "/org/people", "/equipment", "/admin/placeholder"})
+            "/org/people", "/equipment", "/admin/users"})
     @WithUserDetails("demo.admin")
     void everyPageHasTheHeaderWithALogOutFormAndCsrfToken(String url) throws Exception {
         page(url).andExpect(content().string(has(LOGOUT_FORM)))

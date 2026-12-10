@@ -4,6 +4,7 @@
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <h1>TorqueBook dashboard</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p>Signed in as <strong th:text="${user.displayName}">Name</strong></p>
 <p>Role: <strong th:text="${user.role.label}">Role</strong></p>
 <p>Department: <span th:text="${user.department != null ? user.department.name : '(all / none)'}">Dept</span>

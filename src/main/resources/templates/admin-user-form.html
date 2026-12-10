@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - User</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1 th:text="${editingId == null ? 'Add a user' : 'Edit user'}">Add a user</h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<form id="user-form" th:action="${editingId == null} ? @{/admin/users} : @{/admin/users/{id}(id=${editingId})}" method="post">
+    <p th:if="${editingId == null}"><label>Username (required, unique, cannot be changed later)
+        <input type="text" name="username" th:value="${form.username}" maxlength="100" autocomplete="off"></label></p>
+    <p th:if="${editingId != null}">Username: <strong id="username" th:text="${form.username}">username</strong></p>
+    <p><label>Name (required)
+        <input type="text" name="displayName" th:value="${form.displayName}" maxlength="100"></label></p>
+    <p><label>Role
+        <select name="role">
+            <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label}"
+                    th:selected="${r.name() == form.role}">Role</option>
+        </select></label></p>
+    <p><label>Department (for a Department Manager)
+        <select name="departmentId">
+            <option value="">(none)</option>
+            <option th:each="d : ${departmentOptions}" th:value="${d.id}" th:text="${d.name}"
+                    th:selected="${d.id == form.departmentId}">Department</option>
+        </select></label></p>
+    <p><label>Work center (for a Supervisor or Technician)
+        <select name="workCenterId">
+            <option value="">(none)</option>
+            <option th:each="w : ${workCenterOptions}" th:value="${w.id}" th:text="${w.name}"
+                    th:selected="${w.id == form.workCenterId}">Work center</option>
+        </select></label></p>
+    <p><small>An Administrator has neither. A Department Manager has a department only.
+        A Supervisor or Technician has a work center only; its department is filled in for you.</small></p>
+    <p th:if="${editingId == null}"><label>Temporary password (at least <span th:text="${minPassword}">10</span> characters)
+        <input type="password" name="password" maxlength="72" autocomplete="new-password"></label><br>
+        <small>Tell the person this password yourself. They must replace it at first login.</small></p>
+    <p><button type="submit" th:text="${editingId == null ? 'Create user' : 'Save changes'}">Save</button></p>
+</form>
+
+<th:block th:if="${editingId != null}">
+    <h2>Account status</h2>
+    <p>Status: <strong id="status" th:text="${target.enabled ? 'Active' : 'Disabled'}">Active</strong>
+        <span th:if="${target.mustChangePassword}" id="temporary-note">(temporary password: must be changed at next login)</span></p>
+    <p th:if="${isSelf}" id="self-note">This is your own account. You cannot disable it or change its role.</p>
+    <th:block th:unless="${isSelf}">
+        <form th:if="${target.enabled}" id="disable-form" th:action="@{/admin/users/{id}/disable(id=${editingId})}" method="post">
+            <button type="submit">Disable this account</button>
+            <small>The person can no longer log in and their open tasks are unassigned. Nothing is deleted.</small>
+        </form>
+        <form th:unless="${target.enabled}" id="enable-form" th:action="@{/admin/users/{id}/enable(id=${editingId})}" method="post">
+            <button type="submit">Enable this account</button>
+        </form>
+
+        <h2>Reset password</h2>
+        <form id="reset-form" th:action="@{/admin/users/{id}/password(id=${editingId})}" method="post">
+            <p><label>New temporary password (at least <span th:text="${minPassword}">10</span> characters)
+                <input type="password" name="password" maxlength="72" autocomplete="new-password"></label></p>
+            <p><button type="submit">Set temporary password</button></p>
+        </form>
+    </th:block>
+</th:block>
+
+<p><a th:href="@{/admin/users}">Back to users</a></p>
+</body>
+</html>

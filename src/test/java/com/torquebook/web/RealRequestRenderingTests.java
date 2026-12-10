@@ -70,7 +70,11 @@ class RealRequestRenderingTests {
     void everyPageRendersForTheAdministrator() throws Exception {
         List<String> urls = everyPage("eq-002");
         Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));
-        urls.addAll(List.of("/admin/placeholder", "/equipment/new", "/equipment/" + machine + "/edit",
+        Long supervisorId = users.findByUsername("demo.supervisor").orElseThrow().getId();
+        Long adminId = users.findByUsername("demo.admin").orElseThrow().getId();
+        urls.addAll(List.of("/admin/users", "/admin/users?q=demo", "/admin/users/new",
+                "/admin/users/" + supervisorId + "/edit", "/admin/users/" + adminId + "/edit", "/account/password"));
+        urls.addAll(List.of("/equipment/new", "/equipment/" + machine + "/edit",
                 "/tasks/new?equipmentId=" + machine));
         allRender(urls);
     }

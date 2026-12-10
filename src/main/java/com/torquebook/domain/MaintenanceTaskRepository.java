@@ -117,4 +117,14 @@ public interface MaintenanceTaskRepository extends JpaRepository<MaintenanceTask
             + " t.openSlot = null, t.cancelReason = :reason, t.version = t.version + 1"
             + " where t.equipment = :equipment and t.status = com.torquebook.domain.TaskStatus.OPEN")
     int cancelOpenFor(@Param("equipment") Equipment equipment, @Param("reason") String reason);
+
+    /**
+     * Takes every OPEN task away from one person in a single UPDATE (used when their account
+     * is disabled, or their role or work center changes). Returns how many were unassigned.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update MaintenanceTask t set t.assignedTo = null, t.assignedBy = null, t.assignedAt = null,"
+            + " t.version = t.version + 1"
+            + " where t.assignedTo = :user and t.status = com.torquebook.domain.TaskStatus.OPEN")
+    int unassignOpenFor(@Param("user") AppUser user);
 }
