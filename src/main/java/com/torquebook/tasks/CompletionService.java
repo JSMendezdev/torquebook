@@ -94,8 +94,9 @@ public class CompletionService {
             MaintenanceRecord record = records.saveAndFlush(new MaintenanceRecord(task, caller, clock.instant(), notes));
             task.complete();
             tasks.saveAndFlush(task);
-            scheduleNext(task, caller);
-            audit.record(caller, AuditAction.TASK_COMPLETED, MaintenanceTaskService.describe(task) + ".");
+            LocalDate nextDue = scheduleNext(task, caller);
+            audit.record(caller, AuditAction.TASK_COMPLETED, MaintenanceTaskService.describe(task)
+                    + (nextDue == null ? "; no next task (the card is retired)." : "; next task due " + nextDue + "."));
             return record;
         } catch (DataIntegrityViolationException e) {
             // Two requests racing past the status check: the unique constraint is the final guard.
@@ -119,13 +120,14 @@ public class CompletionService {
      * Completing the task freed its "one open task per machine and card" slot a moment ago, in
      * this same transaction, so the new task can take it.
      */
-    private void scheduleNext(MaintenanceTask completed, AppUser completedBy) {
+    private LocalDate scheduleNext(MaintenanceTask completed, AppUser completedBy) {
         TaskCard card = completed.getTaskCard();
         if (!card.isActive()) {
-            return;
+            return null;
         }
         LocalDate due = card.getFrequency().nextAfter(LocalDate.now(clock));
         tasks.saveAndFlush(MaintenanceTask.followUp(completed, due, completedBy, clock.instant()));
+        return due;
     }
 
     /** The task created automatically when this one was completed, if this user may see it. */

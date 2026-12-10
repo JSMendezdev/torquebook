@@ -122,7 +122,7 @@ class AuditLogTests extends TaskTestBase {
         taskService.assign(supervisor, t.getId(), tech.getId());
         m = mark();
         completion.complete(tech, t.getId(), "Notes are NOT copied into the log.");
-        expect(m, "demo.tech", AuditAction.TASK_COMPLETED, what);
+        expect(m, "demo.tech", AuditAction.TASK_COMPLETED, what, "next task due " + today.plusMonths(1));
         assertThat(only(m).getDetail()).doesNotContain("Notes are");
         MaintenanceTask other = scheduled(pump, tc002, 5);
         m = mark();
