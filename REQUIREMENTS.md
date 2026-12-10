@@ -75,6 +75,9 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-11-29 | A completion record also stores the machine's code and name as they were on the day (as well as the card's code, title and revision) | Needed for the Step 8 test "a record still shows the original equipment code after the equipment is renamed" in the design. Without it a rename would change old history |
 | 2026-12-10 | Scope widened beyond the eight MVP steps. To be built now, in this order: (9) user account management, (10) per-machine history page, (11) automatic next task after completion, (12) task-card create and revise forms, (13) a database that survives a restart plus first-administrator setup, (14) audit log. Items 10-12 reverse the 2026-11-12 cuts. Inspections, spot checks, analytics and Divisions stay Post-MVP | Owner instruction 2026-12-10: "build as much as we can possibly build", so that only testing is left at the end of December. The owner also allowed Claude to run the tests unattended |
 | 2026-12-10 | The placeholder page `/admin/placeholder` is replaced by the real user management pages under `/admin/users` | It existed only to prove the 403 until user management was built |
+| 2026-12-10 | A role change, a move to another work center or disabling an account now takes effect **at the person's very next request** (their session is ended), not at their next login. This replaces the recommended default "keep for the MVP" in the owner checklist | Needed once accounts can be changed in the pages (security review A4 recommended it for exactly this moment). The owner can still ask for a different behaviour |
+| 2026-12-10 | New permission VIEW_AUDIT_LOG (Administrator only), not in the approved table | Step 14 needs a rule for who may read the audit log; proposed by Claude, awaiting owner approval (marked * in the README) |
+| 2026-12-10 | New rules that came with steps 9-14 (proposed by Claude, listed in "Steps 9-14 build notes"): password rules, temporary passwords, usernames in lower case, automatic unassignment, due date of the automatic next task, at most 50 steps per task card | Decisions the new features could not work without; all are listed for the owner in `docs/OWNER_CHECKLIST.md` |
 | 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
 
 ## Input validation rules
@@ -149,6 +152,67 @@ it is built.
 - The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
+
+## Steps 9-14 build notes (2026-12-10)
+Built in one unattended session on the owner's instruction (see "Requirement changes").
+**Automated tests (846 pass) and a click-through of the real server by Claude; not yet verified
+by the owner in the browser.** Every decision below was made by Claude and is the owner's to change.
+
+- **Step 9, user accounts** (`/admin/users`, `/account/password`; Administrator only, re-checked
+  in `UserAccountService`).
+  - Username: 3-100 characters, letters, digits, dot, dash, underscore; stored in lower case;
+    unique across the whole installation; never changes. Name: the usual text rules.
+  - Placement follows the role: Administrator none; Department Manager one department;
+    Supervisor and Technician one work center (its department is filled in by the server).
+  - Passwords: at least 10 characters, at most 72 bytes (BCrypt's limit), must not contain the
+    username, stored only as a BCrypt hash. A new account and a reset get a **temporary**
+    password; the person must change it before any other page opens. There is no e-mail, so
+    "forgot my password" means asking an Administrator for a reset. A reset also clears a login lock.
+  - Nobody can disable themselves, change their own role or reset their own password (so the
+    last Administrator cannot lock the business out by accident).
+  - Disabling an account, or changing its role or work center, **unassigns its open tasks**
+    (they go back to "not assigned") and ends its session at the next request.
+  - Accounts are never deleted (history refers to them); they are disabled.
+- **Step 10, history per machine** (`/equipment/{id}/history`): the same scoped history query,
+  narrowed to one machine. Whoever may open the machine may open its history page; what it
+  lists still follows the history rules (a Technician sees only their own work).
+- **Step 11, automatic next task.** Completing a task creates the next task for the same
+  machine and card in the same transaction. Due date = the day of completion plus the card's
+  frequency (weekly 7 days, monthly 1 month, quarterly 3 months, every 6 months, yearly), not
+  the old due date plus the frequency, so late work does not create a task that is already
+  overdue. It starts unassigned. It is created even when a Technician signs off (a consequence,
+  not a scheduling decision). No next task if the card is retired.
+- **Step 12, task cards** (`/task-cards/new`, `/task-cards/{id}/edit`, `.../retire`,
+  `.../reactivate`, `/task-cards/{id}/revisions/{n}`; managing is Administrator only).
+  - Steps are typed one per line; 1 to 50 steps, each up to 500 characters. The card code
+    follows the usual rules, is unique per business and never changes. Titles may repeat.
+  - Revising copies the old text to `task_card_revision` first and raises the revision number.
+    Saving without a change makes no revision. Every earlier revision stays readable by
+    everyone in the business, and a history record links to the revision it was done under.
+    This closes the Post-MVP item "full snapshot of a card's steps".
+  - Open tasks follow the card's current revision. A retired card cannot be scheduled and gets
+    no automatic next task; its open tasks can still be completed; it can be made active again.
+- **Step 13, data that survives a restart.** The `local` profile stores the H2 database in the
+  file `data/torquebook.mv.db`, with the database password from the environment (`.env`, git-ignored);
+  it refuses to start without one. The first Administrator is created from environment
+  variables only while there are no accounts, with a temporary password. Wrong values stop the
+  start. There is deliberately no "create the first account" web page. Tables are created and
+  extended by Hibernate (`ddl-auto=update`); versioned migration scripts are still planned.
+- **Step 14, audit log** (`/admin/audit`, Administrator only, own business only). One line per
+  login, failed login (existing usernames only), refused request (HTTP 403; path only) and data
+  change. A change and its line are saved in one transaction. Lines hold no passwords, no
+  completion notes and no form contents, and cannot be changed or deleted. No retention limit yet.
+
+### Claude's click-through of the real server (2026-12-10), NOT the owner's verification
+With `./mvnw spring-boot:run`: created, revised (a second identical save was refused), retired
+and reactivated a task card and opened its earlier revision; created a user, who was forced to
+change the temporary password; a Technician got 403 on `/admin/audit` and `/task-cards/new`;
+scheduled, assigned and completed a task and saw the next task and the history link to the
+revision; the audit log listed each of these, and the wrong-password attempt. With the `local`
+profile on a throwaway database file: the first Administrator was created from environment
+variables, demo users did not exist, and after a restart the new password, a department and
+the audit lines were still there while changed setup values were ignored; starting without a
+database password was refused. No errors in the server log.
 
 ## Step 8 build notes (Parts 8A, 8B, 2026-11-29)
 Built in one unattended session while the owner was in finals. **Automated tests, a server
@@ -546,10 +610,11 @@ same calendar. This is an estimate, not a commitment.
 
 ## Post-MVP
 Not in the MVP. Listed so they are not lost.
-- Task-card create and edit forms (cut 2026-11-12).
-- Automatic next task after completion; recurrence from the card frequency (cut 2026-11-12).
-- Per-equipment history page (cut 2026-11-12).
-- Full snapshot of a card's steps on each completion record.
+- (Built 2026-12-10, steps 10-12: task-card forms, the automatic next task, the per-equipment
+  history page, and earlier card revisions kept readable.)
+- Renaming or retiring departments and work centers; changing a due date (today: cancel and
+  schedule again).
+- Audit log retention and export; an Administrator unlocking a locked login early.
 - Append-only corrections to completion records.
 - A production retention policy for records.
 - Inspections, spot checks, analytics (from the original plan).

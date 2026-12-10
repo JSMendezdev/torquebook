@@ -33,7 +33,7 @@ Two words used a lot below:
 | A1 | Access control | Creating departments and work centers is checked only on the controller, not in the service, so a user whose role is lowered keeps that power until they log out | Medium | Fixed |
 | A2 | Access control / tenant isolation | Three lookups fetch a row by id alone and check the business afterwards in Java, instead of in the query | Low | Fixed |
 | A3 | Tenant isolation | The database itself does not forbid a row that mixes two businesses (for example a task of business 1 on a machine of business 2) | Low | To review with Joel |
-| A4 | Access control | Role changes and disabled accounts take effect for page-level checks only at the next login | Low | To review with Joel |
+| A4 | Access control | Role changes and disabled accounts take effect for page-level checks only at the next login | Low | Fixed 2026-12-10 (step 9): checked on every request |
 | A5 | Access control | Endpoint-by-endpoint check: role and scope on every route | Info | Verified |
 | B1 | Misconfiguration | Demo users with published passwords are created in every environment, including a real deployment | High (for deployment) | Fixed (dev profile only); removal still a deployment blocker |
 | B2 | Misconfiguration | The H2 database console library is still a dependency | Low | Fixed |
@@ -135,7 +135,11 @@ until it times out or they log out.
 **Why it is low today.** There is no screen to change a role or disable a user yet; it can only
 be done directly in the database.
 
-**What changed:** nothing; see "TO REVIEW WITH JOEL LATER" (do this when user management is built).
+**What changed (2026-12-10, step 9):** `web/AccountStateInterceptor` runs before every page. It
+compares the session with the stored account and ends the session (redirect to
+`/login?changed`) when the account is missing, disabled or has a different role. It also keeps
+a user with a temporary password on the change-password page. Cost: one small query per
+request. Tests: `AccountStateTests`.
 
 ### A5. Endpoint-by-endpoint check (Info, verified)
 Every route was checked for (1) a role check and (2) an ownership/scope check on every id it
@@ -390,8 +394,9 @@ Things to understand before any real deployment, and decisions only you can make
    profile keeps them off by default, but a profile can be switched on by mistake.
 2. **HTTPS, then the Secure cookie flag** (`server.servlet.session.cookie.secure=true`) and HSTS.
    Without HTTPS, passwords and session cookies travel readable on the network.
-3. **A way to create real accounts.** With demo data off, nobody can log in. User management
-   (create, disable, change role, password rules, password reset) is planned and not built.
+3. ~~A way to create real accounts.~~ **Built 2026-12-10** (steps 9 and 13): user management in
+   the pages, and the first Administrator from environment variables. Still to decide before a
+   real deployment: stronger password rules (for example a list of common passwords).
 4. **PostgreSQL with migration scripts**, with the database password in an environment
    variable, never in `application.properties`. Then add the database-level tenant constraints
    from A3.
@@ -401,14 +406,14 @@ Things to understand before any real deployment, and decisions only you can make
    be able to unlock someone early? Should there also be a limit per network address (harder
    behind a proxy)? If the app ever runs on more than one server, the counts must move to a
    shared store (the database or a cache), because memory is per server.
-6. **Live role changes (A4):** when user management is built, should a disabled user be logged
-   out immediately? (Recommended: yes, with a check of the stored account on every request.)
+6. **Live role changes (A4):** done as recommended on 2026-12-10: a disabled or re-roled user
+   is logged out at their next request. Say so if you would rather wait for the next login.
 7. **Usernames are unique across ALL businesses** (`app_user.username` is unique). With several
    businesses, two shops could not both have `j.smith`. Decide whether usernames become unique
    per business (then login needs a business identifier) or stay global.
-8. **Audit log:** the requirements already list "logins, failed logins, permission denials,
-   changes to data". The lockout writes a warning to the server log, which is a start, not an
-   audit log.
+8. **Audit log:** built 2026-12-10 (step 14), see "Addendum" below. Open decisions: how long
+   to keep lines, and whether failed logins for usernames that do not exist should be kept
+   somewhere (today they are only counted for the lockout).
 
 **To understand (good interview material):**
 9. Why a role check on the controller is not enough by itself (A1): session copies go stale.
@@ -417,6 +422,36 @@ Things to understand before any real deployment, and decisions only you can make
 11. Why the lockout is checked before the password and shows the same message (C1): no oracle.
 12. Why the Content-Security-Policy is a second layer and not a replacement for escaping (B5, E1).
 13. Session fixation, and why a new session id at login defeats it (C3).
+
+## Addendum 2026-12-10: steps 9 to 14 (written by Claude while building, not a second review)
+What the new features add to the picture above. A fresh review of these parts is still worth
+doing; this is the builder's own account.
+
+- **User management (step 9).** Administrator only, on the controller and again in
+  `UserAccountService`; every lookup is by id AND business, so another business's account is a
+  404. Department and work center ids from the form are looked up inside the caller's business.
+  Passwords: minimum 10 characters, never logged, never shown again, BCrypt only. Temporary
+  passwords force a change. Guard rails: nobody can disable themselves or change their own role.
+- **Live account state (A4).** See A4 above.
+- **Task cards (step 12).** Same pattern: Administrator only in controller and service, 404
+  for another business, card text escaped by Thymeleaf (`cardTextIsEscaped`). Two
+  Administrators saving at once: a version column (optimistic locking) refuses the second.
+- **Persistent mode (step 13).** No secret is in the repository: the database password and the
+  first Administrator's temporary password come from the environment (`.env` is git-ignored,
+  `.env.example` has empty values). The app refuses to start the `local` profile without a
+  database password, and refuses weak first-Administrator values. There is no first-run web
+  page that a stranger could reach before the owner. The H2 file itself is **not encrypted**;
+  anyone who can read the `data/` folder can read the data. Disk encryption or PostgreSQL
+  remains a deployment task.
+- **Audit log (step 14).** Append-only by construction (no update or delete in the repository,
+  entity marked immutable), Administrator only, own business only, text escaped. Lines hold a
+  username, a kind and a short description: no passwords, no completion notes, no query strings.
+  Known limits: an Administrator with direct database access can still alter it (true of any
+  in-database log); a logged-in user could add many "permission denied" lines by requesting
+  forbidden pages repeatedly (each needs a request; there is no cap yet); failed logins for
+  unknown usernames are not stored.
+- **Still blockers for a real deployment:** HTTPS with the Secure cookie flag, removing the
+  demo seeder, PostgreSQL with migration scripts and the tenant constraints of A3, backups.
 
 ## How it was verified
 - `./mvnw test`: **704 tests, 0 failures** (675 before the review; 29 new security tests).

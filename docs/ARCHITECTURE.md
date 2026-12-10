@@ -146,6 +146,8 @@ control (RBAC), and data scoping or row-level access.
 |---|---|---|
 | `TorqueBookApplication` | The `main` method; starts Spring Boot | Entry point |
 | `NoDemoDataWarning` | Logs a warning when the app starts without the `dev` profile | So an empty login is not mistaken for a bug (SECURITY_REVIEW.md, B1) |
+| `FirstAdminSetup` | On a real installation (never with `dev`): creates the business and the first Administrator from environment variables, only while there are no accounts | Without it nobody could log in to create accounts (step 13) |
+| `LocalProfileCheck` | Stops the `local` profile from starting without a database password | Real data must not sit in a file with an empty password |
 | `DemoDataSeeder` | Inserts fictional demo data at startup when the database is empty, only with the `dev` profile | So the prototype can be tried without a setup screen. Must be removed before deployment **(planned)** |
 
 ### `domain/` : the data
@@ -216,30 +218,50 @@ use them, so "Garage" and "garage" count as the same.
 `TimeConfig` (top level) provides one `Clock`, so "today" and "overdue" mean the same everywhere.
 Its time zone is the single setting `torquebook.time-zone` (a zone name, or `system`).
 
+### `accounts/` : user accounts (step 9)
+| File | What it does |
+|---|---|
+| `UserAccountService` | Create, change, disable, enable, reset password, change own password. Re-checks the caller's stored role; looks accounts up inside the caller's business |
+| `PasswordRules` | Minimum 10 characters, at most 72 bytes, must not contain the username |
+| `UserInput`, `UserChange`, exceptions | The form's values; the result of a change (with how many tasks were unassigned); 404 and rule errors |
+
+### `audit/` : the audit log (step 14)
+| File | What it does |
+|---|---|
+| `AuditLog` | `record(actor, action, detail)` is called by every service after a change. Also logins, failed logins, refusals, and the Administrator-only list |
+| `domain/AuditEvent`, `AuditAction`, `AuditEventRepository` | One line of the log; the kinds of line; add and read only |
+| `security/AuditingAccessDeniedHandler` | Writes a line for every 403, then answers as Spring normally does |
+
 ### `web/` : controllers
 | File | Routes |
 |---|---|
 | `PageController` | `GET /login`, `GET /`, `GET /dashboard` |
 | `OrgController` | `GET /org`, `GET /org/departments`, `GET /org/work-centers`, `GET /org/people`, `POST /org/departments`, `POST /org/work-centers` |
-| `AdminPlaceholderController` | `GET /admin/placeholder` (a placeholder page that proves the 403) |
+| `UserAdminController` | `GET /admin/users`, `GET /admin/users/new`, `POST /admin/users`, `GET /admin/users/{id}/edit`, `POST /admin/users/{id}`, `POST /admin/users/{id}/disable`, `.../enable`, `.../password` |
+| `AccountController` | `GET /account/password`, `POST /account/password` (own password) |
+| `AuditController` | `GET /admin/audit` (read-only) |
+| `AccountStateInterceptor`, `WebConfig` | No routes. Runs before every page: ends the session of a disabled or re-roled account, and keeps a user with a temporary password on the change-password page |
 | `EquipmentController` | `GET /equipment`, `GET /equipment/{id}`, `GET /equipment/new`, `POST /equipment`, `GET /equipment/{id}/edit`, `POST /equipment/{id}`, `POST /equipment/{id}/retire` |
-| `TaskCardController` | `GET /task-cards`, `GET /task-cards/{id}` |
+| `TaskCardController` | `GET /task-cards`, `GET /task-cards/{id}`, `GET /task-cards/{id}/revisions/{n}`, `GET /task-cards/new`, `POST /task-cards`, `GET /task-cards/{id}/edit`, `POST /task-cards/{id}`, `POST /task-cards/{id}/retire`, `POST /task-cards/{id}/reactivate` |
 | `TaskController` | `GET /tasks`, `GET /tasks/mine`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel`, `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign`, `GET /tasks/{id}/complete`, `POST /tasks/{id}/complete` |
-| `HistoryController` | `GET /history`, `GET /history/{id}` (no POST routes: history is read-only) |
+| `HistoryController` | `GET /history`, `GET /history/{id}`, `GET /equipment/{id}/history` (no POST routes: history is read-only) |
 | `NavAdvice` | No routes. Gives every page the facts the shared navigation header needs, from the logged-in user's authorities |
 | `CurrentUser`, `EquipmentForm`, `AppTime` | Helpers: load the stored account; carry the form's raw text; show a stored moment in the installation's time zone |
 
 ### `resources/`
 - `application.properties`: the app name, `spring.jpa.open-in-view=false`, `torquebook.time-zone`
   and the session cookie settings (HttpOnly, SameSite=Lax, 30-minute timeout).
+- `application-local.properties`: the `local` profile (database in a file, password from the
+  environment). Started by `run-local.sh`, which reads `.env`.
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
   `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,
-  `history-list`, `history-detail`, `admin-placeholder`, `error/500`,
+  `history-list`, `history-detail`, `task-card-form`, `task-card-revision`, `admin-users`,
+  `admin-user-form`, `account-password`, `audit-log`, `error/500`,
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-704 automated tests (2026-11-29, after the security review). `RealRequestRenderingTests` renders every page with no
+846 automated tests (2026-12-10, after steps 9-14). `RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
@@ -373,22 +395,54 @@ session and logout behaviour is explicit and tested against the real server.
 
 ---
 
+### 4.11 Steps 9 to 14 (2026-12-10): the ideas worth being able to explain
+
+- **A request-time account check (step 9).** Spring copies a user's permissions into the
+  session at login. `AccountStateInterceptor` is a `HandlerInterceptor`: a hook Spring calls
+  before every controller method, like a function every request must pass through first. It
+  reloads the stored account and ends a session that no longer matches it.
+  *Tradeoff:* one extra small query per request, in exchange for "disable" meaning "now".
+- **Temporary passwords.** A flag on the account (`must_change_password`). While it is set the
+  same interceptor sends every page to the change-password form.
+- **Recurrence (step 11).** `Frequency` is an enum whose constants each carry a
+  `java.time.Period`; `nextAfter(day)` adds it. The next task is created inside the completion
+  transaction, so "completed, but no next task" cannot happen.
+  *Tradeoff:* due dates drift with the real completion day instead of staying on a fixed
+  calendar grid. For a shop that is usually what is wanted (the interval between services).
+- **Revisions without losing the past (step 12).** A card row always holds the current text.
+  Before a change, the old text is copied to `task_card_revision` (write once, like a
+  `const` snapshot). A completion record stores the revision number it was done under, so
+  record + revision table = the exact instructions that were followed.
+  *Alternative considered:* one row per revision with a "current" flag. Rejected because every
+  existing query and foreign key points at "the card", and would then need "the current
+  revision of the card".
+- **Optimistic locking.** `TaskCard` has a `@Version` column: Hibernate adds
+  `where version = ?` to the UPDATE and raises it. If someone else saved first, zero rows
+  match and the second save is refused instead of silently overwriting the first.
+- **Profiles (step 13).** A Spring profile is a named set of configuration: `dev` (demo data,
+  memory), `local` (your data, a file). `application-local.properties` is read only when that
+  profile is active. Secrets come from environment variables: `${TORQUEBOOK_DB_PASSWORD:}`.
+- **The audit log joins the caller's transaction (step 14).** `@Transactional` by default
+  means "use the transaction that is already open". So the change and its log line commit or
+  roll back together (`AuditRollbackTests` proves it).
+  *Tradeoff:* a failed attempt leaves no line. Refusals (403) are therefore logged separately,
+  outside any transaction, by `AuditingAccessDeniedHandler`.
+
 ## 5. What is not built yet (so you are not caught out)
 
-- Steps 4 to 8 are built and tested, and Claude clicked through them on 2026-11-29, but they
-  are not yet verified by the owner in the browser.
-- Task cards cannot be created or edited in the pages (cut from the MVP); recurrence from a
-  card's frequency is Post-MVP, so due dates are entered by hand.
+- Steps 4 to 14 are built and tested, and Claude clicked through them on the real server, but
+  they are not yet verified by the owner in the browser.
+- Departments and work centers cannot be renamed or retired. A due date cannot be changed
+  (cancel the task and schedule it again). A completion record cannot be corrected.
 - A Technician sees only the tasks assigned to them and the equipment with an open task
   assigned to them.
-- There is no history page per machine and no export to a file (both Post-MVP).
-- A completion record cannot be corrected; no next task is created after a completion.
-- Before any real deployment **(all planned)**: HTTPS and the Secure cookie flag, per-address
-  login limits, audit logs, secrets management, removing the demo users, PostgreSQL, backups.
-  (A basic per-username login lockout exists since the 2026-11-29 security review.)
-- Known limits today: page-level permission checks use the permissions copied at login (the
-  services always re-check the stored role); the demo users exist only with the `dev` profile;
-  there is no way to create or disable a user.
+- There is no export to a file, no e-mail (so no self-service password reset), no reports.
+- Inspections, spot checks, analytics and Divisions are Post-MVP.
+- Before any use on a network **(all planned)**: HTTPS and the Secure cookie flag,
+  per-address login limits, removing the demo users, PostgreSQL with migration scripts,
+  automatic backups, audit log retention.
+- Known limits today: the login lockout counts are kept in memory (lost on restart); the H2
+  database file is not encrypted; usernames are unique across all businesses.
 
 The full lists are in `REQUIREMENTS.md` ("Security requirements" and "Planned: scale and
 deployment").

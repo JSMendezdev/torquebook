@@ -89,7 +89,8 @@ public class MaintenanceTaskService {
      *   4. the card must be an ACTIVE card of the caller's business;
      *   5. the due date must be a real date within a sensible range;
      *   6. the machine must not already have an OPEN task for this card.
-     * Nothing is scheduled automatically: the card's frequency is informational.
+     * This is scheduling by hand. After a completion the next task is created automatically
+     * from the card's frequency (CompletionService, step 11).
      */
     @Transactional
     public MaintenanceTask schedule(AppUser caller, Long equipmentId, Long taskCardId, String dueDateRaw) {

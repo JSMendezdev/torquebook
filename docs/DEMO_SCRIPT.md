@@ -44,7 +44,10 @@ steps below always work in this order.
    **Record completion**.
 2. The form shows the safety text and the eight steps. Type a note, for example
    `Drained the tank. No leaks.`, and press **Record completion**.
-3. The task now shows **Completed**, with Taylor's name, the time and the note.
+3. The task now shows **Completed**, with Taylor's name, the time and the note. Say: "The next
+   one was scheduled automatically from the card's frequency." (The message names its due date
+   to people who may see it; Taylor is told only "Completion recorded." because the new task
+   is not assigned to anyone yet. The Supervisor sees it under **Tasks**.)
 4. Optional: press the browser's Back button. The form will not open again: "This task has
    already been completed." Only one record can exist for a task.
 
@@ -54,6 +57,15 @@ steps below always work in this order.
    were on the day, so a later change cannot rewrite the past."
 3. Log out and log in as `demo.supervisor`. **History** lists the same record, because it was
    done in their work center.
+
+## 7. Optional extras (Administrator, `demo.admin`), about 3 more minutes
+1. **Task cards**, open TC-001, **Revise this card**: change a step, save. It is now revision 2,
+   and "Earlier revisions" lists revision 1, which still opens. Open **History**, the record
+   from part 5, **Instructions followed**: it shows the revision Taylor actually worked from.
+2. **Users**, **Add a user**: a Technician in Bay A with a temporary password. Say: "They must
+   choose their own password at first login. Disabling someone logs them out at once and
+   hands their open tasks back."
+3. **Audit log**: every step of this demo is listed, including the denied action from part 4.
 
 ## If something goes wrong
 - Stop the app with Ctrl+C and start it again: the data resets.

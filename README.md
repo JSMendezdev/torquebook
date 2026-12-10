@@ -1,10 +1,9 @@
 # TorqueBook (working name)
 
-> **Work in progress: this project is in development and not finished.** All eight planned
-> build steps exist and the automated tests pass, but the owner has not yet verified the
-> later steps by hand, and the app is not ready for real use: it has no HTTPS, no way to
-> create real accounts, and only an in-memory demo database. See **Status** below and the
-> deployment blockers in `SECURITY_REVIEW.md`.
+> **Work in progress: this project is in development and not finished.** All fourteen build
+> steps exist and the automated tests pass, but the owner has not yet verified steps 4 to 14
+> by hand, and the app is not ready for use on a network: it has no HTTPS. See **Status**
+> below, `docs/OWNER_CHECKLIST.md` and the deployment blockers in `SECURITY_REVIEW.md`.
 
 An original web-based maintenance management system (CMMS) for small businesses such as auto
 shops and maintenance shops. It schedules, assigns, tracks and records preventive
@@ -13,7 +12,18 @@ fictional.
 
 **Goal:** working prototype by **December 2026**.
 
-**Status:** in development. **Step 8 built, awaiting Joel's browser verification.** **Step 7 built, awaiting Joel's browser verification.** **Step 6 built, awaiting Joel's browser verification.** **Step 5 built, awaiting Joel's browser verification.** **Step 4 built, awaiting Joel's browser verification.** Steps 1-3 (login, backend role permissions, organizational structure) are verified by the owner in the browser (Step 3 on 2026-11-12). Step 4 (equipment), Step 5 (four fixed task cards, manual scheduling), Step 6 (assignment, My tasks, Technician sees own assigned work), Step 7 (recording completion, dashboard) and Step 8 (maintenance history) are built and covered by automated tests. Evidence: 704 automated tests pass on Java 25 (`./mvnw test`, 2026-11-29). Claude also ran the app and clicked through Steps 4-8 as every demo user on 2026-11-29 and found no bugs; that is Claude's check, not the owner's verification. All eight MVP build steps are now built. The project is not labelled MVP until Joel has verified Steps 4-8 in the browser. To rehearse the December demo, see `docs/DEMO_SCRIPT.md`. A security review with fixes was done on 2026-11-29: see `SECURITY_REVIEW.md` (704 tests pass after it).
+**Status:** in development. Steps 1-3 (login, backend role permissions, organizational
+structure) are verified by the owner in the browser (Step 3 on 2026-11-12). **Steps 4 to 14 are
+built and awaiting Joel's browser verification** (`docs/OWNER_CHECKLIST.md`): equipment (4),
+task cards and scheduling (5), assignment (6), completion and dashboard (7), maintenance
+history (8), user account management (9), history per machine (10), automatic next task (11),
+task card create / revise / retire with kept revisions (12), a database that survives a
+restart with first-administrator setup (13) and the audit log (14).
+Evidence: 846 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-10). Claude also
+ran the real server on 2026-12-10 and clicked through steps 9-14 (and the restart-safe mode,
+including a restart); that is Claude's check, not the owner's verification. The project is
+not labelled MVP until Joel has verified it in the browser. To rehearse the December demo,
+see `docs/DEMO_SCRIPT.md`. Security review: `SECURITY_REVIEW.md`.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -54,6 +64,7 @@ N = no. Items marked * were TBD in the original draft and are proposals.
 | Trigger a quality inspection (post-MVP) | Y | Y* | N | N |
 | Record a spot check (post-MVP) | Y | Y* | Y | N |
 | Manage user accounts and roles | Y* | N | N | N |
+| View the audit log (added 2026-12-10, step 14) | Y* | N | N | N |
 
 Enforcement note: the table is enforced by role in the backend. Department / work-center scope is enforced for the organization pages, equipment, tasks, assignment, completion, the dashboard and the maintenance history. A Technician may record completion only on a task assigned to them; a Supervisor on any open task in their own work center. History follows the work center where the work was done; a Technician sees only work they completed. See REQUIREMENTS.md, "Scope checks still to add".
 
@@ -76,15 +87,31 @@ Why 4.1.2: it is the current stable release offered by start.spring.io (2026-10-
 Java: the project started on Java 24 (a short-lived release that no longer gets updates) and moved to Java 25, a long-term-support release, on 2026-11-12. All tests pass on Java 25.
 
 ## Run it
+
+### The demo (fictional data, resets on every start)
 ```bash
 ./mvnw spring-boot:run
 ```
 Then open http://localhost:8080 . The database is in memory, so it resets on every start.
 
 `./mvnw spring-boot:run` (and `./mvnw test`) turn on the **`dev` profile**, which creates the demo
-users below. Started any other way (for example a packaged jar, or the IDE's Run button without
-`--spring.profiles.active=dev`), the app creates **no** demo users and logs a warning saying so.
-This keeps the published demo passwords off any real server (see `SECURITY_REVIEW.md`, B1).
+users below. Started any other way, the app creates **no** demo users and logs a warning saying so.
+This keeps the published demo passwords off any real installation (see `SECURITY_REVIEW.md`, B1).
+
+### With your own data, kept across restarts (the `local` profile, step 13)
+1. Copy `.env.example` to `.env` (git ignores `.env`) and fill in a database password and the
+   username and temporary password of the first Administrator.
+2. Start it:
+```bash
+./run-local.sh
+```
+3. Open http://localhost:8080 and log in as that Administrator. You must choose a new password
+   at once. Then create departments, work centers, users, equipment and task cards in the pages.
+
+The data is the file `data/torquebook.mv.db` (git-ignored). To back it up, stop the app and copy
+that file. There are no demo users in this mode. The first-Administrator settings are used only
+while the database has no accounts; afterwards they are ignored and can be deleted from `.env`.
+This mode is for one computer. It is **not** ready for a network: there is no HTTPS yet.
 
 ## Demo users (LOCAL DEMO ONLY, `dev` profile only, fictional, fake passwords, stored as BCrypt hashes)
 | Username | Password | Role |
@@ -96,7 +123,7 @@ This keeps the published demo passwords off any real server (see `SECURITY_REVIE
 | demo.tech.bayb | demo-only-tech-bayb-pw | Technician (Bay B) |
 | demo.tech.facilities | demo-only-tech-facilities-pw | Technician (Building Systems) |
 
-Seeded task cards and sample tasks (fictional). The four cards TC-001 to TC-004 are fixed in the MVP. Sample tasks get due dates relative to the day the app starts, so there is always overdue and upcoming work:
+Seeded task cards and sample tasks (fictional). An Administrator can add, revise and retire cards (step 12). Sample tasks get due dates relative to the day the app starts, so there is always overdue and upcoming work:
 | Machine | Card | Due |
 |---|---|---|
 | EQ-003 Ventilation Fan | TC-003 | 10 days ago (overdue) |
@@ -107,3 +134,18 @@ Seeded task cards and sample tasks (fictional). The four cards TC-001 to TC-004 
 All four sample tasks start open and unassigned. Each work center has at least one Technician, so every sample task can be assigned and completed in the demo.
 
 Time zone: one setting, `torquebook.time-zone` in `src/main/resources/application.properties`, decides "today", "overdue" and the times shown. It is `system` (the computer's own zone) unless changed to a zone name such as `America/Chicago`.
+
+## What the app does (pages)
+| Page | Who | What |
+|---|---|---|
+| Dashboard | everyone | Overdue, due soon, assigned to me, within the user's scope |
+| Organization | Administrator, Manager, Supervisor | Departments, work centers, people; the Administrator creates departments and work centers |
+| Equipment | by scope | Register, edit, move, retire; each machine has its own **maintenance history** page |
+| Task cards | everyone reads; Administrator manages | The procedure for one kind of maintenance. **New**, **Revise** (every earlier revision stays readable), **Retire** / make active again |
+| Tasks, My tasks | by scope | Schedule, assign, cancel, record completion. Completing a task **schedules the next one automatically** from the card's frequency |
+| History | by scope | Completed maintenance, read-only, with a link to the exact card revision that was followed |
+| Users | Administrator | Create accounts with a temporary password, change role and placement, disable / enable, reset a password |
+| Audit log | Administrator | Logins, failed logins, refused requests and every change to data; cannot be edited |
+| Change password | everyone | Own password; forced after a temporary password |
+
+Password rules: at least 10 characters, at most 72 bytes, must not contain the username.
