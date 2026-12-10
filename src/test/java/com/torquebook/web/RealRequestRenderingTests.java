@@ -73,6 +73,7 @@ class RealRequestRenderingTests {
         Long machine = Long.valueOf(urls.get(7).substring("/equipment/".length()));   // urls.get(7) is "/equipment/{id}"
         Long supervisorId = users.findByUsername("demo.supervisor").orElseThrow().getId();
         Long adminId = users.findByUsername("demo.admin").orElseThrow().getId();
+        urls.addAll(List.of("/task-cards/new", "/task-cards/" + urls.get(10).substring("/task-cards/".length()) + "/edit"));
         urls.addAll(List.of("/admin/users", "/admin/users?q=demo", "/admin/users/new",
                 "/admin/users/" + supervisorId + "/edit", "/admin/users/" + adminId + "/edit", "/account/password"));
         urls.addAll(List.of("/equipment/new", "/equipment/" + machine + "/edit",

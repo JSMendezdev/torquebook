@@ -41,6 +41,11 @@ public class TaskCardStep {
         this.instruction = instruction;
     }
 
+    /** Only TaskCard.revise changes a step, and only after the old text was copied to a TaskCardRevision. */
+    void setInstruction(String instruction) {
+        this.instruction = instruction;
+    }
+
     public Long getId() { return id; }
     public int getStepNumber() { return stepNumber; }
     public String getInstruction() { return instruction; }

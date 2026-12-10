@@ -29,7 +29,8 @@ class RepositoryBoundsTests {
     @ParameterizedTest
     @ValueSource(classes = {AppUserRepository.class, BusinessRepository.class,
             DepartmentRepository.class, WorkCenterRepository.class, EquipmentRepository.class,
-            TaskCardRepository.class, MaintenanceTaskRepository.class, MaintenanceRecordRepository.class})
+            TaskCardRepository.class, MaintenanceTaskRepository.class, MaintenanceRecordRepository.class,
+            com.torquebook.domain.TaskCardRevisionRepository.class})
     void everyListMethodIsBounded(Class<?> repository) {
         for (Method m : repository.getDeclaredMethods()) {
             Class<?> returns = m.getReturnType();

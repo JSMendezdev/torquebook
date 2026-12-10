@@ -14,6 +14,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,7 +28,10 @@ import org.hibernate.annotations.Check;
  * The card code is unique per business ignoring letter case (code_key). "revision" starts at 1
  * and must go up whenever the card's text changes, so old instructions are never silently
  * overwritten; completion records will store the revision they were done under (Step 7).
- * In the MVP the four seeded cards are fixed: there are no create or edit pages.
+ *
+ * Step 12 added create, revise and retire. A revision changes the card in place and raises
+ * the number; the text it replaces is first copied to a TaskCardRevision row, so no revision
+ * is ever lost. The card code never changes, because records and people refer to it.
  */
 @Entity
 @Table(name = "task_card",
@@ -89,6 +93,10 @@ public class TaskCard {
     @OrderBy("stepNumber ASC")
     private List<TaskCardStep> steps = new ArrayList<>();
 
+    /** Optimistic locking: two Administrators saving the same card at once cannot overwrite each other. */
+    @Version
+    private long version;
+
     protected TaskCard() {}
 
     public TaskCard(Business business, String cardCode, String title, String appliesTo,
@@ -110,6 +118,41 @@ public class TaskCard {
     public void addStep(String instruction) {
         steps.add(new TaskCardStep(this, steps.size() + 1, instruction));
     }
+
+    /**
+     * Replaces the card's content and raises the revision by one. The caller (TaskCardService)
+     * has already checked the values and saved a copy of the old revision.
+     *
+     * Steps are changed in place rather than deleted and added again: the database has a unique
+     * rule on (card, step number), and Hibernate sends INSERTs before DELETEs, so deleting step
+     * 1 and adding a new step 1 in one go would break that rule.
+     */
+    public void revise(String title, String appliesTo, Frequency frequency, int estimatedMinutes,
+                       String tools, String materials, String safety, List<String> newSteps) {
+        this.title = title;
+        this.appliesTo = appliesTo;
+        this.frequency = frequency;
+        this.estimatedMinutes = estimatedMinutes;
+        this.tools = tools;
+        this.materials = materials;
+        this.safety = safety;
+        for (int i = 0; i < newSteps.size(); i++) {
+            if (i < steps.size()) {
+                steps.get(i).setInstruction(newSteps.get(i));
+            } else {
+                addStep(newSteps.get(i));
+            }
+        }
+        while (steps.size() > newSteps.size()) {
+            steps.remove(steps.size() - 1);   // orphanRemoval deletes the row
+        }
+        this.revision++;
+    }
+
+    /** A retired card cannot be scheduled any more. Its open tasks and its history are untouched. */
+    public void retire() { this.status = TaskCardStatus.RETIRED; }
+
+    public void reactivate() { this.status = TaskCardStatus.ACTIVE; }
 
     public boolean isActive() { return status == TaskCardStatus.ACTIVE; }
 

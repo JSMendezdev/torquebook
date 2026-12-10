@@ -125,12 +125,15 @@ class TaskCardPageTests {
         mvc.perform(get(url)).andExpect(status().isNotFound());
     }
 
+    /** Step 12 added the create and revise pages (TaskCardManagePageTests); others still see no link. */
     @Test
-    @WithUserDetails("demo.admin")
-    void thereAreNoCreateOrEditPages() throws Exception {
-        mvc.perform(get("/task-cards/new")).andExpect(status().isNotFound());
-        mvc.perform(get("/task-cards/" + tc001.getId() + "/edit")).andExpect(status().isNotFound());
+    @WithUserDetails("demo.supervisor")
+    void onlyTheAdministratorIsOfferedTheCreateAndRevisePages() throws Exception {
         mvc.perform(get("/task-cards")).andExpect(content().string(not(containsString("/task-cards/new"))));
+        mvc.perform(get("/task-cards/" + tc001.getId())).andExpect(content().string(not(containsString("/edit"))))
+                .andExpect(content().string(not(containsString("retire-form"))));
+        mvc.perform(get("/task-cards/new")).andExpect(status().isForbidden());
+        mvc.perform(get("/task-cards/" + tc001.getId() + "/edit")).andExpect(status().isForbidden());
     }
 
     @Test

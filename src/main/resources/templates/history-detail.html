@@ -12,6 +12,9 @@
         <td id="record-work-center" th:text="${r.workCenter.name + ' (' + r.workCenter.department.name + ')'}">WC</td></tr>
     <tr><th>Task card followed</th>
         <td id="record-card" th:text="${r.cardCode + ' ' + r.cardTitle + ', revision ' + r.cardRevision}">TC-000 Title, revision 1</td></tr>
+    <tr><th>Instructions followed</th>
+        <td><a id="instructions-link" th:href="@{/task-cards/{id}/revisions/{n}(id=${r.taskCard.id}, n=${r.cardRevision})}">Open
+            revision <span th:text="${r.cardRevision}">1</span> of the card</a></td></tr>
     <tr><th>Completed by</th><td id="record-by" th:text="${r.completedBy.displayName}">Name</td></tr>
     <tr><th>Completed at</th><td id="record-at"><span th:text="${@appTime.format(r.completedAt)}">2026-01-01 09:00</span>
         (<span th:text="${@appTime.zone()}">zone</span>)</td></tr>

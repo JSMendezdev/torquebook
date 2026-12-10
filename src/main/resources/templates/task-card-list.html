@@ -4,17 +4,21 @@
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <h1>Maintenance task cards</h1>
-<p>A task card is the procedure for one kind of maintenance. The cards are fixed in this version.</p>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p>A task card is the procedure for one kind of maintenance.</p>
+<p th:if="${canManage}"><a id="new-card-link" th:href="@{/task-cards/new}">New task card</a></p>
 
 <form th:replace="~{fragments :: search('/task-cards', ${q})}"></form>
 <table th:if="${page.totalElements > 0}">
-    <tr><th>Code</th><th>Title</th><th>Applies to</th><th>Frequency</th><th>Est. minutes</th></tr>
+    <tr><th>Code</th><th>Title</th><th>Applies to</th><th>Frequency</th><th>Est. minutes</th><th>Revision</th><th>Status</th></tr>
     <tr th:each="c : ${page.content}">
         <td><a th:href="@{/task-cards/{id}(id=${c.id})}" th:text="${c.cardCode}">TC-000</a></td>
         <td th:text="${c.title}">Title</td>
         <td th:text="${c.appliesTo != null ? c.appliesTo : '-'}">Model</td>
         <td th:text="${c.frequency.label}">Monthly</td>
         <td th:text="${c.estimatedMinutes}">30</td>
+        <td th:text="${c.revision}">1</td>
+        <td th:text="${c.status.label}">Active</td>
     </tr>
 </table>
 <div th:replace="~{fragments :: pager(${page}, '/task-cards', ${q})}"></div>

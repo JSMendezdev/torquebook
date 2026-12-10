@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Earlier revision</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1><span th:text="${card.cardCode}">TC-000</span> | <span th:text="${old.title}">Title</span>
+    (revision <span id="old-revision" th:text="${old.revision}">1</span>)</h1>
+<p id="superseded-note">This is an <strong>earlier revision</strong>. It was replaced on
+    <span th:text="${@appTime.format(old.replacedAt)}">2026-01-01 09:00</span>
+    by <span th:text="${old.replacedBy.displayName}">Name</span> and cannot be changed.
+    <a id="current-link" th:href="@{/task-cards/{id}(id=${card.id})}">Open the current revision
+        (<span th:text="${card.revision}">2</span>)</a>.</p>
+
+<table id="card-fields">
+    <tr><th>Applies to</th><td th:text="${old.appliesTo != null ? old.appliesTo : '-'}">Model</td></tr>
+    <tr><th>Frequency</th><td th:text="${old.frequency.label}">Monthly</td></tr>
+    <tr><th>Estimated time</th><td><span th:text="${old.estimatedMinutes}">30</span> minutes</td></tr>
+    <tr><th>Tools</th><td th:text="${old.tools != null ? old.tools : '-'}">Tools</td></tr>
+    <tr><th>Materials</th><td th:text="${old.materials != null ? old.materials : '-'}">Materials</td></tr>
+    <tr><th>Safety</th><td id="safety" th:text="${old.safety != null ? old.safety : '-'}">Safety</td></tr>
+</table>
+
+<h2>Steps</h2>
+<ol id="steps">
+    <li th:each="s : ${old.steps}" th:text="${s}">Step</li>
+</ol>
+
+<p><a th:href="@{/task-cards}">Back to task cards</a></p>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Task card form</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1 th:text="${card == null ? 'New task card' : 'Revise task card ' + card.cardCode}">New task card</h1>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+<p th:if="${card != null}" id="revision-note">This card is at revision <strong th:text="${card.revision}">1</strong>.
+    Saving a change makes revision <strong th:text="${card.revision + 1}">2</strong>; the current text stays
+    readable as an earlier revision. Records already written keep the revision they were done under.</p>
+
+<form id="card-form" th:action="${card == null} ? @{/task-cards} : @{/task-cards/{id}(id=${card.id})}" method="post">
+    <p th:if="${card == null}"><label>Card code (required, unique, cannot be changed later)
+        <input type="text" name="cardCode" th:value="${form.cardCode}" maxlength="100"></label></p>
+    <p><label>Title (required)
+        <input type="text" name="title" th:value="${form.title}" maxlength="100" size="60"></label></p>
+    <p><label>Applies to (for example a model)
+        <input type="text" name="appliesTo" th:value="${form.appliesTo}" maxlength="100" size="60"></label></p>
+    <p><label>Frequency
+        <select name="frequency">
+            <option th:each="f : ${frequencies}" th:value="${f.name()}" th:text="${f.label}"
+                    th:selected="${f.name() == form.frequency}">Monthly</option>
+        </select></label>
+        (the next task is scheduled this long after each completion)</p>
+    <p><label>Estimated time in minutes (1 to 1440)
+        <input type="number" name="estimatedMinutes" th:value="${form.estimatedMinutes}" min="1" max="1440"></label></p>
+    <p><label for="tools">Tools (up to 1000 characters)</label><br>
+        <textarea id="tools" name="tools" rows="2" cols="80" maxlength="1000" th:text="${form.tools}"></textarea></p>
+    <p><label for="materials">Materials (up to 1000 characters)</label><br>
+        <textarea id="materials" name="materials" rows="2" cols="80" maxlength="1000" th:text="${form.materials}"></textarea></p>
+    <p><label for="safety">Safety (up to 1000 characters)</label><br>
+        <textarea id="safety" name="safety" rows="3" cols="80" maxlength="1000" th:text="${form.safety}"></textarea></p>
+    <p><label for="stepsText">Steps: one step per line, in order (at least 1, at most
+        <span th:text="${maxSteps}">50</span>, each up to 500 characters)</label><br>
+        <textarea id="stepsText" name="stepsText" rows="12" cols="80" th:text="${form.stepsText}"></textarea></p>
+    <p><button type="submit" th:text="${card == null ? 'Create task card' : 'Save as a new revision'}">Save</button></p>
+</form>
+
+<p><a th:href="${card == null} ? @{/task-cards} : @{/task-cards/{id}(id=${card.id})}">Cancel</a></p>
+</body>
+</html>

@@ -4,11 +4,13 @@
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <h1><span th:text="${card.cardCode}">TC-000</span> | <span th:text="${card.title}">Title</span></h1>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${!card.active}" id="retired-note">This card is <strong>retired</strong>: it can no longer be scheduled.</p>
 
 <table id="card-fields">
     <tr><th>Applies to</th><td th:text="${card.appliesTo != null ? card.appliesTo : '-'}">Model</td></tr>
     <tr><th>Frequency</th><td><span th:text="${card.frequency.label}">Monthly</span>
-        (for information; due dates are entered by hand)</td></tr>
+        (the next task is scheduled this long after each completion)</td></tr>
     <tr><th>Estimated time</th><td><span th:text="${card.estimatedMinutes}">30</span> minutes</td></tr>
     <tr><th>Revision</th><td id="revision" th:text="${card.revision}">1</td></tr>
     <tr><th>Tools</th><td th:text="${card.tools != null ? card.tools : '-'}">Tools</td></tr>
@@ -20,6 +22,26 @@
 <ol id="steps">
     <li th:each="s : ${card.steps}" th:value="${s.stepNumber}" th:text="${s.instruction}">Step</li>
 </ol>
+
+<th:block th:if="${!#lists.isEmpty(earlier)}">
+<h2>Earlier revisions</h2>
+<ul id="earlier-revisions">
+    <li th:each="r : ${earlier}"><a th:href="@{/task-cards/{id}/revisions/{n}(id=${card.id}, n=${r.revision})}">Revision
+        <span th:text="${r.revision}">1</span></a>, replaced
+        <span th:text="${@appTime.format(r.replacedAt)}">2026-01-01 09:00</span>
+        by <span th:text="${r.replacedBy.displayName}">Name</span></li>
+</ul>
+</th:block>
+
+<th:block th:if="${canManage}">
+    <p><a id="edit-link" th:href="@{/task-cards/{id}/edit(id=${card.id})}">Revise this card</a></p>
+    <form th:if="${card.active}" id="retire-form" th:action="@{/task-cards/{id}/retire(id=${card.id})}" method="post">
+        <button type="submit">Retire this card</button>
+    </form>
+    <form th:unless="${card.active}" id="reactivate-form" th:action="@{/task-cards/{id}/reactivate(id=${card.id})}" method="post">
+        <button type="submit">Make this card active again</button>
+    </form>
+</th:block>
 
 <p><a th:href="@{/task-cards}">Back to task cards</a></p>
 </body>
