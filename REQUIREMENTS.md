@@ -184,7 +184,12 @@ itself: most read H2's catalogue of indexes and constraints, some expect H2's be
 an error inside a transaction, and some assume a fresh empty in-memory database for every
 test context (the PostgreSQL database kept rows between contexts). Claude read each group's
 failure and traced none to application code, but did not rewrite or re-run them on
-PostgreSQL, so that is a reading, not a proof. They have no PostgreSQL twin yet.
+PostgreSQL, so that is a reading, not a proof.
+**Added later on 2026-12-11:** `PostgresDatabaseRulesTests` is their PostgreSQL twin for what
+matters: every index and unique rule named in the scripts exists, PostgreSQL itself refuses
+19 kinds of bad row (each checked for the exact reason: unique, check, not-null, foreign key,
+too long), and three races between simultaneous requests (two sign-offs, two schedules, two
+identical new departments) each end with exactly one winner, 8 rounds each.
 
 **Scripts tried for real** in a throwaway copy of the project with a throwaway `.env` (the
 owner's files were not touched): `make-certificate.sh` (and its refusal to overwrite),

@@ -187,8 +187,14 @@ Tests: `postgres/PostgresSmokeTests`.
      still there. Where Docker is missing, this one test is skipped instead of failing.
   3. The start script, the compose file and the backup script were run for real in a
      throwaway copy of the project.
-  What is **not** done: the 27 H2-specific tests have no PostgreSQL twin, and no load test
-  was repeated on PostgreSQL.
+  4. `PostgresDatabaseRulesTests` then closed the gap those 27 left: on a real PostgreSQL it
+     checks that every index and unique rule in the scripts exists, that the database itself
+     refuses bad rows **for the right reason** (the test compares PostgreSQL's error class,
+     so a row refused by accident does not count), and that two requests arriving at the
+     same instant (two sign-offs, two schedules, two identical departments) produce exactly
+     one result. Races are decided by the database's locking, which is where two database
+     products are most likely to differ, so they are worth testing on the real one.
+  What is **not** done: no load test was repeated on PostgreSQL.
 - **Why Docker.** `docker compose up -d db` gives the same PostgreSQL version on any machine
   with one command and nothing installed system-wide. The port is opened only to this
   computer (`127.0.0.1`).

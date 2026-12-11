@@ -490,7 +490,8 @@ PostgreSQL, HTTPS and backups are explained one by one, with alternatives and tr
   larger business needs a search box there).
 - Known limits today: the login lockout counts are kept in memory (lost on restart); the H2
   database file and the backups are not encrypted; usernames are unique across all
-  businesses; the 27 tests that inspect H2's own catalogue have no PostgreSQL twin.
+  businesses. (The H2-only database tests got a PostgreSQL twin on 2026-12-11:
+  `PostgresDatabaseRulesTests`.)
 
 The full lists are in `REQUIREMENTS.md` ("Security requirements" and "Planned: scale and
 deployment").
