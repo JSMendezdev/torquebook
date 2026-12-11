@@ -1,5 +1,7 @@
 package com.torquebook.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -65,6 +67,7 @@ public class TaskCard {
     private String appliesTo;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // plain text in every database, so one set of SQL scripts fits H2 and PostgreSQL
     @Column(nullable = false, length = 20)
     private Frequency frequency;
 
@@ -84,6 +87,7 @@ public class TaskCard {
     private int revision = 1;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // plain text in every database, so one set of SQL scripts fits H2 and PostgreSQL
     @Column(nullable = false, length = 20)
     private TaskCardStatus status = TaskCardStatus.ACTIVE;
 

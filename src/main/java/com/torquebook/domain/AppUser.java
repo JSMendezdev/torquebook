@@ -1,5 +1,7 @@
 package com.torquebook.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -56,7 +58,8 @@ public class AppUser {
     private String displayName;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // plain text in every database, so one set of SQL scripts fits H2 and PostgreSQL
+    @Column(nullable = false, length = 30)
     private Role role;
 
     /** Null for the Administrator, who is org-wide. A null scope means "no access", never "all". */

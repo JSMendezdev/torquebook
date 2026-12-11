@@ -1,0 +1,23 @@
+# A PostgreSQL server for TorqueBook on this computer, in a Docker container.
+#   start:  docker compose up -d db        stop:  docker compose stop db
+# The password comes from the .env file next to this one (never from this file). The data is
+# kept in the Docker volume "torquebook-pgdata", so it survives stopping and restarting.
+# The port is opened only to this computer (127.0.0.1), not to the network.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: torquebook
+      POSTGRES_USER: torquebook
+      POSTGRES_PASSWORD: ${TORQUEBOOK_DB_PASSWORD:?Set TORQUEBOOK_DB_PASSWORD in .env first}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - torquebook-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U torquebook -d torquebook"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  torquebook-pgdata:
