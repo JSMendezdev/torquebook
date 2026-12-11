@@ -173,7 +173,7 @@ by the owner.** What was done, and what the numbers do and do not show:
   starting password would let colleagues log in as each other before first login).
   The 250 password hashes are computed on all processor cores at once: about 1.3 s per paste.
 - **Load test on the real server** (`./mvnw spring-boot:run`, H2 in memory, one laptop,
-  10 cores): 1,000 accounts imported through the page in four pastes, then all 1,000 logged
+  16 cores): 1,000 accounts imported through the page in four pastes, then all 1,000 logged
   in, changed their temporary password and opened six pages each, 100 people at the same
   moment. 8,000 requests in 33 seconds, **0 errors**. Median / 95th percentile: login
   0.58 s / 0.83 s, password change 0.83 s / 1.8 s, dashboard 0.52 s / 1.2 s, the other pages
