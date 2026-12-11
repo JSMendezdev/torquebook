@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>TorqueBook - Log in</title></head>
-<body>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Log in</title></head>
+<body class="login">
 <h1>TorqueBook</h1>
 <p th:if="${param.error}" id="login-error" role="alert">Incorrect username or password.</p>
 <p th:if="${param.changed}" id="changed-message">Your account was changed or disabled. Please log in again.</p>

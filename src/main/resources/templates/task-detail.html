@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>TorqueBook - Maintenance task</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Maintenance task</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <h1>Maintenance task</h1>
@@ -37,7 +38,7 @@
     <tr><th>Work center at the time</th><td th:text="${record.workCenter.name + ' (' + record.workCenter.department.name + ')'}">WC</td></tr>
     <tr><th>Task card followed</th><td id="completed-card"
             th:text="${record.cardCode + ' ' + record.cardTitle + ', revision ' + record.cardRevision}">TC-000 Title, revision 1</td></tr>
-    <tr><th>Notes</th><td id="completion-notes" style="white-space: pre-wrap"
+    <tr><th>Notes</th><td id="completion-notes"
             th:text="${record.notes != null ? record.notes : '(none)'}">Notes</td></tr>
 </table>
 <p th:if="${nextTask != null}">The next one was scheduled automatically:

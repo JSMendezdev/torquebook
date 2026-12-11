@@ -1,0 +1,195 @@
+/*
+ * TorqueBook's one stylesheet. Plain CSS, no JavaScript and nothing loaded from other sites
+ * (the Content-Security-Policy allows styles only from this server).
+ *
+ * How it is organised: the colours are CSS variables declared once on :root, and a media query
+ * swaps them when the computer is set to dark mode. Everything else refers to the variables,
+ * so there is one place to change the look. The pages themselves are plain HTML elements
+ * (headings, tables, forms), so the rules below style elements, not a long list of classes.
+ */
+:root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --text: #1c2430;
+    --muted: #5b6675;
+    --line: #d9dee6;
+    --subtle: #eef1f5;
+    --accent: #1f5fae;
+    --accent-text: #ffffff;
+    --danger: #b3261e;
+    --danger-bg: #fdecea;
+    --ok: #1d6b3a;
+    --ok-bg: #e6f4ea;
+    --nav-bg: #1c2b3f;
+    --nav-text: #e8edf4;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #12161c;
+        --surface: #1b212a;
+        --text: #e6eaf0;
+        --muted: #9aa6b5;
+        --line: #303947;
+        --subtle: #232b36;
+        --accent: #6aa9f5;
+        --accent-text: #0d1622;
+        --danger: #ff8a80;
+        --danger-bg: #3a1c1a;
+        --ok: #7fd39a;
+        --ok-bg: #173022;
+        --nav-bg: #0d131b;
+        --nav-text: #dfe6ef;
+    }
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+    margin: 0 auto;
+    padding: 0 1.25rem 3rem;
+    max-width: 72rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+}
+h1 { font-size: 1.6rem; margin: 1.5rem 0 0.75rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
+p { margin: 0.6rem 0; }
+a { color: var(--accent); }
+a:hover { text-decoration: none; }
+small, .paging, .empty { color: var(--muted); }
+hr { display: none; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+pre { background: var(--subtle); border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem 0.8rem; overflow-x: auto; }
+
+/* ---- navigation bar ---- */
+#app-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin: 0 -1.25rem;
+    padding: 0.6rem 1.25rem;
+    background: var(--nav-bg);
+    color: var(--nav-text);
+}
+#app-nav .brand { font-weight: 700; letter-spacing: 0.02em; margin-right: 0.5rem; }
+#app-nav nav { display: flex; flex-wrap: wrap; gap: 0.1rem 0.25rem; flex: 1; }
+#app-nav a { color: var(--nav-text); text-decoration: none; padding: 0.25rem 0.55rem; border-radius: 5px; }
+#app-nav a:hover, #app-nav a:focus { background: rgba(255, 255, 255, 0.14); }
+#app-nav .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+#app-nav .who form { margin: 0; }
+#app-nav .who button { background: transparent; color: var(--nav-text); border-color: rgba(255, 255, 255, 0.4); }
+
+/* ---- tables ---- */
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0.75rem 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); }
+th { background: var(--subtle); font-weight: 600; white-space: nowrap; }
+tr:last-child > th, tr:last-child > td { border-bottom: none; }
+/* A "details" table has its headings down the left side: keep that column narrow. */
+tr > th:first-child:not(:only-child):nth-last-child(2) { width: 14rem; }
+#record-notes, #completion-notes { white-space: pre-wrap; }
+
+/* ---- lists ---- */
+ul, ol { padding-left: 1.4rem; }
+li { margin: 0.3rem 0; }
+#steps li, ol#steps li { margin: 0.5rem 0; }
+
+/* ---- forms ---- */
+form { margin: 0.75rem 0; }
+label { font-weight: 500; }
+input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 0.4rem 0.55rem;
+    margin: 0.15rem 0.35rem 0.15rem 0.25rem;
+    max-width: 100%;
+}
+textarea { width: 100%; margin-left: 0; }
+input:focus, select:focus, textarea:focus, button:focus, a:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+button {
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--accent-text);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    padding: 0.4rem 0.9rem;
+}
+button:hover { filter: brightness(1.08); }
+/* Actions that end something are shown in the warning colour. */
+#cancel-form button, #retire-form button, #disable-form button, form[action$="/retire"] button, form[action$="/disable"] button {
+    background: var(--surface);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+form.inline { display: inline-block; margin: 0 0 0 0.75rem; }
+form.rename input[type="text"] { width: 14rem; }
+
+/* ---- messages ---- */
+#message, #logout-message, #changed-message, #next-note {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: 1px solid var(--ok);
+    border-radius: 6px;
+    padding: 0.6rem 0.9rem;
+}
+[role="alert"], #error, #login-error {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    padding: 0.6rem 0.9rem;
+}
+[role="alert"] ul { margin: 0.25rem 0; }
+.overdue {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: var(--danger);
+    color: var(--surface);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+}
+#retired-note, #superseded-note, #revision-note, #own-work-only, #must-change {
+    background: var(--subtle);
+    border-left: 4px solid var(--accent);
+    border-radius: 4px;
+    padding: 0.6rem 0.9rem;
+}
+
+/* ---- the login page: one centred card ---- */
+body.login { max-width: 24rem; padding-top: 12vh; }
+body.login h1 { text-align: center; font-size: 2rem; }
+body.login form { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem 1.5rem; }
+body.login label { display: block; }
+body.login input { display: block; width: 100%; margin: 0.25rem 0 0; }
+body.login button { width: 100%; padding: 0.55rem; }
+body.login small { display: block; text-align: center; }
+
+/* ---- small screens (a phone on the shop floor): let wide tables scroll sideways ---- */
+@media (max-width: 48rem) {
+    table { display: block; overflow-x: auto; }
+    th { white-space: normal; }
+    form.inline { display: block; margin: 0.25rem 0 0; }
+}
+
+/* ---- printing a task card or a record: no navigation, no buttons ---- */
+@media print {
+    #app-nav, form, .paging { display: none; }
+    body { background: #fff; color: #000; max-width: none; }
+    table { border-color: #999; }
+}

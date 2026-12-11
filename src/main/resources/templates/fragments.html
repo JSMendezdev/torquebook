@@ -8,22 +8,24 @@
   Log out is a POST form because it changes state, and th:action adds the CSRF token.
 -->
 <header th:fragment="nav" th:if="${nav != null}" id="app-nav">
-    <strong>TorqueBook</strong> |
-    <a th:href="@{/dashboard}">Dashboard</a>
-    <th:block th:if="${nav.canViewOrg}">| <a th:href="@{/org}">Organization</a></th:block>
-    <th:block th:if="${nav.canViewEquipment}">| <a th:href="@{/equipment}">Equipment</a></th:block>
-    | <a th:href="@{/tasks}">Tasks</a>
-    | <a th:href="@{/tasks/mine}">My tasks</a>
-    | <a th:href="@{/task-cards}">Task cards</a>
-    | <a th:href="@{/history}">History</a>
-    <th:block th:if="${nav.canSeeAdminPage}">| <a th:href="@{/admin/users}">Users</a></th:block>
-    <th:block th:if="${nav.canSeeAuditLog}">| <a th:href="@{/admin/audit}">Audit log</a></th:block>
-    | Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
-    (<a th:href="@{/account/password}">Change password</a>)
-    <form th:action="@{/logout}" method="post" style="display:inline">
-        <button type="submit">Log out</button>
-    </form>
-    <hr>
+    <span class="brand">TorqueBook</span>
+    <nav>
+        <a th:href="@{/dashboard}">Dashboard</a>
+        <a th:if="${nav.canViewOrg}" th:href="@{/org}">Organization</a>
+        <a th:if="${nav.canViewEquipment}" th:href="@{/equipment}">Equipment</a>
+        <a th:href="@{/tasks}">Tasks</a>
+        <a th:href="@{/tasks/mine}">My tasks</a>
+        <a th:href="@{/task-cards}">Task cards</a>
+        <a th:href="@{/history}">History</a>
+        <a th:if="${nav.canSeeAdminPage}" th:href="@{/admin/users}">Users</a>
+        <a th:if="${nav.canSeeAuditLog}" th:href="@{/admin/audit}">Audit log</a>
+    </nav>
+    <span class="who">Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
+        <a th:href="@{/account/password}">Change password</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">Log out</button>
+        </form>
+    </span>
 </header>
 
 <!-- Search box. A GET form: searching changes nothing, so the text travels in the address bar. -->

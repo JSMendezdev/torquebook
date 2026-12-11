@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>TorqueBook - Task card</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Task card</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <h1><span th:text="${card.cardCode}">TC-000</span> | <span th:text="${card.title}">Title</span></h1>

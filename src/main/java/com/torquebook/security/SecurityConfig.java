@@ -20,8 +20,8 @@ public class SecurityConfig {
      * Content-Security-Policy (security review B5): tells the browser what a page may load.
      * TorqueBook has no JavaScript at all, so scripts are forbidden outright. Even if an escaping
      * bug ever let HTML into a page, the browser would refuse to run any script in it.
-     * Inline style attributes are allowed (a few templates use style="..."), nothing else from
-     * outside, and no other site may frame our pages or receive our forms.
+     * Styles come only from this server (static/css/app.css); inline style attributes are still
+     * allowed by the policy but no template uses one any more. Nothing else from outside, and no other site may frame our pages or receive our forms.
      */
     static final String CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'none'; object-src 'none';"
             + " style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'self';"
@@ -37,7 +37,8 @@ public class SecurityConfig {
                 .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN)))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/error").permitAll()
+                // The stylesheet is public: the login page needs it before anyone is logged in.
+                .requestMatchers("/login", "/error", "/css/**").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")

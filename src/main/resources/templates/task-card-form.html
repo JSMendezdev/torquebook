@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>TorqueBook - Task card form</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Task card form</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <h1 th:text="${card == null ? 'New task card' : 'Revise task card ' + card.cardCode}">New task card</h1>
