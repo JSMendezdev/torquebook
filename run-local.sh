@@ -14,4 +14,10 @@ if [ -z "$TORQUEBOOK_DB_PASSWORD" ]; then
     echo "TORQUEBOOK_DB_PASSWORD is empty in .env. Choose a database password first." >&2
     exit 1
 fi
-exec ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+PROFILES=local
+# Empty values in .env would override built-in defaults with nothing, so drop them.
+[ -z "$TORQUEBOOK_BACKUP_FOLDER" ] && unset TORQUEBOOK_BACKUP_FOLDER
+if [ "$TORQUEBOOK_HTTPS" = "true" ]; then
+    PROFILES=local,https
+fi
+exec ./mvnw spring-boot:run -Dspring-boot.run.profiles=$PROFILES

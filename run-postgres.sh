@@ -17,4 +17,10 @@ fi
 # An empty value in .env would override the built-in default with nothing, so drop empties.
 [ -z "$TORQUEBOOK_DB_URL" ] && unset TORQUEBOOK_DB_URL
 [ -z "$TORQUEBOOK_DB_USERNAME" ] && unset TORQUEBOOK_DB_USERNAME
-exec ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+PROFILES=postgres
+# Empty values in .env would override built-in defaults with nothing, so drop them.
+[ -z "$TORQUEBOOK_BACKUP_FOLDER" ] && unset TORQUEBOOK_BACKUP_FOLDER
+if [ "$TORQUEBOOK_HTTPS" = "true" ]; then
+    PROFILES=postgres,https
+fi
+exec ./mvnw spring-boot:run -Dspring-boot.run.profiles=$PROFILES

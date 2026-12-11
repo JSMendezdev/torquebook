@@ -44,6 +44,11 @@ build/
 *.lock.db
 data/
 
+### TorqueBook: backups and the HTTPS certificate (both hold private material) ###
+backups/
+tls/
+*.p12
+
 ### TorqueBook: build output ###
 out/
 *.class
