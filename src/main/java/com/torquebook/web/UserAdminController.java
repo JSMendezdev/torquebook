@@ -3,6 +3,8 @@ package com.torquebook.web;
 import com.torquebook.accounts.AccountRuleException;
 import com.torquebook.accounts.PasswordRules;
 import com.torquebook.accounts.UserAccountService;
+import com.torquebook.accounts.UserImportException;
+import com.torquebook.accounts.UserImportService;
 import com.torquebook.accounts.UserChange;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.Role;
@@ -32,8 +34,11 @@ public class UserAdminController {
     private final UserAccountService accounts;
     private final OrgScope scope;
     private final CurrentUser currentUser;
+    private final UserImportService importer;
 
-    public UserAdminController(UserAccountService accounts, OrgScope scope, CurrentUser currentUser) {
+    public UserAdminController(UserAccountService accounts, OrgScope scope, CurrentUser currentUser,
+                               UserImportService importer) {
+        this.importer = importer;
         this.accounts = accounts;
         this.scope = scope;
         this.currentUser = currentUser;
@@ -45,6 +50,33 @@ public class UserAdminController {
         model.addAttribute("page", accounts.list(currentUser.require(principal), q, page));
         model.addAttribute("q", SearchText.clean(q));
         return "admin-users";
+    }
+
+    // ---- import many at once ----
+
+    @GetMapping("/admin/users/import")
+    String importForm(Model model) {
+        model.addAttribute("rows", "");
+        model.addAttribute("maxRows", UserImportService.MAX_ROWS);
+        return "admin-users-import";
+    }
+
+    /**
+     * On success the result page is rendered directly (no redirect), because it shows the
+     * temporary passwords exactly once and they must not be parked in the session meanwhile.
+     * Every page is sent with "Cache-Control: no-store", so the browser does not keep it.
+     */
+    @PostMapping("/admin/users/import")
+    String importUsers(@RequestParam(defaultValue = "") String rows, Principal principal, Model model) {
+        try {
+            model.addAttribute("created", importer.importUsers(currentUser.require(principal), rows));
+            return "admin-users-imported";
+        } catch (UserImportException e) {
+            model.addAttribute("errors", e.getErrors());
+            model.addAttribute("rows", rows);                   // what was pasted is kept
+            model.addAttribute("maxRows", UserImportService.MAX_ROWS);
+            return "admin-users-import";
+        }
     }
 
     @GetMapping("/admin/users/new")

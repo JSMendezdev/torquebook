@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Users imported</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1><span id="created-count" th:text="${#lists.size(created)}">0</span> users created</h1>
+<p id="once-warning" role="alert"><strong>Copy this list now.</strong> The temporary passwords are shown only on this
+    page, this one time; TorqueBook keeps no readable copy. Give each person their own. Everyone must choose a new
+    password at first login. If one is lost, use "Reset password" on that user.</p>
+
+<table id="imported-users">
+    <tr><th>Username</th><th>Name</th><th>Role</th><th>Work center / department</th><th>Temporary password</th></tr>
+    <tr th:each="u : ${created}">
+        <td th:text="${u.username}">username</td>
+        <td th:text="${u.displayName}">Name</td>
+        <td th:text="${u.role}">Role</td>
+        <td th:text="${u.place}">Place</td>
+        <td><code th:text="${u.temporaryPassword}">password</code></td>
+    </tr>
+</table>
+<p><a th:href="@{/admin/users/import}">Import more</a> | <a th:href="@{/admin/users}">Back to users</a></p>
+</body>
+</html>

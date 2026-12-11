@@ -74,7 +74,7 @@ class RealRequestRenderingTests {
         Long supervisorId = users.findByUsername("demo.supervisor").orElseThrow().getId();
         Long adminId = users.findByUsername("demo.admin").orElseThrow().getId();
         urls.addAll(List.of("/task-cards/new", "/task-cards/" + urls.get(10).substring("/task-cards/".length()) + "/edit"));
-        urls.addAll(List.of("/admin/audit", "/admin/audit?q=demo&action=LOGIN", "/admin/users", "/admin/users?q=demo", "/admin/users/new",
+        urls.addAll(List.of("/admin/users/import", "/admin/audit", "/admin/audit?q=demo&action=LOGIN", "/admin/users", "/admin/users?q=demo", "/admin/users/new",
                 "/admin/users/" + supervisorId + "/edit", "/admin/users/" + adminId + "/edit", "/account/password"));
         urls.addAll(List.of("/equipment/new", "/equipment/" + machine + "/edit",
                 "/tasks/new?equipmentId=" + machine));

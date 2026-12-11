@@ -7,7 +7,8 @@
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
-<p><a id="new-user-link" th:href="@{/admin/users/new}">Add a user</a></p>
+<p><a id="new-user-link" th:href="@{/admin/users/new}">Add a user</a>
+    | <a id="import-users-link" th:href="@{/admin/users/import}">Import many users</a></p>
 
 <form th:replace="~{fragments :: search('/admin/users', ${q})}"></form>
 <table id="users">

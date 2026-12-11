@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>TorqueBook - Import users</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<h1>Import many users</h1>
+<div th:if="${errors}" id="error" role="alert">
+    <p><strong>Nothing was created.</strong> Fix these lines and import again:</p>
+    <ul>
+        <li th:each="e : ${errors}" th:text="${e}">Line 1: problem</li>
+    </ul>
+</div>
+
+<p>One person per line, up to <span th:text="${maxRows}">250</span> lines at a time. Four fields, separated by
+    commas, or copied straight from a spreadsheet:</p>
+<pre>username, name, role, work center or department</pre>
+<ul>
+    <li><strong>Role</strong>: Technician, Supervisor, Department Manager or Administrator.</li>
+    <li>A Technician or Supervisor needs the name of a <strong>work center</strong>; a Department Manager the
+        name of a <strong>department</strong>; an Administrator nothing. They must exist already
+        (<a th:href="@{/org}">Organization</a>).</li>
+    <li>If one line is wrong, nothing is created, so a list is never half imported.</li>
+    <li>Every person gets their own temporary password, shown once on the next page.</li>
+</ul>
+<p>Example:</p>
+<pre>pat.example, Pat Example, Technician, Bay A
+lee.example, Lee Example, Supervisor, Bay B
+kim.example, Kim Example, Department Manager, Shop Floor</pre>
+
+<form id="import-form" th:action="@{/admin/users/import}" method="post">
+    <p><label for="rows">People to add</label><br>
+        <textarea id="rows" name="rows" rows="16" cols="100" th:text="${rows}"></textarea></p>
+    <p><button type="submit">Import</button></p>
+</form>
+<p><a th:href="@{/admin/users}">Back to users</a></p>
+</body>
+</html>
