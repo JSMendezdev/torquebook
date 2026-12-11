@@ -450,6 +450,15 @@ doing; this is the builder's own account.
   in-database log); a logged-in user could add many "permission denied" lines by requesting
   forbidden pages repeatedly (each needs a request; there is no cap yet); failed logins for
   unknown usernames are not stored.
+- **Bulk import (2026-12-10).** Administrator only (controller and service); work centers and
+  departments are looked up by name inside the caller's business only; all or nothing in one
+  transaction; pasted text is escaped when shown back. Each account gets its own random
+  temporary password from `SecureRandom`, stored only as a BCrypt hash, shown once on a page
+  sent with `Cache-Control: no-store` and never placed in the session or the audit log.
+  Residual risk: that one page is a list of working passwords until each person first logs
+  in, so it must be handed out carefully (over HTTPS only, once the app is on a network).
+  Each import costs up to 250 password hashes of processor time; only an Administrator can
+  cause that.
 - **Still blockers for a real deployment:** HTTPS with the Secure cookie flag, removing the
   demo seeder, PostgreSQL with migration scripts and the tenant constraints of A3, backups.
 

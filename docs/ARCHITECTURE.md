@@ -222,6 +222,7 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 | File | What it does |
 |---|---|
 | `UserAccountService` | Create, change, disable, enable, reset password, change own password. Re-checks the caller's stored role; looks accounts up inside the caller's business |
+| `UserImportService` | Creates up to 250 accounts from pasted lines, all or nothing, each with a random temporary password (`TemporaryPasswords`). Hashes the passwords on all cores at once |
 | `PasswordRules` | Minimum 10 characters, at most 72 bytes, must not contain the username |
 | `UserInput`, `UserChange`, exceptions | The form's values; the result of a change (with how many tasks were unassigned); 404 and rule errors |
 
@@ -261,7 +262,9 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-846 automated tests (2026-12-10, after steps 9-14). `RealRequestRenderingTests` renders every page with no
+863 automated tests (2026-12-10, after steps 9-14 and the scale work). `ThousandAccountsTests`
+builds a business with 1,000 accounts and fails if any page sends more than 15 SQL statements.
+`RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
@@ -428,6 +431,29 @@ session and logout behaviour is explicit and tested against the real server.
   *Tradeoff:* a failed attempt leaves no line. Refusals (403) are therefore logged separately,
   outside any transaction, by `AuditingAccessDeniedHandler`.
 
+### 4.12 Why 1,000 accounts did not need a rewrite (2026-12-10)
+
+"Does it scale?" is answered by measuring, not by guessing. The test builds a big business
+and counts SQL statements per page (Hibernate keeps statistics). The number to watch is not
+the time but the **count**: a page that sends 5 statements for 25 rows sends 5 statements for
+25,000 rows too, because of three earlier decisions:
+- every list is a `Page` of 25, so the database returns 25 rows, never the whole table (4.6);
+- scope and search are in the `WHERE` clause, so the database (with its indexes) does the
+  filtering, not a Java loop (4.2);
+- related rows are fetched in the same query (`@EntityGraph`, a SQL join) instead of one
+  extra query per row, the "N+1 problem".
+
+What is slow on purpose is BCrypt: about a twentieth of a second of processor time per
+password check, so that stolen hashes are expensive to guess. That makes login the most
+expensive request, and it is why the bulk import hashes its 250 passwords in parallel
+(`parallelStream`: the list is split over a pool of worker threads, one per core).
+*Tradeoff:* a burst of hundreds of simultaneous logins queues for the processor; pages that
+are already logged in stay fast.
+
+*Honest limit:* this was measured on H2 and one server. H2 is an embedded database (it runs
+inside the app's own process); PostgreSQL is a separate server built for many connections,
+and is the planned step before real use at this size (4.5).
+
 ## 5. What is not built yet (so you are not caught out)
 
 - Steps 4 to 14 are built and tested, and Claude clicked through them on the real server, but
@@ -441,6 +467,8 @@ session and logout behaviour is explicit and tested against the real server.
 - Before any use on a network **(all planned)**: HTTPS and the Secure cookie flag,
   per-address login limits, removing the demo users, PostgreSQL with migration scripts,
   automatic backups, audit log retention.
+- Dropdown lists stop at 200 entries (fine for 1,000 accounts in 50 work centers; a much
+  larger business needs a search box there).
 - Known limits today: the login lockout counts are kept in memory (lost on restart); the H2
   database file is not encrypted; usernames are unique across all businesses.
 

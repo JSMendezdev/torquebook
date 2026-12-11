@@ -19,7 +19,10 @@ task cards and scheduling (5), assignment (6), completion and dashboard (7), mai
 history (8), user account management (9), history per machine (10), automatic next task (11),
 task card create / revise / retire with kept revisions (12), a database that survives a
 restart with first-administrator setup (13) and the audit log (14).
-Evidence: 846 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-10). Claude also
+Evidence: 863 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-10).
+**Scale:** tested with 1,000 accounts in one business (every page as every role, plus a load
+test of 1,000 people logging in on the real server, 0 errors), on H2 and one server; see
+REQUIREMENTS.md, "Scale check, 2026-12-10". Claude also
 ran the real server on 2026-12-10 and clicked through steps 9-14 (and the restart-safe mode,
 including a restart); that is Claude's check, not the owner's verification. The project is
 not labelled MVP until Joel has verified it in the browser. To rehearse the December demo,
@@ -144,7 +147,7 @@ Time zone: one setting, `torquebook.time-zone` in `src/main/resources/applicatio
 | Task cards | everyone reads; Administrator manages | The procedure for one kind of maintenance. **New**, **Revise** (every earlier revision stays readable), **Retire** / make active again |
 | Tasks, My tasks | by scope | Schedule, assign, cancel, record completion. Completing a task **schedules the next one automatically** from the card's frequency |
 | History | by scope | Completed maintenance, read-only, with a link to the exact card revision that was followed |
-| Users | Administrator | Create accounts with a temporary password, change role and placement, disable / enable, reset a password |
+| Users | Administrator | Create accounts with a temporary password, **import many at once** (one person per line, up to 250 per paste), change role and placement, disable / enable, reset a password |
 | Audit log | Administrator | Logins, failed logins, refused requests and every change to data; cannot be edited |
 | Change password | everyone | Own password; forced after a temporary password |
 

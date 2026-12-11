@@ -1,6 +1,6 @@
 # Owner checklist: what is left for Joel (end of December 2026)
 
-Everything is built and covered by 846 automated tests, and Claude clicked through the real
+Everything is built and covered by 863 automated tests, and Claude clicked through the real
 server on 2026-12-10. What is left needs the owner, because the project rules say only your
 own hands-on check and your approvals can move the status from "in development" to **MVP**.
 About **60 to 75 minutes** in total; each part fits one 30-minute session.
@@ -31,6 +31,10 @@ Users
 - [ ] Assign a task to `demo.tech`, then change `demo.tech` to another work center: the task
       goes back to "not assigned" and the page says so.
 - [ ] You cannot disable yourself or change your own role.
+- [ ] **Users > Import many users**: paste the three example lines from the page (change the
+      usernames). You get a list with one temporary password each; log in as one of them.
+- [ ] Paste a list with one wrong line (for example a role of "Wizard"): nothing is created,
+      the page names the line, and your text is still in the box.
 
 Task cards
 - [ ] **Task cards > New task card**: one step per line. Try an empty title, no steps, a
@@ -67,6 +71,9 @@ You can answer "accept all". Every one of these is easy to change.
 - [ ] The automatic next task starts **unassigned** / assigned to the same person again.
 - [ ] Disabling or moving a person **unassigns their open tasks** / leaves them assigned.
 - [ ] Open tasks follow the card's **current revision** / the revision when they were scheduled.
+- [ ] Imported accounts get **a random temporary password each, shown once** / one shared
+      starting password for the whole list.
+- [ ] An import with a wrong line creates **nothing** / creates the good lines anyway.
 - [ ] Failed logins are logged **only for usernames that exist** / for every attempt.
 - [ ] Login lockout: 5 wrong passwords in 15 minutes locks for 15 minutes: **keep** / change.
 - [ ] The Technician a task was assigned to sees its completion record even when the

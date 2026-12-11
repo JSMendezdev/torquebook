@@ -78,6 +78,8 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-12-10 | A role change, a move to another work center or disabling an account now takes effect **at the person's very next request** (their session is ended), not at their next login. This replaces the recommended default "keep for the MVP" in the owner checklist | Needed once accounts can be changed in the pages (security review A4 recommended it for exactly this moment). The owner can still ask for a different behaviour |
 | 2026-12-10 | New permission VIEW_AUDIT_LOG (Administrator only), not in the approved table | Step 14 needs a rule for who may read the audit log; proposed by Claude, awaiting owner approval (marked * in the README) |
 | 2026-12-10 | New rules that came with steps 9-14 (proposed by Claude, listed in "Steps 9-14 build notes"): password rules, temporary passwords, usernames in lower case, automatic unassignment, due date of the automatic next task, at most 50 steps per task card | Decisions the new features could not work without; all are listed for the owner in `docs/OWNER_CHECKLIST.md` |
+| 2026-12-10 | Bulk user import built (`/admin/users/import`, Administrator only): one person per line, all or nothing, at most 250 lines per paste, a random temporary password per person shown once. It was "Planned, not implemented" under "Planned: scale and deployment" | Owner request 2026-12-10: "make this software handle 1,000 accounts" |
+| 2026-12-10 | The scale target of 1,000 accounts per business is now tested (see "Scale check, 2026-12-10"), on H2 and one server. PostgreSQL stays planned | Same owner request |
 | 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
 
 ## Input validation rules
@@ -152,6 +154,39 @@ it is built.
 - The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
+
+## Scale check, 2026-12-10 (1,000 accounts)
+Owner request: "make this software handle 1,000 accounts". **Measured by Claude; not verified
+by the owner.** What was done, and what the numbers do and do not show:
+
+- **Measured first.** `ThousandAccountsTests` builds one business with 1,000 accounts,
+  10 departments, 50 work centers, 2,000 machines, 8,000 tasks, 2,000 history records and
+  20,000 audit lines, then opens every page as each role. No page sent more than 12 SQL
+  statements or took more than about 0.1 s. The test fails the build if any page ever sends
+  more than 15 statements, which is how a "one query per row" mistake would show up. Nothing
+  in the existing pages had to be changed: pagination, scope-in-the-query and the indexes
+  from the earlier steps were already doing the work.
+- **The real gap was getting 1,000 people in.** Built: bulk import (see "Requirement changes").
+  Decisions by Claude: all or nothing; 250 lines per paste; work centers and departments are
+  named, must already exist and are looked up only inside the caller's business; a random
+  14-character temporary password per person, shown once and never stored readable (a shared
+  starting password would let colleagues log in as each other before first login).
+  The 250 password hashes are computed on all processor cores at once: about 1.3 s per paste.
+- **Load test on the real server** (`./mvnw spring-boot:run`, H2 in memory, one laptop,
+  10 cores): 1,000 accounts imported through the page in four pastes, then all 1,000 logged
+  in, changed their temporary password and opened six pages each, 100 people at the same
+  moment. 8,000 requests in 33 seconds, **0 errors**. Median / 95th percentile: login
+  0.58 s / 0.83 s, password change 0.83 s / 1.8 s, dashboard 0.52 s / 1.2 s, the other pages
+  about 0.03 s / 0.1 to 0.9 s. Logins are the slow part on purpose (BCrypt); a real morning
+  spreads 1,000 logins over minutes, not 33 seconds.
+- **Limits that remain (not hidden by the numbers):**
+  - One server and the H2 database. PostgreSQL, and repeating this test on it, is still a
+    deployment task. Sessions and the login-lock counts live in the server's memory.
+  - Dropdown lists show at most 200 entries (work centers on the equipment and user forms,
+    people on the assign page, active task cards). A business with more than 200 work
+    centers, or more than 200 Technicians and Supervisors in ONE work center, would need a
+    search box there. 1,000 accounts in 50 work centers is far from that.
+  - The audit log has no retention limit; at this size it grows by thousands of lines a day.
 
 ## Steps 9-14 build notes (2026-12-10)
 Built in one unattended session on the owner's instruction (see "Requirement changes").
@@ -623,9 +658,8 @@ Not in the MVP. Listed so they are not lost.
   bulk import.
 
 ## Planned: scale and deployment
-Status: **PLANNED, NOT IMPLEMENTED.** Added 2026-11-11. Nothing in this section is built or
-tested. Do not build infrastructure for it during the MVP; design new features so they do not
-block it.
+Status: **PARTLY DONE (2026-12-10).** Added 2026-11-11. The scale target is tested and bulk
+import and password reset are built; the table below says what is still only planned.
 
 **Scale target (planned):** TorqueBook must eventually support 300-1000 users per business.
 
@@ -639,9 +673,9 @@ block it.
 | Requirement | Status |
 |---|---|
 | PostgreSQL instead of H2 | Planned, not implemented |
-| Bulk user import | Planned, not implemented |
-| Password reset | Planned, not implemented |
-| Load testing to confirm 1000 users | Planned, not implemented |
+| Bulk user import | Built 2026-12-10 (`/admin/users/import`), automated tests; awaiting owner verification |
+| Password reset | Built 2026-12-10 (step 9: an Administrator sets a temporary password; no e-mail) |
+| Load testing to confirm 1000 users | Done 2026-12-10 on H2, one server, one laptop (see "Scale check, 2026-12-10"). To repeat on PostgreSQL and the real server before deployment |
 | Removing the demo users | Planned, not implemented |
 
 ## Security requirements
