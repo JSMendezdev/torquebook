@@ -8,7 +8,13 @@
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
 <form th:replace="~{fragments :: search('/org/departments', ${q})}"></form>
-<ul><li th:each="d : ${page.content}" th:text="${d.name}">Dept</li></ul>
+<ul id="departments">
+    <li th:each="d : ${page.content}"><span th:text="${d.name}">Dept</span>
+        <form th:if="${canCreate}" class="inline rename" th:action="@{/org/departments/{id}/rename(id=${d.id})}" method="post">
+            <label>New name <input type="text" name="name" maxlength="100" th:value="${d.name}"></label>
+            <button type="submit">Rename</button>
+        </form></li>
+</ul>
 <div th:replace="~{fragments :: pager(${page}, '/org/departments', ${q})}"></div>
 
 <form th:if="${canCreate}" th:action="@{/org/departments}" method="post">

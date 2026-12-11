@@ -158,6 +158,32 @@ public class MaintenanceTaskService {
         return saved;
     }
 
+    // ---------------- changing the due date ----------------
+
+    /**
+     * Moves the due date of an OPEN task. Same role as scheduling (SCHEDULE_MAINTENANCE), same
+     * scope (else 404) and the same date rules as a new task. The old date is not lost: the
+     * audit log line names both.
+     */
+    @Transactional
+    public MaintenanceTask reschedule(AppUser caller, Long taskId, String dueDateRaw) {
+        requirePermission(caller);
+        MaintenanceTask task = requireVisibleTo(caller, taskId);
+        if (!task.isOpen()) {
+            throw new TaskRuleException("Only an open task can get a new due date.");
+        }
+        LocalDate dueDate = parseDueDate(dueDateRaw);
+        LocalDate old = task.getDueDate();
+        if (dueDate.equals(old)) {
+            throw new TaskRuleException("That is already the due date.");
+        }
+        task.reschedule(dueDate);
+        MaintenanceTask saved = tasks.saveAndFlush(task);
+        audit.record(caller, AuditAction.TASK_RESCHEDULED, describe(saved) + ", due date moved from " + old
+                + " to " + dueDate + ".");
+        return saved;
+    }
+
     /** "Task 12: TC-001 on EQ-001", for the audit log. */
     static String describe(MaintenanceTask task) {
         return "Task " + task.getId() + ": " + task.getTaskCard().getCardCode() + " on "

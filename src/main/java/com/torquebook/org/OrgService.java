@@ -70,6 +70,67 @@ public class OrgService {
         return created;
     }
 
+    // ---------------- renaming ----------------
+
+    /**
+     * Renames a department of the caller's own business. Administrator only (the same people
+     * who may create one). The same name rules apply as for a new department; the new name may
+     * differ from the old one only in capital letters. Everything that points at the department
+     * (work centers, people, history) points at its id, so it simply shows the new name.
+     */
+    @Transactional
+    public Department renameDepartment(AppUser caller, Long id, String rawName) {
+        requirePermission(caller, Permission.CREATE_DEPARTMENT);
+        Department d = id == null ? null : departments.findByIdAndBusiness(id, caller.getBusiness()).orElse(null);
+        if (d == null) {
+            throw new DepartmentNotAllowedException();
+        }
+        String name = NameRules.normalize(rawName);
+        String key = NameRules.key(name);
+        if (name.equals(d.getName())) {
+            throw new InvalidNameException("That is already its name.");
+        }
+        if (!key.equals(d.getNameKey()) && departments.existsByBusinessAndNameKey(caller.getBusiness(), key)) {
+            throw duplicate("department", name);
+        }
+        String old = d.getName();
+        d.rename(name);
+        try {
+            departments.saveAndFlush(d);
+        } catch (DataIntegrityViolationException e) {
+            throw translate(e, Department.UK_NAME, "department", name);
+        }
+        audit.record(caller, AuditAction.DEPARTMENT_RENAMED, "Department \"" + old + "\" is now \"" + name + "\".");
+        return d;
+    }
+
+    /** Renames a work center of the caller's own business. Administrator only. Same rules as above. */
+    @Transactional
+    public WorkCenter renameWorkCenter(AppUser caller, Long id, String rawName) {
+        requirePermission(caller, Permission.CREATE_WORK_CENTER);
+        WorkCenter w = id == null ? null : workCenters.findByIdAndBusiness(id, caller.getBusiness()).orElse(null);
+        if (w == null) {
+            throw new InvalidNameException("That work center does not exist.");
+        }
+        String name = NameRules.normalize(rawName);
+        String key = NameRules.key(name);
+        if (name.equals(w.getName())) {
+            throw new InvalidNameException("That is already its name.");
+        }
+        if (!key.equals(w.getNameKey()) && workCenters.existsByBusinessAndNameKey(caller.getBusiness(), key)) {
+            throw duplicate("work center", name);
+        }
+        String old = w.getName();
+        w.rename(name);
+        try {
+            workCenters.saveAndFlush(w);
+        } catch (DataIntegrityViolationException e) {
+            throw translate(e, WorkCenter.UK_NAME, "work center", name);
+        }
+        audit.record(caller, AuditAction.WORK_CENTER_RENAMED, "Work center \"" + old + "\" is now \"" + name + "\".");
+        return w;
+    }
+
     private static void requirePermission(AppUser caller, Permission permission) {
         if (!RolePermissions.has(caller.getRole(), permission)) {
             throw new AccessDeniedException("Role " + caller.getRole() + " may not " + permission.getLabel() + ".");

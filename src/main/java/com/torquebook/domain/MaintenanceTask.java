@@ -174,6 +174,11 @@ public class MaintenanceTask {
         this.assignedAt = at;
     }
 
+    /** Moves the due date of an open task. The caller (MaintenanceTaskService) has checked the date. */
+    public void reschedule(LocalDate newDueDate) {
+        this.dueDate = newDueDate;
+    }
+
     public void unassign() {
         if (status != TaskStatus.OPEN) {
             throw new IllegalStateException("Only an open task can be unassigned.");

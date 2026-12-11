@@ -56,6 +56,12 @@ public class WorkCenter {
         this.nameKey = name == null ? null : name.toLowerCase(Locale.ROOT);
     }
 
+    /** The caller (OrgService) has already applied the name rules. The key follows the name. */
+    public void rename(String name) {
+        this.name = name;
+        this.nameKey = name.toLowerCase(Locale.ROOT);
+    }
+
     public Long getId() { return id; }
     public Business getBusiness() { return business; }
     public Department getDepartment() { return department; }

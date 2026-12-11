@@ -170,6 +170,19 @@ public class TaskController {
         return "redirect:/tasks/" + id;
     }
 
+    @PreAuthorize("hasAuthority('SCHEDULE_MAINTENANCE')")
+    @PostMapping("/tasks/{id:[0-9]{1,18}}/due-date")
+    String reschedule(@PathVariable Long id, @RequestParam(defaultValue = "") String dueDate,
+                      Principal principal, RedirectAttributes flash) {
+        try {
+            var task = tasks.reschedule(currentUser.require(principal), id, dueDate); // 404 if out of scope
+            flash.addFlashAttribute("message", "Due date changed to " + task.getDueDate() + ".");
+        } catch (TaskRuleException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/tasks/" + id;
+    }
+
     // ---- assign (Step 6) ----
 
     @PreAuthorize("hasAuthority('ASSIGN_MAINTENANCE')")

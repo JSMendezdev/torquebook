@@ -1,5 +1,6 @@
 package com.torquebook.web;
 
+import org.springframework.web.bind.annotation.PathVariable;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
 import com.torquebook.org.DepartmentNotAllowedException;
@@ -110,6 +111,32 @@ public class OrgController {
             var wc = org.createWorkCenter(current(principal), departmentId, name);
             flash.addFlashAttribute("message", "Work center \"" + wc.getName() + "\" created.");
         } catch (InvalidNameException | DuplicateNameException | DepartmentNotAllowedException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/org/work-centers";
+    }
+
+    @PreAuthorize("hasAuthority('CREATE_DEPARTMENT')")
+    @PostMapping("/org/departments/{id:[0-9]{1,18}}/rename")
+    String renameDepartment(@PathVariable Long id, @RequestParam(defaultValue = "") String name,
+                            Principal principal, RedirectAttributes flash) {
+        try {
+            var d = org.renameDepartment(current(principal), id, name);
+            flash.addFlashAttribute("message", "Department renamed to \"" + d.getName() + "\".");
+        } catch (InvalidNameException | DuplicateNameException | DepartmentNotAllowedException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/org/departments";
+    }
+
+    @PreAuthorize("hasAuthority('CREATE_WORK_CENTER')")
+    @PostMapping("/org/work-centers/{id:[0-9]{1,18}}/rename")
+    String renameWorkCenter(@PathVariable Long id, @RequestParam(defaultValue = "") String name,
+                            Principal principal, RedirectAttributes flash) {
+        try {
+            var w = org.renameWorkCenter(current(principal), id, name);
+            flash.addFlashAttribute("message", "Work center renamed to \"" + w.getName() + "\".");
+        } catch (InvalidNameException | DuplicateNameException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/org/work-centers";
