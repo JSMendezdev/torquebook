@@ -1,9 +1,9 @@
 # TorqueBook (working name)
 
-> **Work in progress: this project is in development and not finished.** All fourteen build
-> steps exist and the automated tests pass, but the owner has not yet verified steps 4 to 14
-> by hand, and the app is not ready for use on a network: it has no HTTPS. See **Status**
-> below, `docs/OWNER_CHECKLIST.md` and the deployment blockers in `SECURITY_REVIEW.md`.
+> **Work in progress: status "in development".** Everything planned is built and 897 automated
+> tests pass, but the owner has not yet verified steps 4 onward by hand, which is the last
+> step before the label "MVP". See **Status** below and `docs/OWNER_CHECKLIST.md`.
+> Why things were built the way they were: `docs/STUDY_GUIDE.md`.
 
 An original web-based maintenance management system (CMMS) for small businesses such as auto
 shops and maintenance shops. It schedules, assigns, tracks and records preventive
@@ -13,20 +13,25 @@ fictional.
 **Goal:** working prototype by **December 2026**.
 
 **Status:** in development. Steps 1-3 (login, backend role permissions, organizational
-structure) are verified by the owner in the browser (Step 3 on 2026-11-12). **Steps 4 to 14 are
-built and awaiting Joel's browser verification** (`docs/OWNER_CHECKLIST.md`): equipment (4),
-task cards and scheduling (5), assignment (6), completion and dashboard (7), maintenance
-history (8), user account management (9), history per machine (10), automatic next task (11),
-task card create / revise / retire with kept revisions (12), a database that survives a
-restart with first-administrator setup (13) and the audit log (14).
-Evidence: 863 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-10).
+structure) are verified by the owner in the browser (Step 3 on 2026-11-12). **Everything after
+that is built and awaiting Joel's browser verification** (`docs/OWNER_CHECKLIST.md`):
+equipment (4), task cards and scheduling (5), assignment (6), completion and dashboard (7),
+maintenance history (8), user account management (9), history per machine (10), automatic
+next task (11), task card create / revise / retire with kept revisions (12), a database that
+survives a restart with first-administrator setup (13), the audit log (14), and on 2026-12-11:
+renaming departments and work centers, changing a due date, a stylesheet, versioned database
+scripts (Flyway), PostgreSQL support, optional HTTPS and automatic backups.
+
+Evidence: 897 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-11), including one
+that runs the whole workflow on a real PostgreSQL in Docker, one that talks to the server over
+real HTTPS, and one that restores a backup.
 **Scale:** tested with 1,000 accounts in one business (every page as every role, plus a load
 test of 1,000 people logging in on the real server, 0 errors), on H2 and one server; see
-REQUIREMENTS.md, "Scale check, 2026-12-10". Claude also
-ran the real server on 2026-12-10 and clicked through steps 9-14 (and the restart-safe mode,
-including a restart); that is Claude's check, not the owner's verification. The project is
-not labelled MVP until Joel has verified it in the browser. To rehearse the December demo,
-see `docs/DEMO_SCRIPT.md`. Security review: `SECURITY_REVIEW.md`.
+REQUIREMENTS.md, "Scale check, 2026-12-10". Claude also ran the real server and clicked
+through the pages (2026-12-10 with curl, 2026-12-11 in a browser); that is Claude's check, not
+the owner's verification. The project is not labelled MVP until Joel has verified it in the
+browser. To rehearse the December demo, see `docs/DEMO_SCRIPT.md`. Security review:
+`SECURITY_REVIEW.md`.
 
 ## Hierarchy
 Business > Departments > Work Centers (teams) > Users. (Divisions are postponed; see
@@ -84,7 +89,7 @@ Seeded equipment (fictional, matches sample task cards TC-001 to TC-004):
 | EQ-004 | Hydraulic Pump | HP-7 | Bay B |
 
 ## Stack and version choice
-Java 25 (LTS), Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, JUnit 5, Maven (`./mvnw`), H2 (in memory for now).
+Java 25 (LTS), Spring Boot **4.1.2**, Spring Security, Spring Data JPA, Thymeleaf (one plain stylesheet, no JavaScript), JUnit 5, Maven (`./mvnw`), Flyway. Databases: H2 (demo, tests, single computer) and PostgreSQL 18 (many users).
 
 Why 4.1.2: it is the current stable release offered by start.spring.io (2026-10-31). Spring Boot 3.5's open-source support ended in June 2026, and 4.x changed starter names and Security APIs, so the project follows 4.x conventions (e.g. `spring-boot-starter-webmvc`).
 Java: the project started on Java 24 (a short-lived release that no longer gets updates) and moved to Java 25, a long-term-support release, on 2026-11-12. All tests pass on Java 25.
@@ -111,10 +116,32 @@ This keeps the published demo passwords off any real installation (see `SECURITY
 3. Open http://localhost:8080 and log in as that Administrator. You must choose a new password
    at once. Then create departments, work centers, users, equipment and task cards in the pages.
 
-The data is the file `data/torquebook.mv.db` (git-ignored). To back it up, stop the app and copy
-that file. There are no demo users in this mode. The first-Administrator settings are used only
-while the database has no accounts; afterwards they are ignored and can be deleted from `.env`.
-This mode is for one computer. It is **not** ready for a network: there is no HTTPS yet.
+The data is the file `data/torquebook.mv.db` (git-ignored). There are no demo users in this
+mode. The first-Administrator settings are used only while the database has no accounts;
+afterwards they are ignored and can be deleted from `.env`.
+
+**Backups are automatic in this mode:** a zip of the whole database is written to `backups/`
+(git-ignored) at every start and every day at 12:30; the newest 14 are kept. To restore: stop
+TorqueBook, unzip the chosen file into `data/` (replacing `torquebook.mv.db`), start again.
+The backups are on the same disk as the data, so copy the folder somewhere else now and then.
+
+### On PostgreSQL, for many users (the `postgres` profile)
+Needs Docker. Fill in `.env` as above, then:
+```bash
+docker compose up -d db
+```
+```bash
+./run-postgres.sh
+```
+The tables are created by the scripts in `src/main/resources/db/migration` (Flyway). For a
+backup, run `./backup-postgres.sh` (the file's first lines say how to restore).
+
+### HTTPS (optional, with `local` or `postgres`)
+Without HTTPS, use TorqueBook only from the computer it runs on. To turn HTTPS on: set
+`TORQUEBOOK_KEYSTORE_PASSWORD` in `.env`, run `./make-certificate.sh` once, set
+`TORQUEBOOK_HTTPS=true`, and start as usual. The address becomes https://localhost:8443 . The
+certificate is self-signed, so the browser warns the first time; a server reached from the
+internet needs a certificate from a real authority, which is not set up here.
 
 ## Demo users (LOCAL DEMO ONLY, `dev` profile only, fictional, fake passwords, stored as BCrypt hashes)
 | Username | Password | Role |
@@ -142,13 +169,13 @@ Time zone: one setting, `torquebook.time-zone` in `src/main/resources/applicatio
 | Page | Who | What |
 |---|---|---|
 | Dashboard | everyone | Overdue, due soon, assigned to me, within the user's scope |
-| Organization | Administrator, Manager, Supervisor | Departments, work centers, people; the Administrator creates departments and work centers |
+| Organization | Administrator, Manager, Supervisor | Departments, work centers, people; the Administrator creates and **renames** departments and work centers |
 | Equipment | by scope | Register, edit, move, retire; each machine has its own **maintenance history** page |
 | Task cards | everyone reads; Administrator manages | The procedure for one kind of maintenance. **New**, **Revise** (every earlier revision stays readable), **Retire** / make active again |
-| Tasks, My tasks | by scope | Schedule, assign, cancel, record completion. Completing a task **schedules the next one automatically** from the card's frequency |
+| Tasks, My tasks | by scope | Schedule, assign, **change the due date**, cancel, record completion. Completing a task **schedules the next one automatically** from the card's frequency |
 | History | by scope | Completed maintenance, read-only, with a link to the exact card revision that was followed |
 | Users | Administrator | Create accounts with a temporary password, **import many at once** (one person per line, up to 250 per paste), change role and placement, disable / enable, reset a password |
 | Audit log | Administrator | Logins, failed logins, refused requests and every change to data; cannot be edited |
-| Change password | everyone | Own password; forced after a temporary password |
+| Change password | everyone | Own password; forced after a temporary password. A change or reset logs the account out everywhere else |
 
 Password rules: at least 10 characters, at most 72 bytes, must not contain the username.

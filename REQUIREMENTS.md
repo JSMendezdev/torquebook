@@ -80,6 +80,14 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-12-10 | New rules that came with steps 9-14 (proposed by Claude, listed in "Steps 9-14 build notes"): password rules, temporary passwords, usernames in lower case, automatic unassignment, due date of the automatic next task, at most 50 steps per task card | Decisions the new features could not work without; all are listed for the owner in `docs/OWNER_CHECKLIST.md` |
 | 2026-12-10 | Bulk user import built (`/admin/users/import`, Administrator only): one person per line, all or nothing, at most 250 lines per paste, a random temporary password per person shown once. It was "Planned, not implemented" under "Planned: scale and deployment" | Owner request 2026-12-10: "make this software handle 1,000 accounts" |
 | 2026-12-10 | The scale target of 1,000 accounts per business is now tested (see "Scale check, 2026-12-10"), on H2 and one server. PostgreSQL stays planned | Same owner request |
+| 2026-12-11 | The owner gave Claude full autonomy to bring the project as close to finished as possible while he is in finals, and asked for every executive decision to be explained in a document to study. The rows dated 2026-12-11 below are those decisions; the explanations are in `docs/STUDY_GUIDE.md` | Owner instruction 2026-12-11 |
+| 2026-12-11 | A password change or an Administrator's reset now ends the account's sessions in every other browser (a "credentials version" on the account, compared on every request) | Bug found in Claude's review of steps 9-14: a stolen session survived a password change |
+| 2026-12-11 | Built: renaming a department or a work center (Administrator only; same name rules as creating) and changing an open task's due date (same permission as scheduling). Both were listed under Post-MVP. Retiring departments and work centers stays Post-MVP | Everyday gaps a real user meets in the first week; retiring needs the owner's rules |
+| 2026-12-11 | A stylesheet (`/css/app.css`): one plain CSS file, no JavaScript, nothing loaded from other sites. `/css/**` is readable without login | The pages were unstyled HTML |
+| 2026-12-11 | The database tables are created by versioned Flyway scripts (`db/migration`); Hibernate only validates. Enum columns are stored as plain text on every database | "Database schema managed by migration scripts" was required before deployment |
+| 2026-12-11 | PostgreSQL is supported (the `postgres` profile, `docker-compose.yml`, `run-postgres.sh`). H2 stays for the demo, the tests and the `local` profile | "PostgreSQL instead of H2" was required before deployment |
+| 2026-12-11 | Optional HTTPS (the `https` profile): TLS on port 8443, session cookie marked Secure, HSTS; self-signed certificate made by `make-certificate.sh` | "HTTPS only" was required before deployment |
+| 2026-12-11 | Automatic backups for the `local` profile (at every start and daily, newest 14 kept) and `backup-postgres.sh`; the restore is tested | "Backups, with a tested restore" was required before deployment |
 | 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
 
 ## Input validation rules
@@ -154,6 +162,48 @@ it is built.
 - The only route that takes an ID is `POST /org/work-centers` (`departmentId`). It is checked
   with `OrgScope.canAccessDepartment`; tests send the caller's own, another department's and
   another business's id for each non-administrator role.
+
+## Build notes, 2026-12-11 (the autonomy day)
+What was built, in commit order. The reasons are in `docs/STUDY_GUIDE.md`.
+
+| Commit | What | Checked by |
+|---|---|---|
+| `fix: a password change or reset ends the account's other sessions` | Credentials version on the account | `AccountStateTests` (real sessions) |
+| `feat: rename departments and work centers, change a task's due date` | Two small features with the standard name rules and audit lines | `RenameAndRescheduleTests` |
+| `feat: one stylesheet for every page...` | `static/css/app.css`, navigation bar, dark mode, print rules | `StylesheetTests`; browser check |
+| `feat: versioned database scripts (Flyway) and PostgreSQL support` | `V1__baseline.sql`, `validate`, the `postgres` profile | `MigrationTests`, `PostgresSmokeTests` (real PostgreSQL 18 in Docker) |
+| `feat: optional HTTPS and automatic backups` | The `https` profile, `make-certificate.sh`, `BackupService`, `backup-postgres.sh` | `HttpsProfileTests` (real TLS), `BackupTests` (real restore) |
+| `fix: phone layout of the navigation bar...` | Found in the browser check | Browser, phone width |
+
+**Test total:** 897, 0 failures, 0 errors (`./mvnw clean test`, 2026-12-11, Docker running).
+Without Docker the two PostgreSQL tests are skipped.
+
+**PostgreSQL, one-time full run:** the whole suite (then 882 tests) was pointed at a real
+PostgreSQL 18: 855 passed. The 27 that did not are in nine test classes that depend on H2
+itself: most read H2's catalogue of indexes and constraints, some expect H2's behaviour after
+an error inside a transaction, and some assume a fresh empty in-memory database for every
+test context (the PostgreSQL database kept rows between contexts). Claude read each group's
+failure and traced none to application code, but did not rewrite or re-run them on
+PostgreSQL, so that is a reading, not a proof. They have no PostgreSQL twin yet.
+
+**Scripts tried for real** in a throwaway copy of the project with a throwaway `.env` (the
+owner's files were not touched): `make-certificate.sh` (and its refusal to overwrite),
+`run-local.sh` with HTTPS (page over TLS, Secure cookie, HSTS header, plain HTTP refused with
+400, backup zip written at start), `docker compose up -d db`, `run-postgres.sh` (first
+administrator logged in through the pages and was sent to the change-password page),
+`backup-postgres.sh`, and a restore of that file into an empty database. Everything started
+for this was stopped and removed afterwards.
+
+**Browser check (Claude's, not the owner's verification), 2026-12-11:** login, dashboard,
+departments (with the "Name is required" message), equipment, a task, the new task card form,
+users, audit log and the 403 page, at desktop and phone width, light and dark. One finding
+(the navigation bar on a phone), fixed.
+
+**Known limits after today:** no certificate from a real authority and no HTTP-to-HTTPS
+redirect; backups stay on the same disk and are not encrypted; the PostgreSQL backup is manual;
+the application's PostgreSQL user owns its tables; no load test on PostgreSQL; no dependency
+vulnerability scan; inspections, spot checks, analytics, Divisions and retiring departments
+are not built.
 
 ## Scale check, 2026-12-10 (1,000 accounts)
 Owner request: "make this software handle 1,000 accounts". **Measured by Claude; not verified
@@ -233,6 +283,7 @@ by the owner in the browser.** Every decision below was made by Claude and is th
   variables only while there are no accounts, with a temporary password. Wrong values stop the
   start. There is deliberately no "create the first account" web page. Tables are created and
   extended by Hibernate (`ddl-auto=update`); versioned migration scripts are still planned.
+  (Replaced 2026-12-11: Flyway scripts build the tables, Hibernate validates.)
 - **Step 14, audit log** (`/admin/audit`, Administrator only, own business only). One line per
   login, failed login (existing usernames only), refused request (HTTP 403; path only) and data
   change. A change and its line are saved in one transaction. Lines hold no passwords, no
@@ -647,8 +698,9 @@ same calendar. This is an estimate, not a commitment.
 Not in the MVP. Listed so they are not lost.
 - (Built 2026-12-10, steps 10-12: task-card forms, the automatic next task, the per-equipment
   history page, and earlier card revisions kept readable.)
-- Renaming or retiring departments and work centers; changing a due date (today: cancel and
-  schedule again).
+- (Built 2026-12-11: renaming departments and work centers; changing a due date.)
+- Retiring departments and work centers (needs the owner's rule for what happens to the people,
+  machines and open tasks inside).
 - Audit log retention and export; an Administrator unlocking a locked login early.
 - Append-only corrections to completion records.
 - A production retention policy for records.
@@ -672,15 +724,16 @@ import and password reset are built; the table below says what is still only pla
 **Required before any real deployment (all planned, none implemented):**
 | Requirement | Status |
 |---|---|
-| PostgreSQL instead of H2 | Planned, not implemented |
+| PostgreSQL instead of H2 | Built 2026-12-11 as an added profile (`postgres`); the whole workflow is tested on a real PostgreSQL 18. H2 remains for the demo and tests |
 | Bulk user import | Built 2026-12-10 (`/admin/users/import`), automated tests; awaiting owner verification |
 | Password reset | Built 2026-12-10 (step 9: an Administrator sets a temporary password; no e-mail) |
 | Load testing to confirm 1000 users | Done 2026-12-10 on H2, one server, one laptop (see "Scale check, 2026-12-10"). To repeat on PostgreSQL and the real server before deployment |
-| Removing the demo users | Planned, not implemented |
+| Removing the demo users | Not needed for `local` / `postgres`: demo users exist only with the `dev` profile (2026-11-29). The seeder class itself stays for the demo |
 
 ## Security requirements
-Status: **PLANNED, NOT IMPLEMENTED.** Added 2026-11-11 after a security review of steps 1-4A
-against the OWASP Top 10. Nothing in this section is built or tested yet.
+Status: **MOSTLY DONE; each row says where it stands.** Added 2026-11-11 after a security
+review of steps 1-4A against the OWASP Top 10. (Until 2026-12-11 this header still said
+"planned, not implemented", which the rows below had long overtaken.)
 
 ### Belongs in Part D or later MVP steps (planned)
 | Requirement | Where |
@@ -693,22 +746,22 @@ against the OWASP Top 10. Nothing in this section is built or tested yet.
 | Any new SQL uses bound parameters only; no SQL built by joining strings | Every step |
 | Templates use escaped output only (`th:text`); `th:utext` is not used | Every step |
 | Every state-changing action is a POST form with a CSRF token; no changes through GET links | Every step |
-| A role change or disabled account takes effect without waiting for the user to log in again | When user management is built |
-| Password rules (minimum length, no reuse of the username) | When user management is built |
+| A role change or disabled account takes effect without waiting for the user to log in again | Done 2026-12-10 (step 9); a password change does the same since 2026-12-11 |
+| Password rules (minimum length, no reuse of the username) | Done 2026-12-10 (step 9) |
 | Maintenance completion and assignment record who did it and when, from the stored account | Assignment: done 2026-11-14 (Step 6). Completion: done 2026-11-15 (Step 7); the form sends only the notes |
 | Own error pages for 404 and 500 that show no technical detail | 404 page added 2026-11-13 (Part B2). 500 page added 2026-11-29, tested against the real server |
 
 ### Required before any real deployment (planned)
 | Requirement | Status |
 |---|---|
-| HTTPS only, with the session cookie marked Secure and SameSite, and HSTS | Planned, not implemented |
+| HTTPS only, with the session cookie marked Secure and SameSite, and HSTS | Built 2026-12-11 as the optional `https` profile (self-signed certificate), tested over real TLS. Still open: a certificate from a real authority and redirecting plain HTTP, for a server on the internet |
 | Account lockout and rate limiting on login | Basic version done 2026-11-29 (security review C1): per username, in memory. Per-address limits and a store shared by several servers are still planned |
-| Audit logs (logins, failed logins, permission denials, changes to data) | Planned, not implemented |
-| Secrets management (database password and any keys outside the code and the repository) | Planned, not implemented |
-| Removing the demo users and the demo seeder | Planned, not implemented |
-| PostgreSQL with a least-privilege database user (no schema-owner rights for the app) | Planned, not implemented |
-| Backups, with a tested restore | Planned, not implemented |
+| Audit logs (logins, failed logins, permission denials, changes to data) | Done 2026-12-10 (step 14). Retention and export still planned |
+| Secrets management (database password and any keys outside the code and the repository) | Done for this size: all secrets come from the git-ignored `.env` (2026-12-10, extended 2026-12-11 to the keystore password). A secrets service is not used |
+| Removing the demo users and the demo seeder | Demo users are created only with the `dev` profile (2026-11-29). The seeder stays in the code for the demo |
+| PostgreSQL with a least-privilege database user (no schema-owner rights for the app) | PostgreSQL: built 2026-12-11. Least-privilege user: **still planned** (the app user owns its tables so that Flyway can create them) |
+| Backups, with a tested restore | Built 2026-12-11: automatic for `local` (restore tested in `BackupTests`), `backup-postgres.sh` for PostgreSQL (restore tried by hand). Copies off the computer are still the owner's job |
 | Remove the unused H2 console dependency | Done 2026-11-29 (security review B2) |
 | A supported long-term Java version | Done 2026-11-12 (Java 25 LTS) |
 | A dependency vulnerability scan in the build | Planned, not implemented |
-| Database schema managed by migration scripts, not generated at startup | Planned, not implemented |
+| Database schema managed by migration scripts, not generated at startup | Done 2026-12-11 (Flyway; Hibernate set to `validate`) |

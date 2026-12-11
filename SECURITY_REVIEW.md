@@ -459,8 +459,40 @@ doing; this is the builder's own account.
   in, so it must be handed out carefully (over HTTPS only, once the app is on a network).
   Each import costs up to 250 password hashes of processor time; only an Administrator can
   cause that.
-- **Still blockers for a real deployment:** HTTPS with the Secure cookie flag, removing the
-  demo seeder, PostgreSQL with migration scripts and the tenant constraints of A3, backups.
+- **Still blockers for a real deployment (as of 2026-12-10; see the 2026-12-11 addendum for
+  what has since been built):** HTTPS with the Secure cookie flag, removing the demo seeder,
+  PostgreSQL with migration scripts and the tenant constraints of A3, backups.
+
+## Addendum 2026-12-11: session fix, HTTPS, PostgreSQL, backups (the builder's own account)
+- **Found and fixed: a password change did not end other sessions.** Someone already logged
+  in with a stolen password stayed logged in after the owner changed it, or after an
+  Administrator reset it. Now the account carries a credentials version that is stamped into
+  the session at login and compared on every request (`AccountStateInterceptor`); a mismatch
+  ends the session. Tests: `AccountStateTests`, with real sessions.
+- **B6 closed for HTTPS installations.** The `https` profile serves TLS and marks the session
+  cookie Secure; Spring Security adds HSTS on HTTPS responses. Verified over a real TLS
+  connection (`HttpsProfileTests`) and with `curl` against `run-local.sh`. The keystore and
+  its password are outside the repository (`tls/` is git-ignored, the password is in `.env`
+  and reaches `keytool` through the environment, not the command line).
+  Residual: the certificate is self-signed (it encrypts but does not prove identity; users
+  must accept a browser warning, which trains a bad habit); there is no redirect from HTTP
+  because only the HTTPS port listens; the demo (`dev`) still runs over plain HTTP by design.
+- **The stylesheet made `/css/**` public.** Only static files under `static/css` are served
+  there; a test checks that nothing else became reachable without login. Inline styles were
+  removed from the templates; the policy still allows them (`'unsafe-inline'` for styles
+  only) and could now be tightened. Scripts remain forbidden entirely.
+- **Schema by migration scripts.** The tables, constraints and indexes are now in
+  `V1__baseline.sql` and identical on every installation; Hibernate no longer alters tables.
+- **PostgreSQL.** The compose file publishes the port to `127.0.0.1` only and takes the
+  password from `.env`. The app refuses to start the `postgres` profile without a database
+  password. Residual: the application user owns its schema (no least-privilege split), and
+  the tenant constraints of A3 are still not in the database.
+- **Backups hold everything.** A backup zip contains every row, including password hashes.
+  `backups/` is git-ignored; the files are not encrypted and sit on the same disk. The H2
+  copy still needs the database password to open; the PostgreSQL dump is plain SQL.
+- **Still open for a server on the internet:** a certificate from a real authority,
+  per-address login limits, a dependency vulnerability scan, least-privilege database user,
+  audit log retention.
 
 ## How it was verified
 - `./mvnw test`: **704 tests, 0 failures** (675 before the review; 29 new security tests).

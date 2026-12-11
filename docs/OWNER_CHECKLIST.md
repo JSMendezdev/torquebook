@@ -1,9 +1,13 @@
 # Owner checklist: what is left for Joel (end of December 2026)
 
-Everything is built and covered by 863 automated tests, and Claude clicked through the real
-server on 2026-12-10. What is left needs the owner, because the project rules say only your
-own hands-on check and your approvals can move the status from "in development" to **MVP**.
-About **60 to 75 minutes** in total; each part fits one 30-minute session.
+Everything is built and covered by 897 automated tests, and Claude clicked through the real
+server (2026-12-10) and looked at the pages in a browser (2026-12-11). What is left needs the
+owner, because only your own hands-on check and your approvals move the status from
+"in development" to **MVP**. About **75 to 90 minutes** in total; each part fits one
+30-minute session. Session 4 is optional.
+
+To understand why things were built the way they were, read `docs/STUDY_GUIDE.md` (one
+decision per sitting is enough).
 
 Write anything that looks wrong under "Findings" at the bottom, even "looks odd".
 
@@ -45,6 +49,16 @@ Task cards
 - [ ] As `demo.supervisor`: there is no "New task card" link, and typing
       `/task-cards/new` in the address bar gives the 403 page.
 
+New on 2026-12-11
+- [ ] The pages are styled, with a navigation bar on top. Anything hard to read or ugly goes
+      under Findings.
+- [ ] **Organization > Departments**: rename a department; try an empty name and the name of
+      another department. Same for a work center.
+- [ ] Open a task: **Change the due date**. An overdue task moved to next week leaves the
+      Overdue list.
+- [ ] Log in as `demo.tech` in two browsers (or one private window). Change the password in
+      one; click a link in the other: it is logged out.
+
 History and audit
 - [ ] Open a machine, **Maintenance history for this machine**: only that machine's records.
 - [ ] **Audit log**: search for a username; choose a kind; there is no way to edit a line.
@@ -57,7 +71,16 @@ History and audit
 - [ ] Create a department, a work center, a user, a machine and a task card; schedule a task.
 - [ ] Stop the app (Ctrl+C), run `./run-local.sh` again: everything is still there, and the
       demo users (`demo.admin` ...) do **not** work here.
-- [ ] `git status` does not list `.env` or the `data/` folder.
+- [ ] `git status` does not list `.env`, the `data/` folder or the `backups/` folder.
+- [ ] The `backups/` folder has one zip per start.
+
+## Session 4 (optional, about 20 minutes): PostgreSQL and HTTPS
+Needs Docker Desktop running. Use a fresh `.env` or keep the one from Session 3.
+- [ ] `docker compose up -d db`, then `./run-postgres.sh`: log in as your first Administrator.
+- [ ] `./backup-postgres.sh` writes a file into `backups/`.
+- [ ] Put a `TORQUEBOOK_KEYSTORE_PASSWORD` in `.env`, run `./make-certificate.sh`, set
+      `TORQUEBOOK_HTTPS=true`, start again: the app is at https://localhost:8443 (the browser
+      warns once about the self-signed certificate; that is expected).
 
 ## Approvals and decisions (about 10 minutes): Claude's choice is in **bold**
 You can answer "accept all". Every one of these is easy to change.
@@ -78,6 +101,11 @@ You can answer "accept all". Every one of these is easy to change.
 - [ ] Login lockout: 5 wrong passwords in 15 minutes locks for 15 minutes: **keep** / change.
 - [ ] The Technician a task was assigned to sees its completion record even when the
       Supervisor completed it: **keep visible** / hide.
+- [ ] Changing or resetting a password **logs the account out everywhere else** / leaves
+      other sessions alone.
+- [ ] Renaming departments and work centers: **Administrator only** / also the Manager.
+- [ ] Changing a due date needs **the same permission as scheduling** / Administrator only.
+- [ ] Backups: **at every start and daily at 12:30, newest 14 kept** / other numbers.
 - [ ] Sample card safety text starts with a lower-case letter: **leave it** / fix it (you can
       now fix it yourself with "Revise this card").
 
@@ -85,6 +113,9 @@ You can answer "accept all". Every one of these is easy to change.
 - ...
 
 ## When you are done
+Nothing has been pushed to GitHub: all of the work is in local commits on `main`. Push when
+you are ready (`git push`), or ask Claude to.
+
 Tell Claude "checklist done" plus your findings and decisions. Claude then fixes what you
 found, re-runs the tests, and updates the status from "in development" to **MVP** with your
 verification date as the evidence.

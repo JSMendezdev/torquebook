@@ -147,7 +147,9 @@ control (RBAC), and data scoping or row-level access.
 | `TorqueBookApplication` | The `main` method; starts Spring Boot | Entry point |
 | `NoDemoDataWarning` | Logs a warning when the app starts without the `dev` profile | So an empty login is not mistaken for a bug (SECURITY_REVIEW.md, B1) |
 | `FirstAdminSetup` | On a real installation (never with `dev`): creates the business and the first Administrator from environment variables, only while there are no accounts | Without it nobody could log in to create accounts (step 13) |
-| `LocalProfileCheck` | Stops the `local` profile from starting without a database password | Real data must not sit in a file with an empty password |
+| `DatabasePasswordCheck` | Stops the `local` and `postgres` profiles from starting without a database password | Real data must not sit behind an empty password |
+| `HttpsCheck` | Stops the `https` profile from starting without a certificate file and its password, with a one-line message | A clear sentence instead of a long web-server error |
+| `backup/BackupService`, `backup/BackupConfig` | Zip backups of the H2 database at start and daily, newest 14 kept; exist only when `torquebook.backup.folder` is set (the `local` profile) | Data that is kept needs backups nobody has to remember |
 | `DemoDataSeeder` | Inserts fictional demo data at startup when the database is empty, only with the `dev` profile | So the prototype can be tried without a setup screen. Must be removed before deployment **(planned)** |
 
 ### `domain/` : the data
@@ -253,7 +255,12 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 - `application.properties`: the app name, `spring.jpa.open-in-view=false`, `torquebook.time-zone`
   and the session cookie settings (HttpOnly, SameSite=Lax, 30-minute timeout).
 - `application-local.properties`: the `local` profile (database in a file, password from the
-  environment). Started by `run-local.sh`, which reads `.env`.
+  environment, automatic backups). Started by `run-local.sh`, which reads `.env`.
+- `application-postgres.properties`: the `postgres` profile (PostgreSQL server; address, user
+  and password from the environment). Started by `run-postgres.sh`.
+- `application-https.properties`: the `https` profile, added to either of the two above.
+- `db/migration/V1__baseline.sql`: the tables, as a versioned Flyway script (see 4.5).
+- `static/css/app.css`: the one stylesheet. No JavaScript anywhere.
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
   `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,
@@ -262,7 +269,9 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-863 automated tests (2026-12-10, after steps 9-14 and the scale work). `ThousandAccountsTests`
+897 automated tests (2026-12-11). `PostgresSmokeTests` runs the whole workflow on a real
+PostgreSQL in Docker, `HttpsProfileTests` talks to the server over real TLS, `BackupTests`
+restores a backup, `MigrationTests` and `StylesheetTests` guard the scripts and the pages. `ThousandAccountsTests`
 builds a business with 1,000 accounts and fails if any page sends more than 15 SQL statements.
 `RealRequestRenderingTests` renders every page with no
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
@@ -327,15 +336,21 @@ SQL but must understand what it generates.
 - **Tradeoff.** Old rows stay forever and every list must remember to hide retired rows.
 - **Mentor note.** Terms: soft delete, referential integrity, audit trail.
 
-### 4.5 H2 now, PostgreSQL planned
-- **What.** The prototype uses H2, a database that runs inside the application's memory.
-  Hibernate creates the tables at startup. All data is lost when the app stops.
-- **Why.** Zero setup, which matters in 30-minute sessions, and fast tests.
-- **Tradeoff.** Not usable for real data. PostgreSQL, migration scripts and a least-privilege
-  database user are **(planned, required before deployment)**. H2 indexes foreign keys
-  automatically and PostgreSQL does not, so the indexes are declared explicitly now.
-- **Mentor note.** The repositories and entities do not change when the database does; that
-  is the point of JPA. Terms: in-memory database, schema migration, portability.
+### 4.5 Two databases, one set of versioned scripts (changed 2026-12-11)
+- **What.** H2 (inside the application) for the demo, the tests and the single-computer
+  `local` profile; PostgreSQL (a separate server) for the `postgres` profile. In every case
+  the tables are created by the numbered Flyway scripts in `db/migration`, and Hibernate is
+  set to `validate`: it compares tables and entity classes at startup and refuses to start
+  if they differ.
+- **Why.** H2 needs zero setup, which matters in 30-minute sessions, and keeps tests fast.
+  PostgreSQL is built for many connections. Scripts in Git make every installation's tables
+  identical and every change reviewable.
+- **Tradeoff.** The SQL must be understood by both databases, and a schema change is two
+  edits (entity and script). H2 indexes foreign keys automatically and PostgreSQL does not,
+  so the indexes are declared explicitly. A least-privilege database user is **(planned)**.
+- **Mentor note.** The repositories and entities did not change when the database did; that
+  is the point of JPA. The one exception found (how enums are stored) is in
+  `docs/STUDY_GUIDE.md`, decision 6. Terms: embedded database, schema migration, portability.
 
 ### 4.6 Pagination and indexes
 - **What.** Every list returns 25 rows per page, sorted by a stable key, with a search box.
@@ -454,23 +469,28 @@ are already logged in stay fast.
 inside the app's own process); PostgreSQL is a separate server built for many connections,
 and is the planned step before real use at this size (4.5).
 
+### 4.13 The decisions of 2026-12-11
+Session invalidation on a password change, rename and reschedule, the stylesheet, Flyway,
+PostgreSQL, HTTPS and backups are explained one by one, with alternatives and tradeoffs, in
+`docs/STUDY_GUIDE.md`.
+
 ## 5. What is not built yet (so you are not caught out)
 
-- Steps 4 to 14 are built and tested, and Claude clicked through them on the real server, but
-  they are not yet verified by the owner in the browser.
-- Departments and work centers cannot be renamed or retired. A due date cannot be changed
-  (cancel the task and schedule it again). A completion record cannot be corrected.
+- Everything from step 4 on is built and tested, and Claude clicked through it on the real
+  server and in a browser, but it is not yet verified by the owner in the browser.
+- Departments and work centers cannot be retired. A completion record cannot be corrected.
 - A Technician sees only the tasks assigned to them and the equipment with an open task
   assigned to them.
 - There is no export to a file, no e-mail (so no self-service password reset), no reports.
 - Inspections, spot checks, analytics and Divisions are Post-MVP.
-- Before any use on a network **(all planned)**: HTTPS and the Secure cookie flag,
-  per-address login limits, removing the demo users, PostgreSQL with migration scripts,
-  automatic backups, audit log retention.
+- For a server on the internet **(planned)**: a certificate from a real authority and a
+  redirect from HTTP to HTTPS, per-address login limits, a least-privilege database user,
+  audit log retention, backups copied off the machine.
 - Dropdown lists stop at 200 entries (fine for 1,000 accounts in 50 work centers; a much
   larger business needs a search box there).
 - Known limits today: the login lockout counts are kept in memory (lost on restart); the H2
-  database file is not encrypted; usernames are unique across all businesses.
+  database file and the backups are not encrypted; usernames are unique across all
+  businesses; the 27 tests that inspect H2's own catalogue have no PostgreSQL twin.
 
 The full lists are in `REQUIREMENTS.md` ("Security requirements" and "Planned: scale and
 deployment").
