@@ -8,6 +8,8 @@
  * (headings, tables, forms), so the rules below style elements, not a long list of classes.
  */
 :root {
+    /* Tells the browser both modes are supported, so its own parts (date picker, scroll bars) match. */
+    color-scheme: light dark;
     --bg: #f5f6f8;
     --surface: #ffffff;
     --text: #1c2430;
@@ -182,6 +184,8 @@ body.login small { display: block; text-align: center; }
 
 /* ---- small screens (a phone on the shop floor): let wide tables scroll sideways ---- */
 @media (max-width: 48rem) {
+    #app-nav nav { flex-basis: 100%; order: 3; }
+    #app-nav .who { margin-left: auto; }
     table { display: block; overflow-x: auto; }
     th { white-space: normal; }
     form.inline { display: block; margin: 0.25rem 0 0; }
