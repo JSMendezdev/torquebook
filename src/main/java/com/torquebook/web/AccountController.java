@@ -1,5 +1,7 @@
 package com.torquebook.web;
 
+import jakarta.servlet.http.HttpSession;
+import com.torquebook.security.SessionKeys;
 import com.torquebook.accounts.AccountRuleException;
 import com.torquebook.accounts.PasswordRules;
 import com.torquebook.accounts.UserAccountService;
@@ -33,10 +35,13 @@ public class AccountController {
     String change(@RequestParam(defaultValue = "") String currentPassword,
                   @RequestParam(defaultValue = "") String newPassword,
                   @RequestParam(defaultValue = "") String confirmPassword,
-                  Principal principal, Model model, RedirectAttributes flash) {
+                  Principal principal, Model model, RedirectAttributes flash, HttpSession session) {
         AppUser me = currentUser.require(principal);
         try {
             accounts.changeOwnPassword(me, currentPassword, newPassword, confirmPassword);
+            // This browser stays logged in; every OTHER session of this account is ended at its
+            // next request, because it still carries the old number (AccountStateInterceptor).
+            session.setAttribute(SessionKeys.CREDENTIALS_VERSION, me.getCredentialsVersion());
             flash.addFlashAttribute("message", "Password changed.");
             return "redirect:/dashboard";
         } catch (AccountRuleException e) {

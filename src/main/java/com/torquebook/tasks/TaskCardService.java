@@ -226,7 +226,10 @@ public class TaskCardService {
         List<String> steps = new ArrayList<>();
         if (raw != null) {
             for (String line : raw) {
-                String step = NameRules.normalizeOptional(line, "Step " + (steps.size() + 1), STEP_LENGTH);
+                // A step is one line. Any line break or other control character inside it becomes a
+                // space, so the "one step per line" copy in TaskCardRevision can always be split again.
+                String oneLine = line == null ? null : line.replaceAll("[\\p{Cntrl}\u0085\u2028\u2029]", " ");
+                String step = NameRules.normalizeOptional(oneLine, "Step " + (steps.size() + 1), STEP_LENGTH);
                 if (step != null) steps.add(step);
             }
         }

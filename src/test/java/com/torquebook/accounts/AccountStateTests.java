@@ -19,6 +19,7 @@ import com.torquebook.domain.AppUser;
 import com.torquebook.equipment.EquipmentTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -106,7 +107,7 @@ class AccountStateTests extends EquipmentTestBase {
     }
 
     @Test
-    void afterAResetTheOldPasswordStopsWorkingAndAnOpenSessionMustChangeIt() throws Exception {
+    void afterAResetTheOldPasswordStopsWorkingAndCannotBeUsedToSetANewOne() throws Exception {
         var oldSession = user(logins.loadUserByUsername("demo.tech"));
         accounts.resetPassword(admin, tech.getId(), TEMP);
         mvc.perform(formLogin().user("demo.tech").password("demo-only-tech-pw")).andExpect(unauthenticated());
@@ -166,5 +167,51 @@ class AccountStateTests extends EquipmentTestBase {
                 .param("currentPassword", "demo-only-tech-pw").param("newPassword", OWN).param("confirmPassword", OWN))
                 .andExpect(status().isForbidden());
         assertThat(encoder.matches("demo-only-tech-pw", users.findByUsername("demo.tech").orElseThrow().getPasswordHash())).isTrue();
+    }
+
+    // ================= a password change ends the account's other sessions =================
+
+    /** Logs in through the real login form and returns that browser's session. */
+    private MockHttpSession browser(String username, String password) throws Exception {
+        return (MockHttpSession) mvc.perform(formLogin().user(username).password(password))
+                .andExpect(authenticated()).andReturn().getRequest().getSession();
+    }
+
+    @Test
+    void changingYourPasswordKeepsThisBrowserAndLogsOutEveryOtherOne() throws Exception {
+        MockHttpSession mine = browser("demo.tech", "demo-only-tech-pw");
+        MockHttpSession someoneElse = browser("demo.tech", "demo-only-tech-pw");   // e.g. whoever stole the password
+        mvc.perform(get("/dashboard").session(someoneElse)).andExpect(status().isOk());
+        mvc.perform(post("/account/password").with(csrf()).session(mine).param("currentPassword", "demo-only-tech-pw")
+                .param("newPassword", OWN).param("confirmPassword", OWN)).andExpect(redirectedUrl("/dashboard"));
+        mvc.perform(get("/dashboard").session(mine)).andExpect(status().isOk());
+        mvc.perform(get("/dashboard").session(someoneElse)).andExpect(redirectedUrl("/login?changed"));
+        assertThat(someoneElse.isInvalid()).isTrue();
+    }
+
+    @Test
+    void anAdministratorsResetLogsThePersonOutEvenIfTheyNeverClickedSinceLoggingIn() throws Exception {
+        MockHttpSession idle = browser("demo.tech", "demo-only-tech-pw");          // logged in, made no request yet
+        MockHttpSession active = browser("demo.tech", "demo-only-tech-pw");
+        mvc.perform(get("/tasks/mine").session(active)).andExpect(status().isOk());
+        accounts.resetPassword(admin, tech.getId(), TEMP);
+        mvc.perform(get("/tasks/mine").session(active)).andExpect(redirectedUrl("/login?changed"));
+        mvc.perform(get("/tasks/mine").session(idle)).andExpect(redirectedUrl("/login?changed"));
+        // Logging in again with the temporary password works, and leads to the forced change.
+        MockHttpSession again = browser("demo.tech", TEMP);
+        mvc.perform(get("/dashboard").session(again)).andExpect(redirectedUrl("/account/password"));
+    }
+
+    @Test
+    void theCredentialsVersionGoesUpWithEveryPasswordChange() {
+        int before = users.findByUsername("demo.tech").orElseThrow().getCredentialsVersion();
+        accounts.resetPassword(admin, tech.getId(), TEMP);
+        AppUser afterReset = users.findByUsername("demo.tech").orElseThrow();
+        assertThat(afterReset.getCredentialsVersion()).isEqualTo(before + 1);
+        accounts.changeOwnPassword(afterReset, TEMP, OWN, OWN);
+        assertThat(users.findByUsername("demo.tech").orElseThrow().getCredentialsVersion()).isEqualTo(before + 2);
+        // Changing the name or role is not a password change.
+        accounts.update(admin, tech.getId(), new UserInput("x", "Renamed", "TECHNICIAN", null, bayA.getId()));
+        assertThat(users.findByUsername("demo.tech").orElseThrow().getCredentialsVersion()).isEqualTo(before + 2);
     }
 }

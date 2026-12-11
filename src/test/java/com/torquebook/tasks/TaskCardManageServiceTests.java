@@ -257,4 +257,14 @@ class TaskCardManageServiceTests extends TaskTestBase {
         assertThat(c.getRevision()).isEqualTo(2);
         assertThat(c.isActive()).isFalse();
     }
+
+    @Test
+    void aLineBreakInsideAStepBecomesASpaceSoTheArchiveStillSplitsCorrectly() {
+        cardService.revise(admin, tc001.getId(), content("Two steps", "Open the valve\nslowly.", "Close\r\nit\u2028again."));
+        cardService.revise(admin, tc001.getId(), content("Next", "Other."));
+        em.flush();
+        em.clear();
+        assertThat(cardService.requireRevision(admin, tc001.getId(), 2).getSteps())
+                .containsExactly("Open the valve slowly.", "Close  it again.");
+    }
 }

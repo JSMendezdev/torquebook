@@ -75,6 +75,15 @@ public class AppUser {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword = false;
 
+    /**
+     * Goes up by one at every password change. A login session remembers the number it saw at
+     * login; when the two differ, the session was opened with an old password and is ended
+     * (AccountStateInterceptor). This is how "change your password" also throws out anyone
+     * who was already logged in with the old one.
+     */
+    @Column(name = "credentials_version", nullable = false)
+    private int credentialsVersion = 0;
+
     protected AppUser() {}
 
     public AppUser(Business business, String username, String passwordHash,
@@ -123,6 +132,7 @@ public class AppUser {
     public void changePassword(String passwordHash, boolean mustChange) {
         this.passwordHash = passwordHash;
         this.mustChangePassword = mustChange;
+        this.credentialsVersion++;
     }
 
     public void setEnabled(boolean enabled) {
@@ -143,4 +153,5 @@ public class AppUser {
     public WorkCenter getWorkCenter() { return workCenter; }
     public boolean isEnabled() { return enabled; }
     public boolean isMustChangePassword() { return mustChangePassword; }
+    public int getCredentialsVersion() { return credentialsVersion; }
 }

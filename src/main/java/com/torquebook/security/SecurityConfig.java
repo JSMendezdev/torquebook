@@ -1,5 +1,6 @@
 package com.torquebook.security;
 
+import com.torquebook.domain.AppUserRepository;
 import com.torquebook.audit.AuditLog;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +28,8 @@ public class SecurityConfig {
             + " frame-ancestors 'none'";
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, LoginAttempts attempts, AuditLog audit) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, LoginAttempts attempts, AuditLog audit,
+                                   AppUserRepository users) throws Exception {
         http
             // Spring Security's default headers (no framing, no MIME sniffing, no caching) stay on;
             // these two are added (security review B5).
@@ -40,7 +42,7 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 // Count failed logins and lock a username after too many (security review C1).
-                .successHandler(new LoginHandlers.ResettingSuccessHandler(attempts, audit))
+                .successHandler(new LoginHandlers.ResettingSuccessHandler(attempts, audit, users))
                 .failureHandler(new LoginHandlers.CountingFailureHandler(attempts, audit))
                 .permitAll())
             // Step 14: every refusal of a logged-in user (403) is written to the audit log.

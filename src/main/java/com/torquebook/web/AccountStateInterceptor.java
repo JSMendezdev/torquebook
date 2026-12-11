@@ -1,5 +1,7 @@
 package com.torquebook.web;
 
+import jakarta.servlet.http.HttpSession;
+import com.torquebook.security.SessionKeys;
 import com.torquebook.domain.AppUser;
 import com.torquebook.domain.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,7 +44,8 @@ public class AccountStateInterceptor implements HandlerInterceptor {
             return true; // not logged in: Spring Security already decides what they may open
         }
         AppUser account = users.findByUsername(auth.getName()).orElse(null);
-        if (account == null || !account.isEnabled() || !sessionHasRole(auth, account)) {
+        if (account == null || !account.isEnabled() || !sessionHasRole(auth, account)
+                || !sessionHasCurrentPassword(request, account)) {
             new SecurityContextLogoutHandler().logout(request, response, auth);
             response.sendRedirect(request.getContextPath() + "/login?changed");
             return false;
@@ -54,6 +57,21 @@ public class AccountStateInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
+    }
+
+    /**
+     * False when the password was changed after this session logged in (by the person
+     * themselves in another browser, or by an Administrator's reset). A session that carries
+     * no number yet takes the current one; real logins always carry one (LoginHandlers).
+     */
+    private static boolean sessionHasCurrentPassword(HttpServletRequest request, AppUser account) {
+        HttpSession session = request.getSession();
+        Object seen = session.getAttribute(SessionKeys.CREDENTIALS_VERSION);
+        if (seen == null) {
+            session.setAttribute(SessionKeys.CREDENTIALS_VERSION, account.getCredentialsVersion());
+            return true;
+        }
+        return seen.equals(account.getCredentialsVersion());
     }
 
     private static boolean sessionHasRole(Authentication auth, AppUser account) {

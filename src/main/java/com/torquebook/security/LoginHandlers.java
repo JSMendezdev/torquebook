@@ -1,5 +1,6 @@
 package com.torquebook.security;
 
+import com.torquebook.domain.AppUserRepository;
 import com.torquebook.audit.AuditLog;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,12 +47,14 @@ public final class LoginHandlers {
     public static class ResettingSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         private final LoginAttempts attempts;
         private final AuditLog audit;
+        private final AppUserRepository users;
 
-        public ResettingSuccessHandler(LoginAttempts attempts, AuditLog audit) {
+        public ResettingSuccessHandler(LoginAttempts attempts, AuditLog audit, AppUserRepository users) {
             super("/dashboard");
             setAlwaysUseDefaultTargetUrl(true);
             this.attempts = attempts;
             this.audit = audit;
+            this.users = users;
         }
 
         @Override
@@ -59,6 +62,9 @@ public final class LoginHandlers {
                                             Authentication authentication) throws IOException, ServletException {
             attempts.recordSuccess(authentication.getName());
             audit.loginSucceeded(authentication.getName());   // Step 14
+            // Remember which password this session logged in with (see SessionKeys).
+            users.findByUsername(authentication.getName()).ifPresent(u ->
+                    request.getSession().setAttribute(SessionKeys.CREDENTIALS_VERSION, u.getCredentialsVersion()));
             super.onAuthenticationSuccess(request, response, authentication);
         }
     }
