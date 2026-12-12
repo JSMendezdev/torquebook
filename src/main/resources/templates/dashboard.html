@@ -4,15 +4,32 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Dashboard</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>TorqueBook dashboard</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
+
+<!-- Summary tiles: the three numbers a person looks for first. Each tile is a link to its list. -->
+<div class="stats">
+    <a class="stat" th:classappend="${d.overdue.totalElements > 0} ? 'stat-alert'" th:href="@{/tasks(show='overdue')}">
+        <span class="stat-label">Overdue</span>
+        <span class="stat-value" th:text="${d.overdue.totalElements}">0</span></a>
+    <a class="stat" th:href="@{/tasks}">
+        <span class="stat-label">Upcoming</span>
+        <span class="stat-value" th:text="${d.upcoming.totalElements}">0</span></a>
+    <a class="stat" th:href="@{/tasks/mine}">
+        <span class="stat-label">Assigned to me</span>
+        <span class="stat-value" th:text="${d.mine.totalElements}">0</span></a>
+</div>
+
+<div class="card facts">
 <p>Signed in as <strong th:text="${user.displayName}">Name</strong></p>
 <p>Role: <strong th:text="${user.role.label}">Role</strong></p>
 <p>Department: <span th:text="${user.department != null ? user.department.name : '(all / none)'}">Dept</span>
    &middot; Work center: <span th:text="${user.workCenter != null ? user.workCenter.name : '(all / none)'}">WC</span></p>
 <p>Business: <span th:text="${user.business.name}">Business</span></p>
+</div>
 
-<p id="dashboard-scope">Today is <strong id="today" th:text="${d.today}">2026-01-01</strong>
+<p id="dashboard-scope" class="hint">Today is <strong id="today" th:text="${d.today}">2026-01-01</strong>
     (time zone <span th:text="${@appTime.zone()}">zone</span>).
     The lists below cover <strong th:text="${d.scope}">your scope</strong>.</p>
 
@@ -60,5 +77,6 @@
 
 <h2>What your role allows (role part only)</h2>
 <ul><li th:each="p : ${permissions}" th:text="${p.label}">Permission</li></ul>
+</main>
 </body>
 </html>

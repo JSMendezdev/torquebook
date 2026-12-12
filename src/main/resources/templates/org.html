@@ -4,13 +4,15 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Organization</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Organization</h1>
 <p>Each list shows only what your role and assignment allow.</p>
-<ul>
+<ul class="tiles">
     <li><a th:href="@{/org/departments}">Departments</a></li>
     <li><a th:href="@{/org/work-centers}">Work centers</a></li>
     <li><a th:href="@{/org/people}">People</a></li>
 </ul>
-<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+<p class="back"><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</main>
 </body>
 </html>

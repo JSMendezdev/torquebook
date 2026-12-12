@@ -49,6 +49,49 @@ class StylesheetTests {
     }
 
     @Test
+    @WithUserDetails("demo.admin")
+    void theMenuMarksThePageYouAreOnAndOnlyThatOne() throws Exception {
+        String tasks = mvc.perform(get("/tasks")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(tasks).contains("<a href=\"/tasks\" aria-current=\"page\">Tasks</a>");
+        assertThat(tasks.split("aria-current=", -1)).hasSize(2);
+
+        // "/tasks/mine" starts with "/tasks", but it is its own menu entry.
+        String mine = mvc.perform(get("/tasks/mine")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(mine).contains("<a href=\"/tasks/mine\" aria-current=\"page\">My tasks</a>");
+        assertThat(mine.split("aria-current=", -1)).hasSize(2);
+
+        // A page deeper inside a section still marks the section.
+        mvc.perform(get("/admin/users/new")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<a href=\"/admin/users\" aria-current=\"page\">Users</a>")));
+    }
+
+    @Test
+    @WithUserDetails("demo.admin")
+    void pagesHaveAMainRegionASkipLinkSummaryTilesAndStatusBadges() throws Exception {
+        mvc.perform(get("/dashboard")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<main id=\"main\">")))
+                .andExpect(content().string(containsString("<a class=\"skip\" href=\"#main\">Skip to content</a>")))
+                .andExpect(content().string(containsString("<span class=\"stat-label\">Overdue</span>")))
+                .andExpect(content().string(containsString("href=\"/tasks?show=overdue\"")));
+        mvc.perform(get("/equipment")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<span class=\"badge badge-active\">Active</span>")));
+        mvc.perform(get("/tasks")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<span class=\"badge badge-open\">Open</span>")));
+    }
+
+    @Test
+    void everyPageWithTheMenuHasAMainRegion() throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("src/main/resources/templates"))) {
+            for (Path page : files.filter(p -> p.toString().endsWith(".html")).toList()) {
+                String html = Files.readString(page);
+                if (html.contains("th:replace=\"~{fragments :: nav}\"")) {
+                    assertThat(html).as(page.toString()).contains("<main id=\"main\">").contains("</main>");
+                }
+            }
+        }
+    }
+
+    @Test
     void everyTemplateLinksTheStylesheetAndNoneUsesInlineStylesOrScripts() throws IOException {
         try (Stream<Path> files = Files.walk(Path.of("src/main/resources/templates"))) {
             List<Path> pages = files.filter(p -> p.toString().endsWith(".html"))

@@ -4,8 +4,10 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Not found</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>404 - Not found</h1>
 <p>That page or record does not exist, or it is not available to you.</p>
-<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+<p class="back"><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</main>
 </body>
 </html>

@@ -261,6 +261,10 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 - `application-https.properties`: the `https` profile, added to either of the two above.
 - `db/migration/V1__baseline.sql`: the tables, as a versioned Flyway script (see 4.5).
 - `static/css/app.css`: the one stylesheet. No JavaScript anywhere.
+  Layout since the redesign of 2026-12-11: a menu fixed at the left (`#app-nav`), the page in
+  `<main id="main">`, and reusable classes (`.btn`, `.badge`, `.card`, `.stats`, `.actions`,
+  `.pager`, `.details`). `NavAdvice` supplies `navSection`; the matching menu link gets
+  `aria-current="page"`. See STUDY_GUIDE 4b.
 - `templates/`: `login`, `dashboard`, `org`, `org-departments`, `org-work-centers`,
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
   `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,

@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Schedule maintenance</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Schedule maintenance</h1>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
@@ -20,9 +21,9 @@
     <p><label>Due date
         <input type="date" name="dueDate" th:value="${dueDate}"></label>
         (after each completion the next task is scheduled automatically from the card's frequency)</p>
-    <p><button type="submit">Schedule</button></p>
+    <p class="actions"><button type="submit">Schedule</button>
+        <a class="btn btn-secondary" th:href="@{/equipment/{id}(id=${machine.id})}">Cancel</a></p>
 </form>
-
-<p><a th:href="@{/equipment/{id}(id=${machine.id})}">Cancel</a></p>
+</main>
 </body>
 </html>

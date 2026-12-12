@@ -4,14 +4,15 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Equipment detail</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1 th:text="${e.name}">Equipment name</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
-<table id="equipment-fields">
+<table id="equipment-fields" class="details">
     <tr><th>Equipment code</th><td th:text="${e.equipmentCode}">EQ-000</td></tr>
     <tr><th>Name</th><td th:text="${e.name}">Name</td></tr>
-    <tr><th>Status</th><td id="status" th:text="${e.status.label}">Active</td></tr>
+    <tr><th>Status</th><td id="status"><span th:class="'badge badge-' + ${#strings.toLowerCase(e.status.name())}" th:text="${e.status.label}">Status</span></td></tr>
     <tr><th>Work center</th><td th:text="${e.workCenter.name}">WC</td></tr>
     <tr><th>Department</th><td th:text="${e.workCenter.department.name}">Dept</td></tr>
     <tr><th>Manufacturer</th><td th:text="${e.manufacturer != null ? e.manufacturer : '-'}">-</td></tr>
@@ -19,19 +20,19 @@
     <tr><th>Serial number</th><td th:text="${e.serialNumber != null ? e.serialNumber : '-'}">-</td></tr>
 </table>
 
-<p th:if="${canSchedule}"><a id="schedule-link" th:href="@{/tasks/new(equipmentId=${e.id})}">Schedule maintenance</a></p>
-<p><a id="tasks-link" th:href="@{/tasks(q=${e.equipmentCode}, show='all')}">Maintenance tasks for this machine</a></p>
-
-<p><a id="machine-history-link" th:href="@{/equipment/{id}/history(id=${e.id})}">Maintenance history for this machine</a></p>
-
-<p th:if="${canEdit}"><a id="edit-link" th:href="@{/equipment/{id}/edit(id=${e.id})}">Edit or move</a></p>
-
 <p th:if="${e.retired}" id="retired-note">This equipment is retired. Its details are locked and it cannot be reactivated.</p>
 
-<form th:if="${canRetire}" id="retire-form" th:action="@{/equipment/{id}/retire(id=${e.id})}" method="post">
-    <button type="submit">Retire this equipment (cannot be undone)</button>
-</form>
+<div class="actions">
+    <a th:if="${canSchedule}" id="schedule-link" class="btn" th:href="@{/tasks/new(equipmentId=${e.id})}">Schedule maintenance</a>
+    <a id="tasks-link" class="btn btn-secondary" th:href="@{/tasks(q=${e.equipmentCode}, show='all')}">Maintenance tasks for this machine</a>
+    <a id="machine-history-link" class="btn btn-secondary" th:href="@{/equipment/{id}/history(id=${e.id})}">Maintenance history for this machine</a>
+    <a th:if="${canEdit}" id="edit-link" class="btn btn-secondary" th:href="@{/equipment/{id}/edit(id=${e.id})}">Edit or move</a>
+    <form th:if="${canRetire}" id="retire-form" th:action="@{/equipment/{id}/retire(id=${e.id})}" method="post">
+        <button type="submit">Retire this equipment (cannot be undone)</button>
+    </form>
+</div>
 
-<p><a th:href="@{/equipment}">Back to equipment</a></p>
+<p class="back"><a th:href="@{/equipment}">Back to equipment</a></p>
+</main>
 </body>
 </html>

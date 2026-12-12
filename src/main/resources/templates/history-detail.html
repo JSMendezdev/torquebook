@@ -4,10 +4,11 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Maintenance record</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Maintenance record</h1>
 <p>This record was written when the work was signed off. It cannot be changed.</p>
 
-<table id="record-fields">
+<table id="record-fields" class="details">
     <tr><th>Machine (as recorded)</th><td id="record-machine" th:text="${r.equipmentCode + ' ' + r.equipmentName}">EQ-000 Name</td></tr>
     <tr><th>Work center where the work was done</th>
         <td id="record-work-center" th:text="${r.workCenter.name + ' (' + r.workCenter.department.name + ')'}">WC</td></tr>
@@ -24,7 +25,8 @@
             th:text="${r.notes != null ? r.notes : '(none)'}">Notes</td></tr>
 </table>
 
-<p th:if="${canOpenTask}"><a id="task-link" th:href="@{/tasks/{id}(id=${r.maintenanceTask.id})}">Open the maintenance task</a></p>
-<p><a th:href="@{/history}">Back to history</a></p>
+<p th:if="${canOpenTask}" class="actions"><a id="task-link" class="btn btn-secondary" th:href="@{/tasks/{id}(id=${r.maintenanceTask.id})}">Open the maintenance task</a></p>
+<p class="back"><a th:href="@{/history}">Back to history</a></p>
+</main>
 </body>
 </html>

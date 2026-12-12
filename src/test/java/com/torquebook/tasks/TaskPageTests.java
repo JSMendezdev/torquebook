@@ -114,7 +114,7 @@ class TaskPageTests extends TaskTestBase {
                 .andExpect(content().string(not(containsString("EQ-001"))));
         mvc.perform(get("/tasks").param("show", "cancelled"))
                 .andExpect(content().string(containsString("EQ-002")))
-                .andExpect(content().string(containsString("<td>Cancelled</td>")))
+                .andExpect(content().string(containsString(">Cancelled</span></td>")))
                 .andExpect(content().string(not(containsString("EQ-001"))));
         mvc.perform(get("/tasks").param("show", "all")).andExpect(content().string(containsString("(<span>3</span> total)")));
         mvc.perform(get("/tasks").param("show", "garbage")).andExpect(content().string(containsString("(<span>2</span> total)")));

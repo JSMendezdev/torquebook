@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Record completion</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Record completed maintenance</h1>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
@@ -34,9 +35,9 @@
         A completion record cannot be changed afterwards.</p>
     <p id="next-note" th:if="${card.active}">The next <span th:text="${#strings.toLowerCase(card.frequency.label)}">weekly</span>
         task for this machine will be scheduled automatically, counted from today.</p>
-    <p><button type="submit">Record completion</button></p>
+    <p class="actions"><button type="submit">Record completion</button>
+        <a class="btn btn-secondary" th:href="@{/tasks/{id}(id=${task.id})}">Cancel</a></p>
 </form>
-
-<p><a th:href="@{/tasks/{id}(id=${task.id})}">Cancel</a></p>
+</main>
 </body>
 </html>

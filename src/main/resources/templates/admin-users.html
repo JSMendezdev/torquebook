@@ -4,12 +4,13 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Users</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Users</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
-<p><a id="new-user-link" th:href="@{/admin/users/new}">Add a user</a>
-    | <a id="import-users-link" th:href="@{/admin/users/import}">Import many users</a></p>
+<p class="actions"><a id="new-user-link" class="btn" th:href="@{/admin/users/new}">Add a user</a>
+    <a id="import-users-link" class="btn btn-secondary" th:href="@{/admin/users/import}">Import many users</a></p>
 
 <form th:replace="~{fragments :: search('/admin/users', ${q})}"></form>
 <table id="users">
@@ -20,11 +21,13 @@
         <td th:text="${u.role.label}">Role</td>
         <td th:text="${u.department != null ? u.department.name : '-'}">Dept</td>
         <td th:text="${u.workCenter != null ? u.workCenter.name : '-'}">WC</td>
-        <td th:text="${!u.enabled ? 'Disabled' : (u.mustChangePassword ? 'Active (temporary password)' : 'Active')}">Active</td>
+        <td><span th:class="'badge ' + ${!u.enabled ? 'badge-disabled' : (u.mustChangePassword ? 'badge-temporary' : 'badge-active')}"
+                  th:text="${!u.enabled ? 'Disabled' : (u.mustChangePassword ? 'Active (temporary password)' : 'Active')}">Active</span></td>
     </tr>
 </table>
 <div th:replace="~{fragments :: pager(${page}, '/admin/users', ${q})}"></div>
 
-<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+<p class="back"><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</main>
 </body>
 </html>

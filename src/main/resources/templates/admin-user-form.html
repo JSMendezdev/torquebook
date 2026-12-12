@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - User</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1 th:text="${editingId == null ? 'Add a user' : 'Edit user'}">Add a user</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
@@ -62,6 +63,7 @@
     </th:block>
 </th:block>
 
-<p><a th:href="@{/admin/users}">Back to users</a></p>
+<p class="back"><a th:href="@{/admin/users}">Back to users</a></p>
+</main>
 </body>
 </html>

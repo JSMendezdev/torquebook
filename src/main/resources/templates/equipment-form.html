@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Equipment form</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1 th:text="${editingId == null ? 'Register equipment' : 'Edit equipment'}">Register equipment</h1>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
@@ -28,9 +29,9 @@
             <option value="ACTIVE" th:selected="${form.status == 'ACTIVE'}">Active</option>
             <option value="OUT_OF_SERVICE" th:selected="${form.status == 'OUT_OF_SERVICE'}">Out of service</option>
         </select></label></p>
-    <p><button type="submit" th:text="${editingId == null ? 'Register equipment' : 'Save changes'}">Save</button></p>
+    <p class="actions"><button type="submit" th:text="${editingId == null ? 'Register equipment' : 'Save changes'}">Save</button>
+        <a class="btn btn-secondary" th:href="${editingId == null} ? @{/equipment} : @{/equipment/{id}(id=${editingId})}">Cancel</a></p>
 </form>
-
-<p><a th:href="${editingId == null} ? @{/equipment} : @{/equipment/{id}(id=${editingId})}">Cancel</a></p>
+</main>
 </body>
 </html>

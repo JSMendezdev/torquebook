@@ -4,10 +4,11 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Task cards</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Maintenance task cards</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p>A task card is the procedure for one kind of maintenance.</p>
-<p th:if="${canManage}"><a id="new-card-link" th:href="@{/task-cards/new}">New task card</a></p>
+<p th:if="${canManage}" class="actions"><a id="new-card-link" class="btn" th:href="@{/task-cards/new}">New task card</a></p>
 
 <form th:replace="~{fragments :: search('/task-cards', ${q})}"></form>
 <table th:if="${page.totalElements > 0}">
@@ -19,9 +20,10 @@
         <td th:text="${c.frequency.label}">Monthly</td>
         <td th:text="${c.estimatedMinutes}">30</td>
         <td th:text="${c.revision}">1</td>
-        <td th:text="${c.status.label}">Active</td>
+        <td><span th:class="'badge badge-' + ${#strings.toLowerCase(c.status.name())}" th:text="${c.status.label}">Status</span></td>
     </tr>
 </table>
 <div th:replace="~{fragments :: pager(${page}, '/task-cards', ${q})}"></div>
+</main>
 </body>
 </html>

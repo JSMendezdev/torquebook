@@ -124,6 +124,63 @@ navigation bar), `security/SecurityConfig.java` (`/css/**` is public). Tests:
 - **Say it.** "I styled elements instead of adding classes, used CSS variables for theming,
   and kept a Content-Security-Policy that forbids scripts and outside resources."
 
+### 4b. The redesign: an application shell and a small set of components (added later on 2026-12-11)
+
+Files: `static/css/app.css` (rewritten), every template, `fragments.html`, `web/NavAdvice.java`.
+Tests: three new ones in `web/StylesheetTests`.
+
+- **Problem.** The owner asked for an interface that looks "industry standard". The first
+  stylesheet was tidy but looked like a document: a bar across the top and plain links.
+- **What "industry standard" means here.** Business applications (ticketing, inventory,
+  maintenance tools) share a layout, and people already know how to use it:
+  1. an **application shell**: a menu fixed at the left, the page beside it, and the entry of
+     the page you are on highlighted;
+  2. **summary tiles** on the dashboard: the few numbers a person looks for first, each a link;
+  3. **status badges**: "Open", "Active", "Retired" as small coloured labels, so a list can be
+     scanned without reading;
+  4. a **button hierarchy**: one filled button for the main action of a page, outlined buttons
+     for the others, red for an action that ends something;
+  5. **cards**: forms and tables sit on white panels on a grey background.
+- **Decision 1: component classes replace "style the elements".** Section 4 styled bare
+  elements. That stops working once two links on a page must look different (a main action
+  and a plain link). So the stylesheet now has a short list of reusable classes: `.btn`,
+  `.btn-secondary`, `.btn-danger`, `.badge`, `.card`, `.stats`, `.actions`, `.pager`,
+  `.details`. This is what Bootstrap gives you; here it is about 430 lines you can read.
+  **Comparison:** a component class is a small reusable function. `.btn` is written once and
+  called from every page, instead of repeating its rules.
+- **Decision 2: design tokens.** Every colour, corner radius and shadow is a CSS variable at
+  the top of the file. Dark mode redefines the variables only. Professional design systems
+  work the same way; the variables are called "tokens".
+- **Decision 3: the highlighted menu entry comes from the server.** With no JavaScript, the
+  page cannot work out its own address. `NavAdvice` now also supplies `navSection` (for
+  example `"tasks"`), computed from the request address, and the menu link that matches gets
+  `aria-current="page"`. The stylesheet highlights that attribute, and a screen reader
+  announces "current page". One attribute serves both, so they cannot disagree.
+  The rule list tests `/tasks/mine` before `/tasks`, because the longer address also starts
+  with the shorter one. A test covers exactly that case.
+- **Decision 4: accessibility basics that a reviewer will look for.** Every page has a
+  `<main>` region and a "Skip to content" link (visible when you press Tab), keyboard focus is
+  always outlined, and status is never shown by colour alone: a badge always carries its word.
+- **Decision 5: no icons, no web font.** Both would normally be loaded from another site,
+  which the Content-Security-Policy forbids. The system font is what many commercial
+  applications use anyway.
+- **What did not change.** No controller logic, no permissions, no data. `navSection` only
+  picks a highlight; hiding or highlighting a link never grants access (rule 7).
+- **Two tests were edited, and why.** They looked for the exact text `<td>Retired</td>` and
+  `<td>Cancelled</td>`. The word is now inside a badge, so they look for
+  `>Retired</span></td>`. They check the same fact (the status shown in the list).
+- **Phone.** Under about 900 px the menu moves to the top and its links become one row that
+  scrolls sideways. A slide-out menu would need JavaScript.
+- **Verified how.** 900 tests pass (897 + 3 new). Looked at in a real browser: login,
+  dashboard, task list and detail, equipment, departments, user form, task-card form,
+  organization, an empty search; desktop and phone width, light and dark; no console errors.
+- **Not on `main` yet.** This work is on the branch `ui-redesign`, for the same reason as the
+  PostgreSQL rule tests: uncommitted work from another session was in the project folder.
+- **Say it.** "I built an application shell with a fixed sidebar and a small component library
+  in plain CSS: design tokens, a button hierarchy, status badges. The active menu item is set
+  on the server with aria-current, so the visual highlight and the accessibility state are
+  the same attribute."
+
 ## 5. The database is built by versioned scripts (Flyway), not by Hibernate
 
 Files: `resources/db/migration/V1__baseline.sql`, `application.properties`

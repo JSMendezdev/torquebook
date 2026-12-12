@@ -7,8 +7,10 @@
      wrong kind of request). Like the 500 page it shows only the status number: no exception,
      no framework name (security review B5). -->
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1><span th:text="${status}">400</span> - Request not completed</h1>
 <p>The request could not be completed. Please go back and try again.</p>
-<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+<p class="back"><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</main>
 </body>
 </html>

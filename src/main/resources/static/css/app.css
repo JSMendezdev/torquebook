@@ -2,198 +2,434 @@
  * TorqueBook's one stylesheet. Plain CSS, no JavaScript and nothing loaded from other sites
  * (the Content-Security-Policy allows styles only from this server).
  *
- * How it is organised: the colours are CSS variables declared once on :root, and a media query
- * swaps them when the computer is set to dark mode. Everything else refers to the variables,
- * so there is one place to change the look. The pages themselves are plain HTML elements
- * (headings, tables, forms), so the rules below style elements, not a long list of classes.
+ * How it is organised (the same way a commercial web application's stylesheet is):
+ *   1. Design tokens: every colour, radius and shadow is a CSS variable declared once on :root.
+ *      A media query swaps the colours when the computer is in dark mode. Nothing below uses a
+ *      raw colour, so there is one place to change the look.
+ *   2. Base elements: headings, links, tables, form fields.
+ *   3. Layout: the "application shell" (a sidebar that stays put, the page beside it).
+ *   4. Components: a small set of reusable classes (.btn, .badge, .card, .stats, .actions,
+ *      .pager, .details). A page is built by combining them.
+ *   5. Small screens and printing.
  */
+
+/* ---- 1. design tokens ---- */
 :root {
     /* Tells the browser both modes are supported, so its own parts (date picker, scroll bars) match. */
     color-scheme: light dark;
-    --bg: #f5f6f8;
+    --bg: #f4f6f9;
     --surface: #ffffff;
-    --text: #1c2430;
-    --muted: #5b6675;
-    --line: #d9dee6;
-    --subtle: #eef1f5;
-    --accent: #1f5fae;
+    --text: #18212f;
+    --muted: #5d6878;
+    --line: #dfe4ec;
+    --subtle: #f1f4f8;
+    --hover: #f7f9fc;
+    --accent: #2059c9;
+    --accent-hover: #184aa9;
+    --accent-soft: #e8effc;
     --accent-text: #ffffff;
-    --danger: #b3261e;
-    --danger-bg: #fdecea;
-    --ok: #1d6b3a;
-    --ok-bg: #e6f4ea;
-    --nav-bg: #1c2b3f;
-    --nav-text: #e8edf4;
+    --danger: #b42318;
+    --danger-bg: #fdeceb;
+    --ok: #17703a;
+    --ok-bg: #e5f5ea;
+    --warn: #8a5a00;
+    --warn-bg: #fdf1d7;
+    --neutral: #4b5565;
+    --neutral-bg: #e9edf2;
+    --nav-bg: #131c2b;
+    --nav-text: #b9c3d3;
+    --nav-strong: #ffffff;
+    --nav-active: #24324a;
+    --radius: 8px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+    --side: 15rem;
 }
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #12161c;
-        --surface: #1b212a;
+        --bg: #0f141b;
+        --surface: #182029;
         --text: #e6eaf0;
         --muted: #9aa6b5;
-        --line: #303947;
-        --subtle: #232b36;
-        --accent: #6aa9f5;
+        --line: #2b3542;
+        --subtle: #1f2833;
+        --hover: #1d2631;
+        --accent: #77aaf7;
+        --accent-hover: #94bdfa;
+        --accent-soft: #1b2b45;
         --accent-text: #0d1622;
-        --danger: #ff8a80;
+        --danger: #ff8f85;
         --danger-bg: #3a1c1a;
         --ok: #7fd39a;
-        --ok-bg: #173022;
-        --nav-bg: #0d131b;
-        --nav-text: #dfe6ef;
+        --ok-bg: #163021;
+        --warn: #f0c36a;
+        --warn-bg: #3a2c0f;
+        --neutral: #b4bfcd;
+        --neutral-bg: #2a3441;
+        --nav-bg: #0a0f16;
+        --nav-text: #a9b4c4;
+        --nav-strong: #ffffff;
+        --nav-active: #1c2738;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     }
 }
 
+/* ---- 2. base elements ---- */
 * { box-sizing: border-box; }
 html { font-size: 16px; }
 body {
-    margin: 0 auto;
-    padding: 0 1.25rem 3rem;
-    max-width: 72rem;
+    margin: 0;
+    padding: 1.75rem 2rem 4rem;
     background: var(--bg);
     color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 0.95rem;
     line-height: 1.5;
 }
-h1 { font-size: 1.6rem; margin: 1.5rem 0 0.75rem; line-height: 1.25; }
-h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
+main { display: block; max-width: 74rem; }
+h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; margin: 0 0 1rem; }
+h2 { font-size: 1.05rem; font-weight: 650; margin: 2rem 0 0.6rem; }
 p { margin: 0.6rem 0; }
-a { color: var(--accent); }
-a:hover { text-decoration: none; }
-small, .paging, .empty { color: var(--muted); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+small, .paging, .empty, .hint { color: var(--muted); }
 hr { display: none; }
-code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
-pre { background: var(--subtle); border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem 0.8rem; overflow-x: auto; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { background: var(--subtle); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.8rem; overflow-x: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ---- navigation bar ---- */
-#app-nav {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 1rem;
-    margin: 0 -1.25rem;
-    padding: 0.6rem 1.25rem;
-    background: var(--nav-bg);
-    color: var(--nav-text);
-}
-#app-nav .brand { font-weight: 700; letter-spacing: 0.02em; margin-right: 0.5rem; }
-#app-nav nav { display: flex; flex-wrap: wrap; gap: 0.1rem 0.25rem; flex: 1; }
-#app-nav a { color: var(--nav-text); text-decoration: none; padding: 0.25rem 0.55rem; border-radius: 5px; }
-#app-nav a:hover, #app-nav a:focus { background: rgba(255, 255, 255, 0.14); }
-#app-nav .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
-#app-nav .who form { margin: 0; }
-#app-nav .who button { background: transparent; color: var(--nav-text); border-color: rgba(255, 255, 255, 0.4); }
+/* The first link on every page, visible only when reached with the Tab key: it jumps past the menu. */
+.skip { position: absolute; left: -999rem; }
+#app-nav a.skip:focus { color: var(--accent); }
+.skip:focus { left: 1rem; top: 1rem; z-index: 10; background: var(--surface); padding: 0.5rem 0.8rem; border-radius: var(--radius); box-shadow: var(--shadow); }
 
-/* ---- tables ---- */
+/* tables */
 table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     width: 100%;
     margin: 0.75rem 0;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
 }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); }
-th { background: var(--subtle); font-weight: 600; white-space: nowrap; }
+th, td { text-align: left; vertical-align: top; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--line); }
+th {
+    background: var(--subtle);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
 tr:last-child > th, tr:last-child > td { border-bottom: none; }
-/* A "details" table has its headings down the left side: keep that column narrow. */
-tr > th:first-child:not(:only-child):nth-last-child(2) { width: 14rem; }
+tr:hover > td { background: var(--hover); }
+td > a:first-child { font-weight: 600; white-space: nowrap; }
+/* A "details" table lists one thing: the headings run down the left side. */
+table.details th { width: 15rem; white-space: normal; vertical-align: top; }
+table.details tr:hover > td { background: transparent; }
+table.details td > a:first-child { font-weight: inherit; white-space: normal; }
 #record-notes, #completion-notes { white-space: pre-wrap; }
 
-/* ---- lists ---- */
+/* lists */
 ul, ol { padding-left: 1.4rem; }
 li { margin: 0.3rem 0; }
-#steps li, ol#steps li { margin: 0.5rem 0; }
+ol#steps {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 0.75rem 1rem 0.75rem 2.6rem;
+}
+ol#steps li { margin: 0.5rem 0; padding-left: 0.25rem; }
+ol#steps li::marker { color: var(--muted); font-weight: 650; }
 
-/* ---- forms ---- */
+/* form fields */
 form { margin: 0.75rem 0; }
-label { font-weight: 500; }
+label { font-weight: 550; }
 input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
     font: inherit;
+    font-weight: 400;
     color: var(--text);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 5px;
-    padding: 0.4rem 0.55rem;
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
     margin: 0.15rem 0.35rem 0.15rem 0.25rem;
     max-width: 100%;
 }
+input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
 textarea { width: 100%; margin-left: 0; }
-input:focus, select:focus, textarea:focus, button:focus, a:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-button {
+
+/* ---- 3. layout: the application shell ---- */
+/* When a page has the menu, the menu is fixed to the left edge and the page makes room for it. */
+body:has(> #app-nav) { padding-left: calc(var(--side) + 2rem); }
+#app-nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--side);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.1rem 0.75rem;
+    overflow-y: auto;
+    background: var(--nav-bg);
+    color: var(--nav-text);
+}
+#app-nav .brand { color: var(--nav-strong); font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em; padding: 0.2rem 0.65rem 0.6rem; }
+#app-nav .brand::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.55rem; border-radius: 3px; background: var(--accent); }
+#app-nav nav { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; }
+#app-nav a:not(.skip) { display: block; color: var(--nav-text); padding: 0.5rem 0.65rem; border-radius: 6px; font-weight: 500; }
+#app-nav a:hover { background: var(--nav-active); color: var(--nav-strong); text-decoration: none; }
+/* The page you are on. aria-current is set by the server, and screen readers announce it too. */
+#app-nav a[aria-current="page"] { background: var(--nav-active); color: var(--nav-strong); box-shadow: inset 3px 0 0 var(--accent); }
+#app-nav .who { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.9rem; border-top: 1px solid var(--nav-active); font-size: 0.85rem; }
+#app-nav .who .signed-in { padding: 0 0.65rem; }
+#app-nav #nav-user { display: block; color: var(--nav-strong); font-weight: 600; font-size: 0.95rem; overflow-wrap: anywhere; }
+#app-nav .who form { margin: 0; }
+#app-nav .who button { width: 100%; background: transparent; color: var(--nav-text); border-color: var(--nav-active); box-shadow: none; }
+#app-nav .who button:hover { background: var(--nav-active); color: var(--nav-strong); }
+
+/* ---- 4. components ---- */
+/* Buttons. A <button> is the main action by default; a link can look like one with class "btn". */
+button, .btn {
+    display: inline-block;
     font: inherit;
     font-weight: 600;
+    line-height: 1.3;
     cursor: pointer;
     color: var(--accent-text);
     background: var(--accent);
     border: 1px solid var(--accent);
-    border-radius: 5px;
-    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    padding: 0.45rem 0.95rem;
+    box-shadow: var(--shadow);
+    text-decoration: none;
 }
-button:hover { filter: brightness(1.08); }
-/* Actions that end something are shown in the warning colour. */
-#cancel-form button, #retire-form button, #disable-form button, form[action$="/retire"] button, form[action$="/disable"] button {
+button:hover, .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); text-decoration: none; }
+/* Secondary: an action that is not the main one on the page (search, rename, open another page). */
+.btn-secondary, form[method="get"] button, form.rename button, #unassign-form button, #due-date-form button {
+    color: var(--text);
     background: var(--surface);
+    border-color: var(--line);
+}
+.btn-secondary:hover, form[method="get"] button:hover, form.rename button:hover, #unassign-form button:hover, #due-date-form button:hover {
+    background: var(--subtle);
+    border-color: var(--muted);
+}
+/* Danger: an action that ends something. */
+.btn-danger, #cancel-form button, #retire-form button, #disable-form button {
     color: var(--danger);
+    background: var(--surface);
     border-color: var(--danger);
 }
-form.inline { display: inline-block; margin: 0 0 0 0.75rem; }
+.btn-danger:hover, #cancel-form button:hover, #retire-form button:hover, #disable-form button:hover {
+    color: var(--surface);
+    background: var(--danger);
+    border-color: var(--danger);
+}
+
+/* A row of actions: buttons and small forms side by side. */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 1.1rem 0; }
+.actions form, .actions p { margin: 0; }
+.actions form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+/* A card: a white panel that groups related content. */
+/* A form that stands on its own in the page is a card too; a small form inside .actions is not. */
+.card, main > form[method="post"]:not(.inline):not(.plain), body.login form {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.25rem;
+}
+.card > :first-child { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+
+/* A form that is filled in from top to bottom: each label sits above its field. */
+form[method="post"] { max-width: 46rem; }
+form[method="post"] p > label { display: block; }
+form[method="post"] p > label > input, form[method="post"] p > label > select {
+    display: block;
+    width: 100%;
+    max-width: 28rem;
+    margin: 0.3rem 0 0;
+}
+form[method="post"] p > label > input[type="date"], form[method="post"] p > label > input[type="number"] { max-width: 12rem; }
+form[method="post"] textarea { margin-top: 0.3rem; }
+form.inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 0 0.75rem; max-width: none; }
 form.rename input[type="text"] { width: 14rem; }
 
-/* ---- messages ---- */
-#message, #logout-message, #changed-message, #next-note {
-    background: var(--ok-bg);
-    color: var(--ok);
-    border: 1px solid var(--ok);
-    border-radius: 6px;
+/* The search and filter bar above a list. Every GET form is one. */
+form[method="get"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
     padding: 0.6rem 0.9rem;
 }
-[role="alert"], #error, #login-error {
-    background: var(--danger-bg);
-    color: var(--danger);
-    border: 1px solid var(--danger);
-    border-radius: 6px;
-    padding: 0.6rem 0.9rem;
+form[method="get"] label { color: var(--muted); font-size: 0.85rem; }
+
+/* Lists of departments and work centers: one row each, the rename form on the right. */
+#departments, #work-centers {
+    list-style: none;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
 }
-[role="alert"] ul { margin: 0.25rem 0; }
+#departments li, #work-centers li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+}
+#departments li:last-child, #work-centers li:last-child { border-bottom: none; }
+#departments li > span, #work-centers li > span { font-weight: 600; }
+#departments label, #work-centers label { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+
+/* Summary tiles at the top of the dashboard: one number each, and each is a link to its list. */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.9rem; margin: 1rem 0 1.25rem; }
+a.stat {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 0.9rem 1.1rem;
+    color: var(--text);
+}
+a.stat:hover { border-color: var(--accent); text-decoration: none; }
+.stat-label { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
+.stat-value { display: block; font-size: 1.9rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat-alert { border-left: 4px solid var(--danger); }
+.stat-alert .stat-value { color: var(--danger); }
+
+/* Facts about the signed-in person, side by side. */
+.facts { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; }
+.facts p { margin: 0; }
+
+/* Badges: a status shown as a small coloured label, so a list can be read at a glance. */
+.badge {
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--neutral);
+    background: var(--neutral-bg);
+}
+.badge-open { color: var(--accent); background: var(--accent-soft); }
+.badge-completed, .badge-active { color: var(--ok); background: var(--ok-bg); }
+.badge-out_of_service, .badge-temporary { color: var(--warn); background: var(--warn-bg); }
 .overdue {
     display: inline-block;
     margin-left: 0.4rem;
-    padding: 0 0.45rem;
+    padding: 0.1rem 0.5rem;
     border-radius: 999px;
-    background: var(--danger);
-    color: var(--surface);
-    font-size: 0.72rem;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 0.7rem;
+    font-weight: 700;
     letter-spacing: 0.04em;
 }
-#retired-note, #superseded-note, #revision-note, #own-work-only, #must-change {
-    background: var(--subtle);
-    border-left: 4px solid var(--accent);
-    border-radius: 4px;
-    padding: 0.6rem 0.9rem;
-}
 
-/* ---- the login page: one centred card ---- */
-body.login { max-width: 24rem; padding-top: 12vh; }
-body.login h1 { text-align: center; font-size: 2rem; }
-body.login form { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem 1.5rem; }
+/* Messages */
+#message, #logout-message, #changed-message, #next-note, [role="alert"], #error, #login-error {
+    border: 1px solid;
+    border-left-width: 4px;
+    border-radius: var(--radius);
+    padding: 0.65rem 0.95rem;
+}
+#message, #logout-message, #changed-message, #next-note { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+[role="alert"], #error, #login-error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+[role="alert"] ul { margin: 0.25rem 0; }
+#retired-note, #superseded-note, #revision-note, #own-work-only, #must-change, #self-note, #assigned-only, #nobody {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0.65rem 0.95rem;
+}
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); padding: 1.25rem; text-align: center; }
+
+/* Page numbers and the Previous / Next links under a list. */
+.paging { font-size: 0.85rem; }
+.pager { display: flex; gap: 0.5rem; }
+.pager:empty { display: none; }
+.pager a { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.8rem; font-weight: 600; }
+.pager a:hover { background: var(--subtle); text-decoration: none; }
+/* "Back to ..." links at the foot of a page. */
+.back { margin-top: 1.5rem; font-size: 0.9rem; }
+.back a::before { content: "\2190\00a0"; }
+
+/* The three choices on the Organization page. */
+.tiles { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.9rem; max-width: 46rem; }
+.tiles li { margin: 0; }
+.tiles a { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem 1.1rem; font-weight: 650; }
+.tiles a:hover { border-color: var(--accent); text-decoration: none; }
+
+/* The login page: one centred card. */
+body.login { max-width: 24rem; margin: 0 auto; padding: 14vh 1.25rem 2rem; }
+body.login h1 { text-align: center; font-size: 1.8rem; margin-bottom: 0.25rem; }
+body.login .tagline { text-align: center; color: var(--muted); margin: 0 0 1.25rem; }
+body.login form { padding: 1.25rem 1.5rem; }
 body.login label { display: block; }
-body.login input { display: block; width: 100%; margin: 0.25rem 0 0; }
-body.login button { width: 100%; padding: 0.55rem; }
+body.login input { display: block; width: 100%; max-width: none; margin: 0.3rem 0 0; }
+body.login button { width: 100%; padding: 0.6rem; }
 body.login small { display: block; text-align: center; }
 
-/* ---- small screens (a phone on the shop floor): let wide tables scroll sideways ---- */
-@media (max-width: 48rem) {
-    #app-nav nav { flex-basis: 100%; order: 3; }
-    #app-nav .who { margin-left: auto; }
+/* ---- 5. small screens (a phone on the shop floor) ---- */
+@media (max-width: 56rem) {
+    body, body:has(> #app-nav) { padding: 0 1rem 3rem; }
+    body.login { padding-top: 8vh; }
+    /* The menu moves to the top, and its links become one row that scrolls sideways. */
+    #app-nav {
+        position: static;
+        width: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.75rem;
+        margin: 0 -1rem 1.25rem;
+        padding: 0.55rem 1rem;
+        overflow: visible;
+    }
+    #app-nav .brand { padding: 0; }
+    #app-nav nav { order: 3; flex: 0 0 100%; flex-direction: row; overflow-x: auto; gap: 0.15rem; }
+    #app-nav nav a { white-space: nowrap; padding: 0.35rem 0.6rem; }
+    #app-nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--accent); }
+    #app-nav .who { flex-direction: row; align-items: center; gap: 0.5rem; margin-left: auto; padding: 0; border: 0; }
+    #app-nav .who .signed-in { display: none; }
+    #app-nav .who a { padding: 0.3rem 0.4rem; }
+    #app-nav .who button { width: auto; padding: 0.3rem 0.7rem; }
+    .stats { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    a.stat { padding: 0.6rem 0.7rem; }
+    .stat-label { font-size: 0.65rem; letter-spacing: 0.02em; }
+    .stat-value { font-size: 1.5rem; }
     table { display: block; overflow-x: auto; }
+    table.details th { width: auto; }
     th { white-space: normal; }
-    form.inline { display: block; margin: 0.25rem 0 0; }
+    form.inline { margin: 0; }
+    form[method="get"] label, form[method="get"] input[type="text"] { width: 100%; }
+    form[method="get"] input, form[method="get"] select { margin-left: 0; }
 }
 
-/* ---- printing a task card or a record: no navigation, no buttons ---- */
+/* ---- printing a task card or a record: no menu, no buttons, no shadows ---- */
 @media print {
-    #app-nav, form, .paging { display: none; }
-    body { background: #fff; color: #000; max-width: none; }
-    table { border-color: #999; }
+    #app-nav, form, .pager, .paging, .actions, .back, .skip { display: none; }
+    body, body:has(> #app-nav) { background: #fff; color: #000; padding: 0; }
+    table, ol#steps, .card { border-color: #999; box-shadow: none; }
 }

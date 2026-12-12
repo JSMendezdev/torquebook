@@ -4,11 +4,12 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Task card</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1><span th:text="${card.cardCode}">TC-000</span> | <span th:text="${card.title}">Title</span></h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${!card.active}" id="retired-note">This card is <strong>retired</strong>: it can no longer be scheduled.</p>
 
-<table id="card-fields">
+<table id="card-fields" class="details">
     <tr><th>Applies to</th><td th:text="${card.appliesTo != null ? card.appliesTo : '-'}">Model</td></tr>
     <tr><th>Frequency</th><td><span th:text="${card.frequency.label}">Monthly</span>
         (the next task is scheduled this long after each completion)</td></tr>
@@ -34,16 +35,17 @@
 </ul>
 </th:block>
 
-<th:block th:if="${canManage}">
-    <p><a id="edit-link" th:href="@{/task-cards/{id}/edit(id=${card.id})}">Revise this card</a></p>
+<div th:if="${canManage}" class="actions">
+    <a id="edit-link" class="btn" th:href="@{/task-cards/{id}/edit(id=${card.id})}">Revise this card</a>
     <form th:if="${card.active}" id="retire-form" th:action="@{/task-cards/{id}/retire(id=${card.id})}" method="post">
         <button type="submit">Retire this card</button>
     </form>
     <form th:unless="${card.active}" id="reactivate-form" th:action="@{/task-cards/{id}/reactivate(id=${card.id})}" method="post">
         <button type="submit">Make this card active again</button>
     </form>
-</th:block>
+</div>
 
-<p><a th:href="@{/task-cards}">Back to task cards</a></p>
+<p class="back"><a th:href="@{/task-cards}">Back to task cards</a></p>
+</main>
 </body>
 </html>

@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Import users</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Import many users</h1>
 <div th:if="${errors}" id="error" role="alert">
     <p><strong>Nothing was created.</strong> Fix these lines and import again:</p>
@@ -33,6 +34,7 @@ kim.example, Kim Example, Department Manager, Shop Floor</pre>
         <textarea id="rows" name="rows" rows="16" cols="100" th:text="${rows}"></textarea></p>
     <p><button type="submit">Import</button></p>
 </form>
-<p><a th:href="@{/admin/users}">Back to users</a></p>
+<p class="back"><a th:href="@{/admin/users}">Back to users</a></p>
+</main>
 </body>
 </html>
