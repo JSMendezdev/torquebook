@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Assign task</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Assign maintenance task</h1>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
@@ -28,6 +29,7 @@
     <p><button type="submit">Assign</button></p>
 </form>
 
-<p><a th:href="@{/tasks/{id}(id=${task.id})}">Cancel</a></p>
+<p><a class="btn btn-secondary" th:href="@{/tasks/{id}(id=${task.id})}">Cancel</a></p>
+</main>
 </body>
 </html>

@@ -1,5 +1,6 @@
 package com.torquebook.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -35,4 +36,26 @@ public class NavAdvice {
         return new Nav(auth.getName(), org, has.contains("VIEW_EQUIPMENT"), has.contains("MANAGE_USERS"),
                 has.contains("VIEW_AUDIT_LOG"));
     }
+
+    /**
+     * Which part of the application the requested page belongs to, so the menu can mark the
+     * link of the page you are on. It only chooses a highlight; it gives no access to anything.
+     * The longer address is tested first: "/tasks/mine" would otherwise count as "/tasks".
+     */
+    @ModelAttribute("navSection")
+    String navSection(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        for (String[] rule : SECTIONS) {
+            if (path.equals(rule[0]) || path.startsWith(rule[0] + "/")) {
+                return rule[1];
+            }
+        }
+        return "";
+    }
+
+    private static final String[][] SECTIONS = {
+            {"/dashboard", "dashboard"}, {"/org", "org"}, {"/equipment", "equipment"},
+            {"/tasks/mine", "mine"}, {"/tasks", "tasks"}, {"/task-cards", "task-cards"},
+            {"/history", "history"}, {"/admin/users", "users"}, {"/admin/audit", "audit"},
+            {"/account", "account"}};
 }

@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Work centers</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Work centers</h1>
 <p th:if="${message}" id="message" th:text="${message}">Message</p>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
@@ -27,6 +28,7 @@
     <button type="submit">Create work center</button>
 </form>
 
-<p><a th:href="@{/org}">Back to organization</a></p>
+<p class="back"><a th:href="@{/org}">Back to organization</a></p>
+</main>
 </body>
 </html>

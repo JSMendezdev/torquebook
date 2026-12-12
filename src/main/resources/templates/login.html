@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Log in</title></head>
 <body class="login">
 <h1>TorqueBook</h1>
+<p class="tagline">Maintenance management</p>
 <p th:if="${param.error}" id="login-error" role="alert">Incorrect username or password.</p>
 <p th:if="${param.changed}" id="changed-message">Your account was changed or disabled. Please log in again.</p>
 <p th:if="${param.logout}" id="logout-message">You have been logged out.</p>

@@ -4,11 +4,12 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Maintenance history</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1 th:if="${machine == null}">Maintenance history</h1>
 <th:block th:if="${machine != null}">
     <h1 id="machine-history-title">Maintenance history: <span th:text="${machine.equipmentCode + ' ' + machine.name}">EQ-000 Name</span></h1>
-    <p><a id="machine-link" th:href="@{/equipment/{id}(id=${machine.id})}">Back to this machine</a>
-        | <a th:href="@{/history}">All maintenance history</a></p>
+    <p class="actions"><a id="machine-link" class="btn btn-secondary" th:href="@{/equipment/{id}(id=${machine.id})}">Back to this machine</a>
+        <a class="btn btn-secondary" th:href="@{/history}">All maintenance history</a></p>
 </th:block>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 
@@ -43,9 +44,10 @@
     (<span th:text="${page.totalElements}">0</span> total).
     Times are in <span th:text="${@appTime.zone()}">zone</span>.
 </p>
-<p>
+<p class="pager">
     <a th:if="${page.hasPrevious()}" th:href="@{${path}(q=${q}, from=${from}, to=${to}, page=${page.number - 1})}">Previous</a>
     <a th:if="${page.hasNext()}" th:href="@{${path}(q=${q}, from=${from}, to=${to}, page=${page.number + 1})}">Next</a>
 </p>
+</main>
 </body>
 </html>

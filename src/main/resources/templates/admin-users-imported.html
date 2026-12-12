@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Users imported</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1><span id="created-count" th:text="${#lists.size(created)}">0</span> users created</h1>
 <p id="once-warning" role="alert"><strong>Copy this list now.</strong> The temporary passwords are shown only on this
     page, this one time; TorqueBook keeps no readable copy. Give each person their own. Everyone must choose a new
@@ -20,5 +21,6 @@
     </tr>
 </table>
 <p><a th:href="@{/admin/users/import}">Import more</a> | <a th:href="@{/admin/users}">Back to users</a></p>
+</main>
 </body>
 </html>

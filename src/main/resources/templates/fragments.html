@@ -6,26 +6,30 @@
   The shared navigation header, included at the top of every page a logged-in user sees.
   "nav" is filled by NavAdvice; it is null when nobody is logged in, and then nothing shows.
   Log out is a POST form because it changes state, and th:action adds the CSRF token.
+  "navSection" (also from NavAdvice) names the part of the application the page belongs to; the
+  matching link gets aria-current="page", which the stylesheet highlights and screen readers announce.
 -->
 <header th:fragment="nav" th:if="${nav != null}" id="app-nav">
+    <a class="skip" href="#main">Skip to content</a>
     <span class="brand">TorqueBook</span>
     <nav>
-        <a th:href="@{/dashboard}">Dashboard</a>
-        <a th:if="${nav.canViewOrg}" th:href="@{/org}">Organization</a>
-        <a th:if="${nav.canViewEquipment}" th:href="@{/equipment}">Equipment</a>
-        <a th:href="@{/tasks}">Tasks</a>
-        <a th:href="@{/tasks/mine}">My tasks</a>
-        <a th:href="@{/task-cards}">Task cards</a>
-        <a th:href="@{/history}">History</a>
-        <a th:if="${nav.canSeeAdminPage}" th:href="@{/admin/users}">Users</a>
-        <a th:if="${nav.canSeeAuditLog}" th:href="@{/admin/audit}">Audit log</a>
+        <a th:href="@{/dashboard}" th:aria-current="${navSection == 'dashboard'} ? 'page'">Dashboard</a>
+        <a th:if="${nav.canViewOrg}" th:href="@{/org}" th:aria-current="${navSection == 'org'} ? 'page'">Organization</a>
+        <a th:if="${nav.canViewEquipment}" th:href="@{/equipment}" th:aria-current="${navSection == 'equipment'} ? 'page'">Equipment</a>
+        <a th:href="@{/tasks}" th:aria-current="${navSection == 'tasks'} ? 'page'">Tasks</a>
+        <a th:href="@{/tasks/mine}" th:aria-current="${navSection == 'mine'} ? 'page'">My tasks</a>
+        <a th:href="@{/task-cards}" th:aria-current="${navSection == 'task-cards'} ? 'page'">Task cards</a>
+        <a th:href="@{/history}" th:aria-current="${navSection == 'history'} ? 'page'">History</a>
+        <a th:if="${nav.canSeeAdminPage}" th:href="@{/admin/users}" th:aria-current="${navSection == 'users'} ? 'page'">Users</a>
+        <a th:if="${nav.canSeeAuditLog}" th:href="@{/admin/audit}" th:aria-current="${navSection == 'audit'} ? 'page'">Audit log</a>
     </nav>
-    <span class="who">Signed in as <span id="nav-user" th:text="${nav.username}">user</span>
-        <a th:href="@{/account/password}">Change password</a>
+    <div class="who">
+        <span class="signed-in">Signed in as <span id="nav-user" th:text="${nav.username}">user</span></span>
+        <a th:href="@{/account/password}" th:aria-current="${navSection == 'account'} ? 'page'">Change password</a>
         <form th:action="@{/logout}" method="post">
             <button type="submit">Log out</button>
         </form>
-    </span>
+    </div>
 </header>
 
 <!-- Search box. A GET form: searching changes nothing, so the text travels in the address bar. -->
@@ -43,7 +47,7 @@
         of <span th:text="${page.totalPages}">1</span>
         (<span th:text="${page.totalElements}">0</span> total)
     </p>
-    <p>
+    <p class="pager">
         <a th:if="${page.hasPrevious()}" th:href="@{${path}(q=${q}, page=${page.number - 1})}">Previous</a>
         <a th:if="${page.hasNext()}" th:href="@{${path}(q=${q}, page=${page.number + 1})}">Next</a>
     </p>

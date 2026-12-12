@@ -157,7 +157,7 @@ class EquipmentRetireTests extends EquipmentTestBase {
                 .andExpect(content().string(containsString("EQ-004")));
         mvc.perform(get("/equipment").param("show", "retired")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("EQ-001")))
-                .andExpect(content().string(containsString("<td>Retired</td>")))
+                .andExpect(content().string(containsString(">Retired</span></td>")))
                 .andExpect(content().string(not(containsString("EQ-004"))));
         mvc.perform(get("/equipment").param("show", "all")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("EQ-001")))

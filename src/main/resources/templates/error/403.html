@@ -4,8 +4,10 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Not allowed</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>403 - Not allowed</h1>
 <p>Your role does not permit this action.</p>
-<p><a th:href="@{/dashboard}">Back to dashboard</a></p>
+<p class="back"><a th:href="@{/dashboard}">Back to dashboard</a></p>
+</main>
 </body>
 </html>

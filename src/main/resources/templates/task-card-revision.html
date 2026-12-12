@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Earlier revision</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1><span th:text="${card.cardCode}">TC-000</span> | <span th:text="${old.title}">Title</span>
     (revision <span id="old-revision" th:text="${old.revision}">1</span>)</h1>
 <p id="superseded-note">This is an <strong>earlier revision</strong>. It was replaced on
@@ -12,7 +13,7 @@
     <a id="current-link" th:href="@{/task-cards/{id}(id=${card.id})}">Open the current revision
         (<span th:text="${card.revision}">2</span>)</a>.</p>
 
-<table id="card-fields">
+<table id="card-fields" class="details">
     <tr><th>Applies to</th><td th:text="${old.appliesTo != null ? old.appliesTo : '-'}">Model</td></tr>
     <tr><th>Frequency</th><td th:text="${old.frequency.label}">Monthly</td></tr>
     <tr><th>Estimated time</th><td><span th:text="${old.estimatedMinutes}">30</span> minutes</td></tr>
@@ -26,6 +27,7 @@
     <li th:each="s : ${old.steps}" th:text="${s}">Step</li>
 </ol>
 
-<p><a th:href="@{/task-cards}">Back to task cards</a></p>
+<p class="back"><a th:href="@{/task-cards}">Back to task cards</a></p>
+</main>
 </body>
 </html>

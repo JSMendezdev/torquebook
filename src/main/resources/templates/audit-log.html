@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Audit log</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>Audit log</h1>
 <p>Who did what, newest first: logins, failed logins, refused requests and every change to data.
     Entries cannot be changed or deleted.</p>
@@ -37,9 +38,10 @@
     (<span th:text="${page.totalElements}">0</span> total).
     Times are in <span th:text="${@appTime.zone()}">zone</span>.
 </p>
-<p>
+<p class="pager">
     <a th:if="${page.hasPrevious()}" th:href="@{/admin/audit(q=${q}, action=${action}, page=${page.number - 1})}">Previous</a>
     <a th:if="${page.hasNext()}" th:href="@{/admin/audit(q=${q}, action=${action}, page=${page.number + 1})}">Next</a>
 </p>
+</main>
 </body>
 </html>

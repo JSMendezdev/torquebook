@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Task card form</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1 th:text="${card == null ? 'New task card' : 'Revise task card ' + card.cardCode}">New task card</h1>
 <p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
 <p th:if="${card != null}" id="revision-note">This card is at revision <strong th:text="${card.revision}">1</strong>.
@@ -34,9 +35,9 @@
     <p><label for="stepsText">Steps: one step per line, in order (at least 1, at most
         <span th:text="${maxSteps}">50</span>, each up to 500 characters)</label><br>
         <textarea id="stepsText" name="stepsText" rows="12" cols="80" th:text="${form.stepsText}"></textarea></p>
-    <p><button type="submit" th:text="${card == null ? 'Create task card' : 'Save as a new revision'}">Save</button></p>
+    <p class="actions"><button type="submit" th:text="${card == null ? 'Create task card' : 'Save as a new revision'}">Save</button>
+        <a class="btn btn-secondary" th:href="${card == null} ? @{/task-cards} : @{/task-cards/{id}(id=${card.id})}">Cancel</a></p>
 </form>
-
-<p><a th:href="${card == null} ? @{/task-cards} : @{/task-cards/{id}(id=${card.id})}">Cancel</a></p>
+</main>
 </body>
 </html>

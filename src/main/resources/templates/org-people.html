@@ -4,6 +4,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - People</title></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
+<main id="main">
 <h1>People</h1>
 
 <form th:replace="~{fragments :: search('/org/people', ${q})}"></form>
@@ -19,6 +20,7 @@
 </table>
 <div th:replace="~{fragments :: pager(${page}, '/org/people', ${q})}"></div>
 
-<p><a th:href="@{/org}">Back to organization</a></p>
+<p class="back"><a th:href="@{/org}">Back to organization</a></p>
+</main>
 </body>
 </html>
