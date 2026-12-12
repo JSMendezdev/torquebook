@@ -89,6 +89,9 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-12-11 | Optional HTTPS (the `https` profile): TLS on port 8443, session cookie marked Secure, HSTS; self-signed certificate made by `make-certificate.sh` | "HTTPS only" was required before deployment |
 | 2026-12-11 | Automatic backups for the `local` profile (at every start and daily, newest 14 kept) and `backup-postgres.sh`; the restore is tested | "Backups, with a tested restore" was required before deployment |
 | 2026-11-15 | Demo data: two more fictional demo Technicians are seeded, `demo.tech.bayb` (Bay B) and `demo.tech.facilities` (Building Systems). Six demo users instead of four | Owner instruction: without them most seeded tasks could not be assigned |
+| 2026-12-11 | Login limit per network address added: after 50 failed logins from one address in 15 minutes (any usernames), logins from that address are refused until the window ends. Setting: `torquebook.login.max-failures-per-address` | Second security review, finding S1 (password spraying is not stopped by the per-username lock) |
+| 2026-12-11 | Password rule added: a listed common password, one repeated character, or the product name is refused even when 10 characters or longer | Second security review, finding S2 |
+| 2026-12-11 | Wrong "current password" entries on the change-password page count toward the same 5-try lock as wrong logins | Second security review, finding S4 |
 
 ## Input validation rules
 Added 2026-10-31. Applies to department and work center names. For equipment (changed

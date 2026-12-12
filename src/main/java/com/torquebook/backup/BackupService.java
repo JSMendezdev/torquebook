@@ -3,6 +3,7 @@ package com.torquebook.backup;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -49,6 +50,7 @@ public class BackupService {
     /** Makes one backup now and removes the oldest ones beyond the limit. Returns the new file. */
     public synchronized Path backupNow() throws IOException {
         Files.createDirectories(folder);
+        ownerOnly(folder, "rwx------");   // before the file exists, so it is never readable by others
         Path target = folder.resolve("torquebook-" + LocalDateTime.now(clock).format(STAMP) + ".zip");
         if (Files.exists(target)) {
             throw new IOException("A backup named " + target.getFileName() + " already exists.");
@@ -59,6 +61,7 @@ public class BackupService {
         if (!Files.isRegularFile(target) || Files.size(target) == 0) {
             throw new IOException("The database reported success but " + target + " is missing or empty.");
         }
+        ownerOnly(target, "rw-------");
         deleteOldest();
         return target;
     }
@@ -83,6 +86,17 @@ public class BackupService {
     }
 
     /** For the scheduler and startup: a failed backup is reported loudly but never stops the app. */
+    /**
+     * A backup holds every row, password hashes included (security review 2, S6), so only the
+     * account that runs TorqueBook may read it. On Windows the file system has no such
+     * permission bits; there the folder's own access settings apply.
+     */
+    private static void ownerOnly(Path path, String permissions) throws IOException {
+        if (path.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(permissions));
+        }
+    }
+
     public void backupAndReport() {
         try {
             Path file = backupNow();

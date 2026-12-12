@@ -134,6 +134,10 @@
 					<!-- The tests log in as the demo users, so they run with the "dev" profile. -->
 					<systemPropertyVariables>
 						<spring.profiles.active>dev</spring.profiles.active>
+						<!-- Every test request comes from the same address (127.0.0.1) and many tests
+						     log in wrongly on purpose, so the per-address login limit is lifted for the
+						     suite. SecurityHardeningTests and LoginAddressLimitTests set their own. -->
+						<torquebook.login.max-failures-per-address>1000000</torquebook.login.max-failures-per-address>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>

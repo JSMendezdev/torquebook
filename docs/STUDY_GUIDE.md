@@ -341,6 +341,40 @@ Files: `backup/BackupService.java`, `backup/BackupConfig.java`,
 - **Say it.** "Backups use the database's own online backup command, run at startup and
   daily, are pruned to the newest 14, and the restore is covered by a test."
 
+## 8b. The second security review: attack it, then fix what gave way (2026-12-11)
+
+Files: `SECURITY_REVIEW.md` ("Second security review"), `security/LoginAddressLimit.java`,
+`security/LoginAddressFilter.java`, `accounts/PasswordRules.java`, `org/Paging.java`,
+`backup/BackupService.java`, `security/SecurityConfig.java`. Tests: `SecurityHardeningTests`,
+`LoginAddressLimitTests`, `RelativeRedirectTests`.
+
+- **Method.** Reading code finds what you thought of. Sending hostile requests finds what you
+  did not. So the demo was started and attacked with `curl` as four roles at once: forged
+  forms, other people's ids, script text, absurd numbers, a forged Host header.
+- **Result in one line.** The permission system held against everything. Seven smaller
+  things gave way; all seven are fixed and tested. The list is in `SECURITY_REVIEW.md`.
+- **The one to be able to explain: password spraying (S1).** A lock per username stops
+  "many passwords, one account". It does nothing against "one password, many accounts",
+  because no single account reaches the limit. The fix counts by network address too.
+  **Comparison:** it is a second `unordered_map`, keyed by address instead of by name.
+- **A filter, and why.** The address check must run before Spring Security checks the
+  password. A servlet **filter** is code every request passes through before any controller,
+  like a guard at the door. `LoginAddressFilter` is placed just before Spring's login filter.
+- **Why not trust `X-Forwarded-For`.** It is a header the sender writes. Rule 7 again: never
+  take a security decision from something the client supplies.
+- **Bug found by attack, not by reading (S3).** `/tasks?page=999999999` made
+  "page x 25" larger than an `int` can hold, and the request died with a server error. In
+  C++ you know this as integer overflow. The lesson: every number from the address bar needs
+  an upper bound as well as a lower one. `Paging.page` already had the lower one.
+- **Defence in depth (S5, S6, S7).** None of these was exploitable alone. Each removes
+  something an attacker could combine with a future mistake: inline styles, backups any
+  local account can read, redirects that repeat a forged Host header.
+- **What a review by the builder is worth.** Less than one by a stranger. The same mind
+  wrote the code and chose what to attack. Before selling this, pay for an independent test.
+- **Say it.** "The per-username lock did not stop password spraying, so I added a
+  per-address limit in a servlet filter that runs before authentication. I found an integer
+  overflow in paging by fuzzing the page parameter, and I check dependencies against OSV."
+
 ## 9. What Claude decided NOT to do, and why
 
 Saying no is also a decision, and an interviewer will ask.

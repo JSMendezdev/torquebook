@@ -7,7 +7,10 @@
 #   gunzip -c backups/<file>.sql.gz | docker compose exec -T db psql -U torquebook -d torquebook
 set -e
 cd "$(dirname "$0")"
+# A dump holds every row, password hashes included: only you may read the folder and its files.
+umask 077
 mkdir -p backups
+chmod 700 backups
 FILE="backups/torquebook-pg-$(date +%Y%m%d-%H%M%S).sql.gz"
 # pg_dump runs inside the container, where the local connection needs no password.
 docker compose exec -T db pg_dump -U torquebook -d torquebook | gzip > "$FILE.part"

@@ -196,9 +196,16 @@ public class UserAccountService {
     /** Anyone changes their own password by proving they know the current one. */
     @Transactional
     public void changeOwnPassword(AppUser user, String current, String replacement, String repeated) {
+        // Security review 2, S4: wrong "current password" guesses count like wrong logins, so a
+        // person at an unattended, logged-in computer cannot try passwords without limit.
+        if (attempts.isLocked(user.getUsername())) {
+            throw new AccountRuleException("Too many wrong attempts. Wait 15 minutes and try again.");
+        }
         if (current == null || !encoder.matches(current, user.getPasswordHash())) {
+            attempts.recordFailure(user.getUsername());
             throw new AccountRuleException("Current password is not correct.");
         }
+        attempts.recordSuccess(user.getUsername());
         PasswordRules.check(replacement, user.getUsername());
         if (!replacement.equals(repeated)) {
             throw new AccountRuleException("The two new passwords do not match.");

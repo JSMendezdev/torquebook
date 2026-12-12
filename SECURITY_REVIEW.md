@@ -519,3 +519,112 @@ doing; this is the builder's own account.
 | docs: finish the security review and update the guides | this file, README, ARCHITECTURE |
 
 Any one fix can be undone on its own with `git revert <commit>`.
+
+
+---
+
+# Second security review (2026-12-11, after the interface redesign)
+
+Asked for by the owner: "work as a cyber security and make sure you find any cyber security
+risks". Done by Claude on the code of `main` at commit `b162341`. Unlike the first review this
+one also **attacked the running application** with hand-made requests, not only read the code.
+
+## What was done
+1. **Code read** for the usual causes of trouble: SQL built from text, unescaped output,
+   file and process access, secrets, weak randomness, logging of typed text.
+2. **Attack by request** (the demo on a local port, four roles logged in at once):
+   - every page requested as Technician, Technician of another bay, Supervisor and
+     Administrator (46 addresses, including tricks such as `/css/../admin/users`,
+     `//admin/users`, `/admin/users;x=1`, `/ADMIN/USERS`, `/admin/users.css`);
+   - 15 forged form posts: no token, wrong token, a Technician completing, assigning and
+     cancelling a task that is not theirs, creating an Administrator, resetting the
+     Administrator's password; a Supervisor acting on another work center's task and machine;
+     an Administrator disabling themself and changing their own role;
+   - script and SQL text typed into names and search boxes;
+   - malformed input (letters for numbers, huge numbers, bad dates, a 3 MB form);
+   - other HTTP methods, a forged `Host` header, the session id before and after login,
+     the answer and timing for a known and an unknown username.
+3. **Dependencies**: all 97 runtime libraries were checked against the public OSV
+   vulnerability database on 2026-12-11. **None has a known vulnerability.** (This is a
+   snapshot: new ones are published every week.)
+4. **Git history** searched for committed keys and passwords: none besides the documented,
+   obviously fake demo passwords.
+
+## What held (no change needed)
+- **Access control.** Every forged request was refused: 403 where the role is wrong, 404 where
+  the row belongs to another work center (so its existence is not even revealed). No path
+  trick reached a protected page.
+- **CSRF.** A post without a token, or with a wrong one, is refused.
+- **Injection and XSS.** Typed script text came back escaped; SQL text in a search box was
+  treated as plain text. No template uses unescaped output; no query is built from input.
+- **Sessions.** New session id at login; cookie is HttpOnly and SameSite=Lax; a known and an
+  unknown username get the same answer in the same time.
+- **Errors.** No error page showed a stack trace, class name or SQL.
+- **No leftovers.** No H2 console, no actuator, no `.env` or properties file reachable.
+
+## Findings
+| ID | Finding | Severity | Status |
+|---|---|---|---|
+| S1 | **Password spraying.** The lock counts per username. Trying one likely password against hundreds of usernames never reaches 5 for any of them, so it was not slowed at all | Medium | Fixed: a second limit per network address (`LoginAddressLimit`, `LoginAddressFilter`) |
+| S2 | **Common passwords were accepted** if 10 characters long (`password123`, `1234567890`, `qwertyuiop`) | Low | Fixed: a list of common passwords, one repeated character and the product name are refused |
+| S3 | **A page number in the hundreds of millions ended in a server error** (`/tasks?page=999999999`), on every list. Any logged-in user could trigger it. Nothing leaked, but it is an unhandled error and noise in the log | Low | Fixed: `Paging.MAX_PAGE` |
+| S4 | **The change-password page allowed unlimited guesses of the current password.** Someone at an unattended, logged-in computer could try passwords there without ever meeting the login lock | Low | Fixed: wrong entries count toward the same lock |
+| S5 | **Browser policy could be stricter.** The Content-Security-Policy still allowed inline styles although no page uses them; no Permissions-Policy or Cross-Origin-Opener-Policy header | Low | Fixed: `style-src 'self'`, both headers added |
+| S6 | **Backups were readable by every account on the computer.** A backup holds every row, password hashes included | Low | Fixed: folder `rwx------`, file `rw-------`; `backup-postgres.sh` uses `umask 077` |
+| S7 | **Redirects repeated the request's Host header.** A request with `Host: evil.example` was answered with `Location: http://evil.example/login`. Usable for phishing only together with a badly configured cache or proxy | Low | Fixed: redirects are sent as a path (`server.tomcat.use-relative-redirects=true`) |
+
+### S1 in more detail (the one worth understanding)
+- **Attack.** With 1,000 accounts, some people will have chosen a weak password. The attacker
+  does not guess 1,000 passwords for one person (the lock stops that after 5). They try
+  **one** password for 1,000 people. Each username sees one failure. Nothing locks.
+- **Fix.** Count failures by where they come from as well. After 50 failed logins from one
+  address in 15 minutes, logins from that address are refused until the window ends, before
+  the username or password is looked at, with the same message as a wrong password.
+- **Why a successful login does not reset it.** An attacker with one real account would
+  otherwise log in between guesses and never be blocked.
+- **Why the `X-Forwarded-For` header is ignored.** The sender writes it; trusting it would let
+  the attacker claim a new address for every guess.
+- **Limits, honestly.** (1) An attacker with many addresses (a botnet) is slowed per address
+  only. (2) A whole shop behind one router shares one address: 50 honest typing mistakes in
+  15 minutes would block everybody for the rest of the window. 50 is a guess; it is a setting.
+  (3) Behind a reverse proxy every user has the proxy's address: raise the setting or limit
+  at the proxy. (4) Counts are in memory: one server only.
+
+## Still open (not fixed here, with the reason)
+| Item | Why it is open |
+|---|---|
+| **Anyone can lock a known username for 15 minutes** by typing 5 wrong passwords (a nuisance attack, also on the Administrator) | It is the price of the per-username lock. The per-address limit now caps how many accounts one address can lock. A real cure needs a second factor or a CAPTCHA, which need JavaScript or another service |
+| **No second factor (2FA)** for Administrators | A feature to design with the owner; the largest single improvement left |
+| **A disabled or locked account is refused faster than a wrong password** (no hash is computed), so timing could tell an attacker that a username is disabled or locked | Very small; fixing it means computing a hash for nothing on each such attempt |
+| **Self-signed certificate; no redirect from HTTP to HTTPS** | Needs a real domain name and a certificate authority |
+| **The database user owns its tables** (no least-privilege split); **tenant rules are not in the database** (A3) | Matter once a second business shares the installation |
+| **Backups are not encrypted and sit on the same disk** | Needs a key that is kept somewhere else: an operating decision |
+| **Audit log grows forever** | Needs the owner's retention rule |
+| **Usernames are unique across all businesses** | Decision 7 of the first review, still the owner's |
+
+## Before charging money for it
+These are not code defects, but a buyer or their insurer will ask:
+1. A real HTTPS certificate on a real domain, and nothing reachable over plain HTTP.
+2. Two-factor login for Administrators at least.
+3. An independent penetration test. This review was done by the same assistant that wrote the
+   code, which is the weakest kind of review: it shares the builder's blind spots.
+4. A privacy notice and terms (names and work history of employees are personal data), and a
+   stated answer to "where is the data, who can read it, how is it deleted".
+5. A routine for updates: rerun the dependency check monthly and after every Spring Boot release.
+6. Real multi-business separation (database-level tenant rules, per-business usernames) before
+   two customers share one installation. Until then: one installation per customer.
+
+## How it was verified
+- `./mvnw clean test`: **920 tests, 0 failures, 0 errors, 0 skipped** (907 before; 13 new).
+  New: `SecurityHardeningTests` (6, through the real filter chain), `LoginAddressLimitTests`
+  (4), `RelativeRedirectTests` (1, real web server and a hand-written request), one each in
+  `PasswordRulesTests` and `BackupTests`.
+- S3 and S7 were first **seen failing** against the running application (a 500 answer; a
+  `Location: http://evil.example/login` header), then seen fixed with the same requests.
+- The stricter style policy was checked in a real browser: pages render as before and the
+  browser console reports no blocked content.
+- One existing test was edited: `PasswordRulesTests` used 72 times the letter "x" as its
+  longest legal password; that is now refused as a repeated character, so it uses "xy" x 36.
+- The suite runs with the per-address limit lifted (`pom.xml`), because every test request
+  comes from 127.0.0.1 and many tests log in wrongly on purpose. The tests of the limit set
+  their own low limit.

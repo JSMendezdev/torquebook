@@ -49,6 +49,19 @@ class BackupTests {
         return new SpringApplicationBuilder(TorqueBookApplication.class).run(args.toArray(String[]::new));
     }
 
+    /** Security review 2, S6: a backup holds password hashes, so only the owner may read it. */
+    @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
+    void aBackupAndItsFolderAreReadableOnlyByTheOwner() throws Exception {
+        try (ConfigurableApplicationContext app = start()) {
+            Path backup = app.getBean(BackupService.class).backupNow();
+            assertThat(java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(backup)))
+                    .isEqualTo("rw-------");
+            assertThat(java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(backup.getParent())))
+                    .isEqualTo("rwx------");
+        }
+    }
+
     @Test
     void aBackupIsWrittenAtStartupAndCanBeRestoredIntoAWorkingDatabase() throws Exception {
         Path backup;

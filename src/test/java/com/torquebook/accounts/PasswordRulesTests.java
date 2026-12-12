@@ -14,6 +14,19 @@ class PasswordRulesTests {
     }
 
     @Test
+    void commonPasswordsAreRefusedEvenWhenLongEnough() {
+        String easy = "That password is too easy to guess. Choose a less common one.";
+        refused("password123", easy);
+        refused("PassWord123", easy);          // compared without regard to case
+        refused("1234567890", easy);
+        refused("qwertyuiop", easy);
+        refused("aaaaaaaaaaaa", easy);         // one character repeated
+        refused("torquebook", easy);
+        assertThatCode(() -> PasswordRules.check("copper-kettle-42", "jo.smith")).doesNotThrowAnyException();
+        assertThatCode(() -> PasswordRules.check("password123 but much longer", "jo.smith")).doesNotThrowAnyException();
+    }
+
+    @Test
     void missingOrBlankIsRefused() {
         refused(null, "Password is required.");
         refused("", "Password is required.");
@@ -29,7 +42,8 @@ class PasswordRulesTests {
     @Test
     void longerThan72BytesIsRefusedAnd72IsAccepted() {
         refused("x".repeat(73), "Password must be 72 characters or fewer.");
-        assertThatCode(() -> PasswordRules.check("x".repeat(72), "jo.smith")).doesNotThrowAnyException();
+        // "xy" repeated: one letter repeated 72 times is refused as too easy to guess (review 2, S2).
+        assertThatCode(() -> PasswordRules.check("xy".repeat(36), "jo.smith")).doesNotThrowAnyException();
         // 37 two-byte letters are 74 bytes: too long for BCrypt even though only 37 characters.
         refused("é".repeat(37), "Password must be 72 characters or fewer.");
     }

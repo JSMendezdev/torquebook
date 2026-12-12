@@ -25,9 +25,11 @@ public final class LoginHandlers {
     public static class CountingFailureHandler extends SimpleUrlAuthenticationFailureHandler {
         private final LoginAttempts attempts;
         private final AuditLog audit;
+        private final LoginAddressLimit addresses;
 
-        public CountingFailureHandler(LoginAttempts attempts, AuditLog audit) {
+        public CountingFailureHandler(LoginAttempts attempts, AuditLog audit, LoginAddressLimit addresses) {
             super("/login?error");
+            this.addresses = addresses;
             this.attempts = attempts;
             this.audit = audit;
         }
@@ -35,6 +37,8 @@ public final class LoginHandlers {
         @Override
         public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
                                             AuthenticationException exception) throws IOException, ServletException {
+            // Every failure counts against the sender's address, whatever the username (finding S1).
+            addresses.recordFailure(request.getRemoteAddr());
             if (exception instanceof BadCredentialsException) {
                 attempts.recordFailure(request.getParameter("username"));
                 audit.loginFailed(request.getParameter("username"));   // Step 14
