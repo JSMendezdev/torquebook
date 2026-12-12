@@ -375,6 +375,37 @@ Files: `SECURITY_REVIEW.md` ("Second security review"), `security/LoginAddressLi
   per-address limit in a servlet filter that runs before authentication. I found an integer
   overflow in paging by fuzzing the page parameter, and I check dependencies against OSV."
 
+## 8c. Demo scenarios: one application, three fictional businesses (2026-12-11)
+
+Files: `DemoScenarios.java`, `DemoDataSeeder.java`, `run-demo.sh`, `docs/SCENARIOS.md`.
+Tests: `DemoScenarioTests`.
+
+- **Request.** Show the product as a car shop, a collision repair shop that works with
+  insurers, and a company the size of a national telecom operator.
+- **Decision 1: scenarios are data, not code paths.** The application has no "collision
+  mode". A scenario is only different rows: departments, machines, task cards. That is the
+  point being demonstrated: the same code serves all three. **Comparison:** `Scenario` is a
+  struct of lists; `seed()` is one function that walks it.
+- **Decision 2: the default scenario was left exactly as it was.** Hundreds of tests log in
+  as its users and count its rows. The new scenarios are a second path that those tests never
+  enter, so nothing that passed before could break.
+- **Decision 3: demo data is built through the services, not by inserting rows.** A demo
+  machine with a duplicate code or an over-long name is refused like a real one.
+- **Decision 4: fictional names only.** Project rule: no real company's name or data. "A
+  company like Verizon" became "Demo Telecom Network Services"; the procedures are invented.
+- **Decision 5: say what the product is not.** TorqueBook tracks the shop's own equipment. It
+  does not handle insurance claims or customers' cars, and `docs/SCENARIOS.md` says so, with
+  a list of what a real telecom operator would still need. A demo that overpromises loses
+  the sale at the first hard question.
+- **A rule that caught the builder.** The first version looked up the Technician with
+  `users.findAll()`. `TenantQueryGuardTests` failed the build: application code may not load
+  rows without naming the business. The fix keeps the created accounts in a map instead.
+  This is what a guard test is for: it enforces a habit even on the person who wrote it.
+- **Verified how.** 924 tests pass (920 + 4). Both new scenarios were started and looked at
+  in a browser: dashboard, equipment, task cards, history, and a Supervisor's scoped view.
+- **Say it.** "The demo scenarios are data-driven and seeded through the service layer, so
+  they exercise the same validation and permission rules as real input."
+
 ## 9. What Claude decided NOT to do, and why
 
 Saying no is also a decision, and an interviewer will ask.

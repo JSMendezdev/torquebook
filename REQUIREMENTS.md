@@ -92,6 +92,7 @@ Not in the original draft, proposed: register equipment and manage work centers 
 | 2026-12-11 | Login limit per network address added: after 50 failed logins from one address in 15 minutes (any usernames), logins from that address are refused until the window ends. Setting: `torquebook.login.max-failures-per-address` | Second security review, finding S1 (password spraying is not stopped by the per-username lock) |
 | 2026-12-11 | Password rule added: a listed common password, one repeated character, or the product name is refused even when 10 characters or longer | Second security review, finding S2 |
 | 2026-12-11 | Wrong "current password" entries on the change-password page count toward the same 5-try lock as wrong logins | Second security review, finding S4 |
+| 2026-12-11 | Two more demo scenarios added, chosen at startup with `torquebook.demo.scenario`: `collision` (collision repair shop) and `telecom` (telecommunications network operator). Demo data only (`dev` profile); the default scenario is unchanged. See docs/SCENARIOS.md | Owner request: show the product as different kinds of company |
 
 ## Input validation rules
 Added 2026-10-31. Applies to department and work center names. For equipment (changed

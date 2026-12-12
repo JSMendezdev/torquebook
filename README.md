@@ -143,6 +143,21 @@ Without HTTPS, use TorqueBook only from the computer it runs on. To turn HTTPS o
 certificate is self-signed, so the browser warns the first time; a server reached from the
 internet needs a certificate from a real authority, which is not set up here.
 
+## Demo scenarios (three fictional businesses)
+The demo can be started as a car repair shop (default), a collision repair shop or a
+telecommunications network operator. Same application, same six demo users, different
+fictional data:
+
+```
+./run-demo.sh              # car repair shop
+./run-demo.sh collision    # collision repair and refinish shop
+./run-demo.sh telecom      # telecommunications network operator
+```
+
+What each one shows, a two-minute walk-through, and what TorqueBook does not do in each:
+[docs/SCENARIOS.md](docs/SCENARIOS.md). The user table below lists the work centers of the
+default scenario; in the other two the same users sit in that scenario's work centers.
+
 ## Demo users (LOCAL DEMO ONLY, `dev` profile only, fictional, fake passwords, stored as BCrypt hashes)
 | Username | Password | Role |
 |---|---|---|
