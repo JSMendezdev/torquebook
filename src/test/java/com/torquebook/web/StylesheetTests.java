@@ -91,6 +91,18 @@ class StylesheetTests {
         }
     }
 
+    /** A screen reader chooses its pronunciation from the page's declared language. */
+    @Test
+    void everyTemplateDeclaresItsLanguage() throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("src/main/resources/templates"))) {
+            List<Path> pages = files.filter(p -> p.toString().endsWith(".html")).toList();
+            assertThat(pages).hasSizeGreaterThan(25);
+            for (Path page : pages) {
+                assertThat(Files.readString(page)).as(page.toString()).contains("<html lang=\"en\"");
+            }
+        }
+    }
+
     @Test
     void everyTemplateLinksTheStylesheetAndNoneUsesInlineStylesOrScripts() throws IOException {
         try (Stream<Path> files = Files.walk(Path.of("src/main/resources/templates"))) {
@@ -109,5 +121,24 @@ class StylesheetTests {
     void theStylesheetLoadsNothingFromOtherSites() throws IOException {
         String css = Files.readString(Path.of("src/main/resources/static/css/app.css"));
         assertThat(css).doesNotContain("http://").doesNotContain("https://").doesNotContain("@import").doesNotContain("url(");
+    }
+
+    /**
+     * Guard for the error of 2026-12-13 (docs/ERRORS.md): half of a comment was left in the
+     * stylesheet. A browser does not report that; it silently drops the rule that follows.
+     * With the comments taken out, no comment marker and no unpaired brace may remain.
+     */
+    @Test
+    void everyCommentAndEveryBraceInTheStylesheetIsClosed() throws IOException {
+        String css = Files.readString(Path.of("src/main/resources/static/css/app.css"));
+        String withoutComments = css.replaceAll("(?s)/\\*.*?\\*/", "");
+        assertThat(withoutComments).doesNotContain("/*").doesNotContain("*/");
+        int depth = 0;
+        for (char c : withoutComments.toCharArray()) {
+            if (c == '{') depth++;
+            if (c == '}') depth--;
+            assertThat(depth).as("a '}' with no '{' before it").isNotNegative();
+        }
+        assertThat(depth).as("every '{' has its '}'").isZero();
     }
 }
