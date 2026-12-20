@@ -4,7 +4,31 @@
     {
       "name": "torquebook-demo",
       "runtimeExecutable": "./mvnw",
-      "runtimeArgs": ["spring-boot:run"],
+      "runtimeArgs": [
+        "spring-boot:run"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "torquebook-demo-collision",
+      "runtimeExecutable": "./run-demo.sh",
+      "runtimeArgs": [
+        "collision"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "torquebook-demo-telecom",
+      "runtimeExecutable": "./run-demo.sh",
+      "runtimeArgs": [
+        "telecom"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "torquebook-simulation",
+      "runtimeExecutable": "./run-simulation.sh",
+      "runtimeArgs": [],
       "port": 8080
     }
   ]
