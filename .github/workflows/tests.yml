@@ -1,0 +1,27 @@
+# Runs every test on GitHub's computers each time something is pushed to main and on every
+# pull request, so a broken change is seen at once instead of when someone remembers to test.
+# The PostgreSQL tests start their own database in Docker, which GitHub's Linux runners have.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The job only reads the code. It cannot write to the repository.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Run every test
+        run: ./mvnw -B clean test
