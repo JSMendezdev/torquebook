@@ -1,0 +1,11 @@
+
+----------------------------------------------------------------------------------------
+About this list
+
+TorqueBook contains the libraries listed above, unmodified. Each one's full licence text and
+copyright notices are inside torquebook.jar, in that library's own jar under BOOT-INF/lib/
+(look in its META-INF folder), and on the project page given next to its name, which is also
+where its source code can be got.
+
+Where a library offers a choice of licences, TorqueBook uses it under the Eclipse Public
+License (or, for the Jakarta Persistence API, the Eclipse Distribution License).
