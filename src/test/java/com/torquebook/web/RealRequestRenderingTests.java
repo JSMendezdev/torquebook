@@ -52,7 +52,9 @@ class RealRequestRenderingTests {
                 "/equipment", "/equipment?show=all&q=eq", "/equipment/" + machine,
                 "/equipment/" + machine + "/history",
                 "/task-cards", "/task-cards/" + card,
-                "/tasks", "/tasks?show=all&q=eq", "/tasks/" + task, "/tasks/mine"));
+                "/tasks", "/tasks?show=all&q=eq", "/tasks/" + task, "/tasks/mine",
+                "/calculator", "/calculator?mode=DEGREES&page=1", "/calculator/torque",
+                "/calculator/graph", "/calculator/graph?fn=sin(x)*x&from=-5&to=5"));
         return urls;
     }
 
@@ -104,7 +106,8 @@ class RealRequestRenderingTests {
     void everyPageATechnicianMayOpenRenders() throws Exception {
         AppUser admin = users.findByUsername("demo.admin").orElseThrow();
         Long card = cards.findByBusinessAndCodeKey(admin.getBusiness(), "tc-001").orElseThrow().getId();
-        allRender(List.of("/dashboard", "/equipment", "/tasks", "/task-cards", "/task-cards/" + card));
+        allRender(List.of("/dashboard", "/equipment", "/tasks", "/task-cards", "/task-cards/" + card, "/calculator", "/calculator/torque",
+                "/calculator/graph?fn=1/x"));
     }
 
     /**

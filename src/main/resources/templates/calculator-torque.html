@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Workshop torque calculators</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main id="main">
+<h1>Workshop torque calculators</h1>
+<p th:replace="~{fragments :: calcPages('torque')}"></p>
+
+<p id="torque-notice"><strong th:text="${notice}">The manufacturer's specification is always the authority.</strong>
+    These calculators are an aid. Each result shows the formula it used and is saved in
+    <a th:href="@{/calculator}">your history</a>.</p>
+<p><small>Numbers: digits with an optional decimal point, such as 85 or 85.5. Results are rounded to one
+    decimal place (two below 10).</small></p>
+
+<!--
+  Shown inside each section: the error OR the result of that section's calculator, if any.
+  "section" is the calculator's name: convert, extension, multiplier or lever.
+-->
+<th:block th:fragment="outcome(section)">
+    <p th:if="${error != null and errorSection == section}" th:id="${section + '-error'}" role="alert"
+       th:text="${error}">Error</p>
+    <div th:if="${result != null and result.section == section}" th:id="${section + '-result'}" class="result">
+        <p>Result: <strong class="answer" th:text="${result.answer}">85.7 N·m</strong></p>
+        <p>Formula: <span class="formula" th:text="${result.formula}">setting = desired × L ÷ (L + E)</span></p>
+        <p th:each="line : ${result.working}">With your numbers: <span class="working" th:text="${line}">100 × 300 ÷ 350 = 85.7</span></p>
+        <p><strong th:text="${notice}">The manufacturer's specification is always the authority.</strong></p>
+    </div>
+</th:block>
+
+<h2 id="convert">1. Torque unit conversion</h2>
+<th:block th:replace="~{:: outcome('convert')}"></th:block>
+<form th:action="@{/calculator/torque/convert}" method="post" id="convert-form">
+    <p><label>Torque <input type="text" name="convertValue" th:value="${f['convertValue']}" maxlength="11"
+                            inputmode="decimal" autocomplete="off"></label>
+        <label>Unit <select name="convertUnit">
+            <option th:each="u : ${torqueUnits}" th:value="${u.name()}" th:text="${u.label}"
+                    th:selected="${f['convertUnit'] == u.name()}">N·m</option></select></label></p>
+    <p><button type="submit">Convert</button></p>
+</form>
+
+<h2 id="extension">2. Extension or crowfoot correction</h2>
+<p>An extension in line with the wrench makes the wrench longer, so the fastener gets more torque than the
+    wrench shows. This gives the lower value to set on the wrench.</p>
+<th:block th:replace="~{:: outcome('extension')}"></th:block>
+<form th:action="@{/calculator/torque/extension}" method="post" id="extension-form">
+    <p><label>Desired torque at the fastener <input type="text" name="extTorque" th:value="${f['extTorque']}"
+                                                    maxlength="11" inputmode="decimal" autocomplete="off"></label>
+        <label>Unit <select name="extUnit">
+            <option th:each="u : ${torqueUnits}" th:value="${u.name()}" th:text="${u.label}"
+                    th:selected="${f['extUnit'] == u.name()}">N·m</option></select></label></p>
+    <p><label>Wrench length L (center of the handle grip to the center of the square drive)
+        <input type="text" name="extWrench" th:value="${f['extWrench']}" maxlength="11" inputmode="decimal"
+               autocomplete="off"></label></p>
+    <p><label>Extension length E (center of the square drive to the center of the fastener)
+        <input type="text" name="extExtension" th:value="${f['extExtension']}" maxlength="11" inputmode="decimal"
+               autocomplete="off"></label></p>
+    <p><label>Unit of both lengths <select name="extLengthUnit">
+        <option th:each="u : ${lengthUnits}" th:value="${u.name()}" th:text="${u.label}"
+                th:selected="${f['extLengthUnit'] == u.name()}">mm</option></select></label></p>
+    <p><button type="submit">Calculate wrench setting</button></p>
+</form>
+<p><small>Only for an extension pointing straight out from the wrench. With the extension at 90° to the
+    wrench, no correction is needed: set the desired torque. Hold the wrench at the center of its grip.</small></p>
+
+<h2 id="multiplier">3. Torque multiplier</h2>
+<th:block th:replace="~{:: outcome('multiplier')}"></th:block>
+<form th:action="@{/calculator/torque/multiplier}" method="post" id="multiplier-form">
+    <p><label>Input torque <input type="text" name="mulTorque" th:value="${f['mulTorque']}" maxlength="11"
+                                  inputmode="decimal" autocomplete="off"></label>
+        <label>Unit <select name="mulUnit">
+            <option th:each="u : ${torqueUnits}" th:value="${u.name()}" th:text="${u.label}"
+                    th:selected="${f['mulUnit'] == u.name()}">N·m</option></select></label></p>
+    <p><label>Ratio (for a 4:1 multiplier, type 4)
+        <input type="text" name="mulRatio" th:value="${f['mulRatio']}" maxlength="11" inputmode="decimal"
+               autocomplete="off"></label></p>
+    <p><label>Efficiency in percent (type 100 if the stated ratio already allows for losses)
+        <input type="text" name="mulEfficiency" th:value="${f['mulEfficiency']}" maxlength="11" inputmode="decimal"
+               autocomplete="off"></label></p>
+    <p><button type="submit">Calculate output torque</button></p>
+</form>
+<p><small>Use the ratio and efficiency from the multiplier's own chart or certificate.</small></p>
+
+<h2 id="lever">4. Torque from force and lever arm</h2>
+<th:block th:replace="~{:: outcome('lever')}"></th:block>
+<form th:action="@{/calculator/torque/lever}" method="post" id="lever-form">
+    <p><label>Force <input type="text" name="levForce" th:value="${f['levForce']}" maxlength="11"
+                           inputmode="decimal" autocomplete="off"></label>
+        <label>Unit <select name="levForceUnit">
+            <option th:each="u : ${forceUnits}" th:value="${u.name()}" th:text="${u.label}"
+                    th:selected="${f['levForceUnit'] == u.name()}">N</option></select></label></p>
+    <p><label>Lever arm length (from the center of the fastener to where the force is applied)
+        <input type="text" name="levLength" th:value="${f['levLength']}" maxlength="11" inputmode="decimal"
+               autocomplete="off"></label>
+        <label>Unit <select name="levLengthUnit">
+            <option th:each="u : ${lengthUnits}" th:value="${u.name()}" th:text="${u.label}"
+                    th:selected="${f['levLengthUnit'] == u.name()}">mm</option></select></label></p>
+    <p><button type="submit">Calculate torque</button></p>
+</form>
+<p><small>The force must push at a right angle (90°) to the lever arm.</small></p>
+</main>
+</body>
+</html>

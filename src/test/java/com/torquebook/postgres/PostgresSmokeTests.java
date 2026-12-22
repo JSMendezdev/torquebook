@@ -73,7 +73,7 @@ class PostgresSmokeTests {
     }
 
     @Test
-    void theWholeWorkflowRunsOnPostgresAndSurvivesARestart() {
+    void theWholeWorkflowRunsOnPostgresAndSurvivesARestart() throws java.io.IOException {
         Long recordId;
         try (ConfigurableApplicationContext app = start("--torquebook.setup.admin-username=pg.owner",
                 "--torquebook.setup.admin-password=pg-first-start-1", "--torquebook.setup.business-name=Postgres Test Shop")) {
@@ -150,6 +150,15 @@ class PostgresSmokeTests {
             assertThat(history.listVisibleTo(tech, "pr_1", "", "", 0).getTotalElements()).isEqualTo(1);
             assertThat(history.listForEquipment(owner, press, "", today.toString(), today.toString(), 0).getTotalElements()).isEqualTo(1);
 
+            // The calculator history (V2) on PostgreSQL: save, list, and clear only one's own.
+            com.torquebook.calc.CalcHistoryService calc = app.getBean(com.torquebook.calc.CalcHistoryService.class);
+            calc.calculate(tech, "2+3*4", com.torquebook.calc.AngleMode.RADIANS);
+            calc.calculate(tech, "sin(30)", com.torquebook.calc.AngleMode.DEGREES);
+            calc.calculate(owner, "1+1", com.torquebook.calc.AngleMode.RADIANS);
+            assertThat(calc.clear(owner)).isEqualTo(1);
+            calc.saveTorque(tech, com.torquebook.calc.TorqueCalculators.convert("100", "FOOT_POUND"));   // V3
+            assertThat(calc.history(tech, 0).getTotalElements()).isEqualTo(3);
+
             AuditLog audit = app.getBean(AuditLog.class);
             assertThat(audit.list(owner, "pg.tech", AuditAction.TASK_COMPLETED, 0).getTotalElements()).isEqualTo(1);
             assertThat(audit.list(owner, "", null, 0).getTotalElements()).isGreaterThanOrEqualTo(12);
@@ -165,9 +174,19 @@ class PostgresSmokeTests {
             assertThat(tech.getDepartment().getName()).isEqualTo("Main Workshop");
             assertThat(app.getBean(HistoryService.class).listVisibleTo(tech, "", "", "", 0).getContent())
                     .extracting(MaintenanceRecord::getId).containsExactly(recordId);
+            // One row per script, however many starts there were. The scripts are counted
+            // from the folder, so adding V3, V4... does not break this test (docs/ERRORS.md).
+            int scripts;
+            try (java.util.stream.Stream<java.nio.file.Path> files =
+                         java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/db/migration"))) {
+                scripts = (int) files.filter(f -> f.getFileName().toString().matches("V\\d+__.+\\.sql")).count();
+            }
             assertThat(app.getBean(JdbcTemplate.class)
                     .queryForObject("select count(*) from flyway_schema_history", Integer.class))
-                    .as("the scripts are not run a second time").isEqualTo(1);
+                    .as("the scripts are not run a second time").isEqualTo(scripts);
+            // The calculator history written before the restart is still there.
+            assertThat(app.getBean(com.torquebook.calc.CalcHistoryService.class).history(tech, 0).getContent())
+                    .extracting(com.torquebook.domain.CalcEntry::getResult).containsExactly("135.6 N·m; 1200.0 in·lb", "0.5", "14");
         }
     }
 

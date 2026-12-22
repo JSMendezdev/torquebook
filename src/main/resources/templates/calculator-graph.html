@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Graph</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main id="main">
+<h1>Graph</h1>
+<p th:replace="~{fragments :: calcPages('graph')}"></p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<!-- A GET form: drawing a graph changes nothing, so the values travel in the address bar. -->
+<form th:action="@{/calculator/graph}" method="get" id="graph-form">
+    <p><label>y =
+        <input type="text" name="fn" th:value="${fn}" th:maxlength="${maxLength}" size="40" autocomplete="off"
+               autofocus placeholder="for example x^2 or sin(x)"></label></p>
+    <p><label>x from <input type="text" name="from" th:value="${from}" maxlength="14" size="8"
+                            inputmode="decimal" autocomplete="off" placeholder="-10"></label>
+        <label>to <input type="text" name="to" th:value="${to}" maxlength="14" size="8"
+                         inputmode="decimal" autocomplete="off" placeholder="10"></label></p>
+    <p>sin, cos and tan use:
+        <label><input type="radio" name="mode" value="RADIANS" th:checked="${mode == 'RADIANS'}"> Radians</label>
+        <label><input type="radio" name="mode" value="DEGREES" th:checked="${mode == 'DEGREES'}"> Degrees</label></p>
+    <p><button type="submit">Draw</button></p>
+</form>
+
+<th:block th:if="${plot}">
+    <!-- Each link is this same page with a different x range; the server draws the curve anew. -->
+    <p id="graph-moves">
+        <a th:if="${range.zoomIn() != null}" id="zoom-in"
+           th:href="@{/calculator/graph(fn=${fn}, mode=${mode}, from=${range.zoomIn().minText()}, to=${range.zoomIn().maxText()})}">Zoom in</a>
+        <a th:if="${range.zoomOut() != null}" id="zoom-out"
+           th:href="@{/calculator/graph(fn=${fn}, mode=${mode}, from=${range.zoomOut().minText()}, to=${range.zoomOut().maxText()})}">Zoom out</a>
+        <a th:if="${range.left() != null}" id="move-left"
+           th:href="@{/calculator/graph(fn=${fn}, mode=${mode}, from=${range.left().minText()}, to=${range.left().maxText()})}">Move left</a>
+        <a th:if="${range.right() != null}" id="move-right"
+           th:href="@{/calculator/graph(fn=${fn}, mode=${mode}, from=${range.right().minText()}, to=${range.right().maxText()})}">Move right</a>
+        <a id="reset-range" th:href="@{/calculator/graph(fn=${fn}, mode=${mode})}">Reset</a>
+    </p>
+
+    <!--
+      The picture is SVG: lines and text described in the page itself, drawn by the browser.
+      No JavaScript and no image file. viewBox makes it 800 by 500 units and lets it shrink
+      to fit a phone. The inner svg is the frame: anything outside it is cut off.
+    -->
+    <svg id="graph" class="graph" viewBox="0 0 800 500" role="img" xmlns="http://www.w3.org/2000/svg"
+         th:attr="aria-label=${'Graph of y = ' + fn + ' for x from ' + from + ' to ' + to}">
+        <th:block th:each="t : ${plot.xTicks}">
+            <line class="grid" th:attr="x1=${t.at},x2=${t.at}" y1="10" y2="470"/>
+            <text class="x-label" th:attr="x=${t.at}" y="488" text-anchor="middle" th:text="${t.label}">0</text>
+        </th:block>
+        <th:block th:each="t : ${plot.yTicks}">
+            <line class="grid" x1="70" x2="790" th:attr="y1=${t.at},y2=${t.at}"/>
+            <text class="y-label" x="64" th:attr="y=${t.at + 4}" text-anchor="end" th:text="${t.label}">0</text>
+        </th:block>
+        <line th:if="${plot.xAxisAt != null}" class="axis" id="x-axis" x1="70" x2="790"
+              th:attr="y1=${plot.xAxisAt},y2=${plot.xAxisAt}"/>
+        <line th:if="${plot.yAxisAt != null}" class="axis" id="y-axis" y1="10" y2="470"
+              th:attr="x1=${plot.yAxisAt},x2=${plot.yAxisAt}"/>
+        <svg x="70" y="10" width="720" height="460" viewBox="70 10 720 460">
+            <polyline th:each="piece : ${plot.curves}" class="curve" th:attr="points=${piece}"/>
+        </svg>
+        <rect class="frame" x="70" y="10" width="720" height="460"/>
+    </svg>
+    <p id="graph-summary" class="paging">
+        y = <span th:text="${fn}">x^2</span>
+        (<span th:text="${mode == 'DEGREES' ? 'degrees' : 'radians'}">radians</span>),
+        x from <span th:text="${from}">-10</span> to <span th:text="${to}">10</span>,
+        y shown from <span th:text="${plot.yLow}">0</span> to <span th:text="${plot.yHigh}">100</span>.
+        <span th:text="${plot.samples}">601</span> points calculated.
+        <span th:if="${plot.skipped > 0}" id="graph-skipped">Points with no value, skipped:
+            <span th:text="${plot.skipped}">1</span>.</span>
+    </p>
+</th:block>
+
+<h2 id="help">How to write a function</h2>
+<p>Write it like an expression in the calculator, with <code>x</code> as the variable.</p>
+<table id="graph-help">
+    <tr><th>You want</th><th>Write</th></tr>
+    <tr><td>A parabola</td><td><code>x^2</code></td></tr>
+    <tr><td>Times: always write the <code>*</code></td><td><code>2*x+1</code>, not <code>2x+1</code></td></tr>
+    <tr><td>A negative sign</td><td><code>(-)x</code> or <code>0-x</code></td></tr>
+    <tr><td>Sine, cosine, tangent, natural logarithm</td><td><code>sin(x)</code>, <code>cos(x)</code>, <code>tan(x)</code>, <code>ln(x)</code></td></tr>
+    <tr><td>Factorial (in front; a smooth curve between whole numbers)</td><td><code>!x</code></td></tr>
+    <tr><td>Constants</td><td><code>Pi</code> and <code>e</code>, as in <code>e^x</code></td></tr>
+</table>
+<p><small>Where the function has no value (such as <code>1/x</code> at 0, or <code>ln(x)</code> below 0) the
+    curve has a gap. A curve that shoots off toward infinity is cut at the frame, so the rest stays readable.
+    Graphs are not saved in your history.</small></p>
+</main>
+</body>
+</html>

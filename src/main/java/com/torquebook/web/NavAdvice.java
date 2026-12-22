@@ -56,6 +56,6 @@ public class NavAdvice {
     private static final String[][] SECTIONS = {
             {"/dashboard", "dashboard"}, {"/org", "org"}, {"/equipment", "equipment"},
             {"/tasks/mine", "mine"}, {"/tasks", "tasks"}, {"/task-cards", "task-cards"},
-            {"/history", "history"}, {"/admin/users", "users"}, {"/admin/audit", "audit"},
+            {"/history", "history"}, {"/calculator", "calculator"}, {"/admin/users", "users"}, {"/admin/audit", "audit"},
             {"/account", "account"}};
 }

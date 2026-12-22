@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}"><title>TorqueBook - Calculator</title></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main id="main">
+<h1>Calculator</h1>
+<p th:replace="~{fragments :: calcPages('expression')}"></p>
+<p th:if="${message}" id="message" th:text="${message}">Message</p>
+<p th:if="${error}" id="error" role="alert" th:text="${error}">Error</p>
+
+<!-- The answer is there only right after a successful calculation. -->
+<p th:if="${answerResult}" id="answer">
+    <span th:text="${answerExpression}">2+3*4</span> =
+    <strong id="answer-value" th:text="${answerResult}">14</strong>
+</p>
+
+<!-- A POST form: a calculation adds a line to the history. th:action adds the CSRF token. -->
+<form th:action="@{/calculator}" method="post" id="calculator-form">
+    <p><label>Expression
+        <input type="text" name="expression" th:value="${expression}" th:maxlength="${maxLength}"
+               size="40" autocomplete="off" autofocus placeholder="for example (2+3)*4"></label></p>
+    <p>sin, cos and tan use:
+        <label><input type="radio" name="mode" value="RADIANS" th:checked="${mode == 'RADIANS'}"> Radians</label>
+        <label><input type="radio" name="mode" value="DEGREES" th:checked="${mode == 'DEGREES'}"> Degrees</label></p>
+    <p><button type="submit">Calculate</button></p>
+</form>
+
+<h2>How to write an expression</h2>
+<table id="calculator-help">
+    <tr><th>You want</th><th>Write</th><th>Example</th></tr>
+    <tr><td>Add, subtract, multiply, divide</td><td><code>+ - * /</code></td><td><code>2+3*4</code> = 14</td></tr>
+    <tr><td>Power</td><td><code>^</code></td><td><code>2^10</code> = 1024</td></tr>
+    <tr><td>Parentheses</td><td><code>( )</code></td><td><code>(2+3)*4</code> = 20</td></tr>
+    <tr><td>Negative number</td><td><code>(-)</code> in front</td><td><code>(-)5+2</code> = -3</td></tr>
+    <tr><td>Factorial</td><td><code>!</code> in front</td><td><code>!5</code> = 120</td></tr>
+    <tr><td>Natural logarithm</td><td><code>ln</code></td><td><code>ln(e)</code> = 1</td></tr>
+    <tr><td>Sine, cosine, tangent</td><td><code>sin cos tan</code></td><td><code>cos(0)</code> = 1</td></tr>
+    <tr><td>Constants</td><td><code>Pi</code> and <code>e</code></td><td><code>2*Pi</code> = 6.28318530718</td></tr>
+</table>
+<p><small>Order: <code>(-)</code>, <code>!</code>, ln, sin, cos and tan first, then <code>^</code>, then
+    <code>*</code> and <code>/</code>, then <code>+</code> and <code>-</code>. So <code>(-)2^2</code> is 4;
+    write <code>(-)(2^2)</code> for -4. Capital letters do not matter (<code>SIN</code>, <code>pi</code>).
+    Answers show 12 significant digits.</small></p>
+
+<h2>Your history</h2>
+<p>Calculations from this page and from the workshop torque calculators.</p>
+<p th:if="${history.totalElements == 0}" class="empty" id="no-history">No calculations yet.
+    Only you can see your history.</p>
+<th:block th:if="${history.totalElements > 0}">
+    <table id="calculator-history">
+        <tr><th>No.</th><th>Calculation</th><th>Angles</th><th>When</th></tr>
+        <!-- Numbered like the terminal version: 1 is the oldest, so the newest (top) has the highest number. -->
+        <tr th:each="h, row : ${history.content}">
+            <td th:text="${history.totalElements - history.number * history.size - row.index} + '.'">1.</td>
+            <td><span th:text="${h.expression}">2+3*4</span> = <strong th:text="${h.result}">14</strong></td>
+            <td th:text="${h.angleMode == null ? '-' : (h.angleMode.name() == 'DEGREES' ? 'degrees' : 'radians')}">radians</td>
+            <td th:text="${@appTime.format(h.createdAt)}">2026-01-01 09:00</td>
+        </tr>
+    </table>
+    <p class="paging">
+        Page <span th:text="${history.number + 1}">1</span>
+        of <span th:text="${history.totalPages}">1</span>
+        (<span th:text="${history.totalElements}">0</span> total). Only you can see your history.
+        Times are in <span th:text="${@appTime.zone()}">zone</span>.
+    </p>
+    <p class="pager">
+        <a th:if="${history.hasPrevious()}" th:href="@{/calculator(mode=${mode}, page=${history.number - 1})}">Previous</a>
+        <a th:if="${history.hasNext()}" th:href="@{/calculator(mode=${mode}, page=${history.number + 1})}">Next</a>
+    </p>
+    <form th:action="@{/calculator/clear}" method="post" id="clear-history" class="plain">
+        <input type="hidden" name="mode" th:value="${mode}">
+        <button type="submit">Clear history</button>
+    </form>
+</th:block>
+</main>
+</body>
+</html>

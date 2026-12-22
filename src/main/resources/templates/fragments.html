@@ -20,6 +20,7 @@
         <a th:href="@{/tasks/mine}" th:aria-current="${navSection == 'mine'} ? 'page'">My tasks</a>
         <a th:href="@{/task-cards}" th:aria-current="${navSection == 'task-cards'} ? 'page'">Task cards</a>
         <a th:href="@{/history}" th:aria-current="${navSection == 'history'} ? 'page'">History</a>
+        <a th:href="@{/calculator}" th:aria-current="${navSection == 'calculator'} ? 'page'">Calculator</a>
         <a th:if="${nav.canSeeAdminPage}" th:href="@{/admin/users}" th:aria-current="${navSection == 'users'} ? 'page'">Users</a>
         <a th:if="${nav.canSeeAuditLog}" th:href="@{/admin/audit}" th:aria-current="${navSection == 'audit'} ? 'page'">Audit log</a>
     </nav>
@@ -31,6 +32,19 @@
         </form>
     </div>
 </header>
+
+<!--
+  The links between the three calculator pages. "current" is the page being shown (expression,
+  torque or graph): it is printed in bold instead of as a link.
+-->
+<p th:fragment="calcPages(current)" id="calculator-pages">
+    <strong th:if="${current == 'expression'}">Expression calculator</strong>
+    <a th:unless="${current == 'expression'}" th:href="@{/calculator}">Expression calculator</a>
+    | <strong th:if="${current == 'torque'}">Workshop torque calculators</strong>
+    <a th:unless="${current == 'torque'}" th:href="@{/calculator/torque}">Workshop torque calculators</a>
+    | <strong th:if="${current == 'graph'}">Graph</strong>
+    <a th:unless="${current == 'graph'}" th:href="@{/calculator/graph}">Graph</a>
+</p>
 
 <!-- Search box. A GET form: searching changes nothing, so the text travels in the address bar. -->
 <form th:fragment="search(path, q)" th:action="@{${path}}" method="get">

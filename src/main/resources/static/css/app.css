@@ -391,6 +391,38 @@ body.login input { display: block; width: 100%; max-width: none; margin: 0.3rem 
 body.login button { width: 100%; padding: 0.6rem; }
 body.login small { display: block; text-align: center; }
 
+/* ---- the calculator pages, in the same look as the rest ---- */
+/* The links between the three calculator pages, as a row of tabs. The current one is a <strong>. */
+#calculator-pages { display: flex; flex-wrap: wrap; gap: 0.4rem; color: transparent; margin: 0 0 1.25rem; }
+#calculator-pages a, #calculator-pages strong { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.8rem; font-weight: 600; }
+#calculator-pages a:hover { background: var(--subtle); text-decoration: none; }
+#calculator-pages strong { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+/* Radians / Degrees: two choices side by side, not two full-width fields under each other. */
+form p > label:has(> input[type="radio"]) { display: inline-block; margin: 0 1rem 0 0.4rem; }
+form p > label > input[type="radio"] { display: inline; width: auto; margin: 0 0.3rem 0 0; }
+/* An answer stands out from the form it came from. */
+#answer, .result { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius); padding: 0.75rem 1.1rem; max-width: 46rem; }
+#answer { font-size: 1.15rem; }
+.result p { margin: 0.3rem 0; }
+.result .answer { font-size: 1.15rem; }
+/* Clearing the history ends something, so its button is a danger button, like Retire and Cancel. */
+#clear-history button { color: var(--danger); background: var(--surface); border-color: var(--danger); }
+#clear-history button:hover { color: var(--surface); background: var(--danger); }
+/* Drawing is the main action of the graph page, although its form is a GET form like a search. */
+#graph-form { display: block; max-width: 46rem; }
+#graph-form button { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+#graph-form button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+#graph-moves { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+
+/* ---- the graph (an SVG picture drawn by the server;
+ its colours follow light and dark mode like everything else) ---- */
+.graph { display: block; width: 100%; max-width: 50rem; height: auto; background: var(--surface); }
+.graph .grid { stroke: var(--line); stroke-width: 1; }
+.graph .axis { stroke: var(--muted); stroke-width: 1.5; }
+.graph .frame { fill: none; stroke: var(--muted); stroke-width: 1; }
+.graph .curve { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.graph text { fill: var(--muted); font-size: 12px; }
+
 /* ---- 5. small screens (a phone on the shop floor) ---- */
 @media (max-width: 56rem) {
     body, body:has(> #app-nav) { padding: 0 1rem 3rem; }
