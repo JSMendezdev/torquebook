@@ -166,6 +166,7 @@ control (RBAC), and data scoping or row-level access.
 | `MaintenanceTask` | `business`, `equipment`, `taskCard`, `dueDate`, `status`, `openSlot`, `cancelReason`, `assignedTo`, `assignedBy`, `assignedAt`, `createdBy`, `createdAt`, `version` | One scheduled job. `openSlot` is unique and filled only while OPEN, so the database allows at most one open task per machine and card |
 | `MaintenanceRecord` | `business`, `maintenanceTask` (unique), `equipment`, `workCenter`, `taskCard`, `cardCode`, `cardTitle`, `cardRevision`, `equipmentCode`, `equipmentName`, `completedBy`, `completedAt`, `notes` | The record of one completed task. Written once: no setters, marked `@Immutable`. The card's code, title and revision, the machine's code and name, and the work center are kept as they were, so later changes cannot rewrite history |
 | `Frequency`, `TaskCardStatus`, `TaskStatus` | Enums | `TaskStatus`: `OPEN`, `COMPLETED`, `CANCELLED`. Overdue is not stored; it is OPEN with a past due date |
+| `CalcEntry`, `CalcKind` | `business`, `user`, `createdAt`, `kind` (`EXPRESSION` or `TORQUE`), `angleMode`, `expression`, `result` | One line of a person's calculator history. Immutable; the result is stored as the text that was shown. `CalcEntryRepository` has no method that reads or deletes without the user and the business |
 | `Option` | A record of `id` and `name` | Dropdown choices without loading whole rows |
 | `*Repository` | Interfaces with the queries | Spring Data JPA generates the implementation. `MaintenanceRecordRepository` extends the bare `Repository` interface and lists only save and read methods, so it has no delete method |
 
@@ -220,6 +221,21 @@ use them, so "Garage" and "garage" count as the same.
 `TimeConfig` (top level) provides one `Clock`, so "today" and "overdue" mean the same everywhere.
 Its time zone is the single setting `torquebook.time-zone` (a zone name, or `system`).
 
+### `calc/` : the calculators (2026-12-11)
+Plain Java except for one service. Nothing here knows about HTTP or HTML.
+| File | What it does |
+|---|---|
+| `Tokenizer`, `Token`, `Op` | Cut the typed text into tokens with one regular expression; the operators with their precedence |
+| `Calculator` | `parse`: checks the order of the tokens and rearranges them into Reverse Polish Notation (shunting-yard). `evaluate`: parse and compute in one call |
+| `Expression` | A parsed expression; `evaluate(mode, x)` computes it with a stack, as many times as needed |
+| `CalcMath` | Each operation with its error rules. Never returns infinity or NaN. `gammaFactorial` for graphs |
+| `CalcFormat` | A result as text: 12 significant digits, no rounding noise |
+| `CalcException` | Every failure, thrown, with the message for the user |
+| `AngleMode` | `RADIANS` or `DEGREES` |
+| `TorqueCalculators`, `TorqueResult`, `TorqueUnit`, `LengthUnit`, `ForceUnit` | The four workshop calculators in `BigDecimal`; a result carries its formula, its working and its history line |
+| `GraphPlotter`, `GraphPlot`, `GraphRange` | Samples a function at 601 points, chooses the y range, breaks the curve at gaps and asymptotes; the picture as plain data; the x range and its zoom neighbours |
+| `CalcHistoryService` | The one Spring class: calculate then save in one transaction; list and clear a person's own history |
+
 ### `accounts/` : user accounts (step 9)
 | File | What it does |
 |---|---|
@@ -248,6 +264,9 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
 | `TaskCardController` | `GET /task-cards`, `GET /task-cards/{id}`, `GET /task-cards/{id}/revisions/{n}`, `GET /task-cards/new`, `POST /task-cards`, `GET /task-cards/{id}/edit`, `POST /task-cards/{id}`, `POST /task-cards/{id}/retire`, `POST /task-cards/{id}/reactivate` |
 | `TaskController` | `GET /tasks`, `GET /tasks/mine`, `GET /tasks/{id}`, `GET /tasks/new`, `POST /tasks`, `POST /tasks/{id}/cancel`, `GET /tasks/{id}/assign`, `POST /tasks/{id}/assign`, `POST /tasks/{id}/unassign`, `GET /tasks/{id}/complete`, `POST /tasks/{id}/complete` |
 | `HistoryController` | `GET /history`, `GET /history/{id}`, `GET /equipment/{id}/history` (no POST routes: history is read-only) |
+| `CalculatorController` | `GET /calculator`, `POST /calculator`, `POST /calculator/clear` (every logged-in user; each person's own history only) |
+| `TorqueCalculatorController` | `GET /calculator/torque`, `POST /calculator/torque/{convert,extension,multiplier,lever}` (every logged-in user; results go to the person's own calculator history) |
+| `GraphController` | `GET /calculator/graph` (every logged-in user; no POST route: a graph changes and saves nothing) |
 | `NavAdvice` | No routes. Gives every page the facts the shared navigation header needs, from the logged-in user's authorities |
 | `CurrentUser`, `EquipmentForm`, `AppTime` | Helpers: load the stored account; carry the form's raw text; show a stored moment in the installation's time zone |
 
@@ -260,6 +279,8 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
   and password from the environment). Started by `run-postgres.sh`.
 - `application-https.properties`: the `https` profile, added to either of the two above.
 - `db/migration/V1__baseline.sql`: the tables, as a versioned Flyway script (see 4.5).
+  `V2__calculator_history.sql` adds `calc_entry`; `V3__torque_history.sql` adds its `kind`
+  column. A script that has run is never edited; a change is always a new numbered script.
 - `static/css/app.css`: the one stylesheet. No JavaScript anywhere.
   Layout since the redesign of 2026-12-11: a menu fixed at the left (`#app-nav`), the page in
   `<main id="main">`, and reusable classes (`.btn`, `.badge`, `.card`, `.stats`, `.actions`,
@@ -269,11 +290,12 @@ Its time zone is the single setting `torquebook.time-zone` (a zone name, or `sys
   `org-people`, `equipment-list`, `equipment-detail`, `equipment-form`, `task-card-list`,
   `task-card-detail`, `task-list`, `task-detail`, `task-form`, `task-assign`, `task-complete`,
   `history-list`, `history-detail`, `task-card-form`, `task-card-revision`, `admin-users`,
-  `admin-user-form`, `account-password`, `audit-log`, `error/500`,
+  `admin-user-form`, `account-password`, `audit-log`, `calculator`, `calculator-torque`,
+  `calculator-graph`, `error/500`,
   `error/403`, `error/404`, and `fragments` (shared navigation header, search box, pager).
 
 ### Tests (`src/test`)
-897 automated tests (2026-12-11). `PostgresSmokeTests` runs the whole workflow on a real
+1,374 automated tests (2026-12-19). `PostgresSmokeTests` runs the whole workflow on a real
 PostgreSQL in Docker, `HttpsProfileTests` talks to the server over real TLS, `BackupTests`
 restores a backup, `MigrationTests` and `StylesheetTests` guard the scripts and the pages. `ThousandAccountsTests`
 builds a business with 1,000 accounts and fails if any page sends more than 15 SQL statements.
@@ -281,7 +303,9 @@ builds a business with 1,000 accounts and fails if any page sends more than 15 S
 surrounding transaction, the way a real request does (see `docs/ERRORS.md` for why). They cover login, the permission table, the name rules in
 code, the same rules straight against the database, indexes, scope per role, paging, search,
 the web forms, and equipment. `RepositoryBoundsTests` fails the build if a repository list
-method has no page limit.
+method has no page limit. The calculators have 441 of the tests: the engine and the torque
+math are tested as plain Java (no application start, so hundreds of cases run in under a
+second), and each page is tested through the web layer down to the database.
 
 **Mentor note.** The packages follow responsibilities: data (`domain`), access control
 (`security`), rules (`org`, `equipment`), HTTP (`web`). A class has one reason to change,
@@ -478,6 +502,21 @@ Session invalidation on a password change, rename and reschedule, the stylesheet
 PostgreSQL, HTTPS and backups are explained one by one, with alternatives and tradeoffs, in
 `docs/STUDY_GUIDE.md`.
 
+### 4.14 The calculators (2026-12-11)
+A feature outside the MVP list, brought over from the owner's Python class project. The ideas
+worth being able to explain, each with alternatives and tradeoffs in `docs/STUDY_GUIDE.md`
+sections 14 to 18:
+- **A pure engine behind thin pages.** Tokenizer, shunting-yard and stack evaluator are
+  plain Java; three controllers and one service connect them to pages and a table.
+- **Errors are exceptions**, and every intermediate result is checked for infinity and NaN,
+  so a bad value never reaches the next operation or the history.
+- **`double` for the scratch calculator, `BigDecimal` for torque**, with one explicit
+  rounding step and the formula shown next to every torque result.
+- **History scoped by user and business in every query**; the user comes from the login.
+- **Stateless pages**: the angle mode and the graph's range travel in the request. Zoom is a
+  link, and the server samples the function again for each picture.
+- **No JavaScript**: the graph is SVG written by the server.
+
 ## 5. What is not built yet (so you are not caught out)
 
 - Everything from step 4 on is built and tested, and Claude clicked through it on the real
@@ -485,6 +524,11 @@ PostgreSQL, HTTPS and backups are explained one by one, with alternatives and tr
 - Departments and work centers cannot be retired. A completion record cannot be corrected.
 - A Technician sees only the tasks assigned to them and the equipment with an open task
   assigned to them.
+- Calculators: the history has no size limit and no export; the angle mode is not remembered
+  between visits; implied multiplication (`2x`) and a plain leading minus (`-x`) are not
+  accepted (write `2*x` and `(-)x`); the extension formula covers only an extension in line
+  with the wrench; a graph draws one function, with an automatic y range. The torque formulas
+  are tested against the mathematics, not against any particular tool.
 - There is no export to a file, no e-mail (so no self-service password reset), no reports.
 - Inspections, spot checks, analytics and Divisions are Post-MVP.
 - For a server on the internet **(planned)**: a certificate from a real authority and a

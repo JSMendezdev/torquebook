@@ -1,6 +1,6 @@
 # TorqueBook (working name)
 
-> **Work in progress: status "in development".** Everything planned is built and 897 automated
+> **Work in progress: status "in development".** Everything planned is built and 1,374 automated
 > tests pass, but the owner has not yet verified steps 4 onward by hand, which is the last
 > step before the label "MVP". See **Status** below and `docs/OWNER_CHECKLIST.md`.
 > Why things were built the way they were: `docs/STUDY_GUIDE.md`.
@@ -20,9 +20,11 @@ maintenance history (8), user account management (9), history per machine (10), 
 next task (11), task card create / revise / retire with kept revisions (12), a database that
 survives a restart with first-administrator setup (13), the audit log (14), and on 2026-12-11:
 renaming departments and work centers, changing a due date, a stylesheet, versioned database
-scripts (Flyway), PostgreSQL support, optional HTTPS and automatic backups.
+scripts (Flyway), PostgreSQL support, optional HTTPS and automatic backups, and the calculators
+(an expression calculator with a personal history, four workshop torque calculators, a graph
+page; outside the original MVP list, to try with `docs/CALCULATOR_CHECK.md`).
 
-Evidence: 897 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-11), including one
+Evidence: 1,374 automated tests pass on Java 25 (`./mvnw clean test`, 2026-12-19), including one
 that runs the whole workflow on a real PostgreSQL in Docker, one that talks to the server over
 real HTTPS, and one that restores a backup.
 **Scale:** tested with 1,000 accounts in one business (every page as every role, plus a load
@@ -96,6 +98,15 @@ Java: the project started on Java 24 (a short-lived release that no longer gets 
 
 ## Run it
 
+Two ways. From the source code (below), which needs nothing but Java 25. Or as a **release**:
+`./make-release.sh` runs every test and writes `dist/torquebook-<version>.zip`, a folder with
+the packaged program, a start script, the settings example, the licences of the libraries
+and its own instructions (`release/INSTALL.md`). That zip is what a shop gets: it runs with
+Java alone, without the source code or Maven. Checked 2026-12-19 by unpacking it in an empty
+folder and running it with a data file, on PostgreSQL, over HTTPS and as the demo.
+
+Every push to GitHub runs all tests there (`.github/workflows/tests.yml`).
+
 ### The demo (fictional data, resets on every start)
 ```bash
 ./mvnw spring-boot:run
@@ -158,6 +169,11 @@ What each one shows, a two-minute walk-through, and what TorqueBook does not do 
 [docs/SCENARIOS.md](docs/SCENARIOS.md). The user table below lists the work centers of the
 default scenario; in the other two the same users sit in that scenario's work centers.
 
+## A simulated body shop with half a year of data
+`./run-simulation.sh` plays 26 weeks of an invented collision repair shop (35 machines, 20
+task cards, 14 people, about 250 signed-off tasks) through the real rules and opens the
+result in the browser. What it showed, and the logins: [docs/SIMULATION.md](docs/SIMULATION.md).
+
 ## Demo users (LOCAL DEMO ONLY, `dev` profile only, fictional, fake passwords, stored as BCrypt hashes)
 | Username | Password | Role |
 |---|---|---|
@@ -191,6 +207,11 @@ Time zone: one setting, `torquebook.time-zone` in `src/main/resources/applicatio
 | History | by scope | Completed maintenance, read-only, with a link to the exact card revision that was followed |
 | Users | Administrator | Create accounts with a temporary password, **import many at once** (one person per line, up to 250 per paste), change role and placement, disable / enable, reset a password |
 | Audit log | Administrator | Logins, failed logins, refused requests and every change to data; cannot be edited |
+| Calculator | everyone | Three pages. **Expression calculator**: type `(2+3)*4` or `sin(30)`, radians or degrees; each person has their own history. **Workshop torque calculators**: unit conversion, extension or crowfoot correction, torque multiplier, force × lever arm; every result shows its formula and the working. **Graph**: a function of x drawn on the server, with zoom links |
 | Change password | everyone | Own password; forced after a temporary password. A change or reset logs the account out everywhere else |
+
+Torque calculators: **the manufacturer's specification is always the authority.** The
+calculators are an aid for checking arithmetic; they show the formula used so a result can be
+verified by hand.
 
 Password rules: at least 10 characters, at most 72 bytes, must not contain the username.

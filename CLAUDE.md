@@ -45,6 +45,10 @@ prototype. Java target: 25 LTS (Temurin; moved from 24 on 2026-11-12).
 registration, 5 task creation, 6 task assignment, 7 completion tracking and dashboard,
 8 maintenance history. Inspections, spot checks and analytics are NOT in the MVP.
 
+Added outside the MVP list on the owner's request (2026-12-11): the calculators (package
+`calc`, pages under `/calculator`). The owner commits this work himself: for the calculators,
+Claude makes no commits and adds no co-author line.
+
 ## Input validation rules
 Full text in REQUIREMENTS.md ("Input validation rules"). Summary:
 - Department and work center names: trim leading/trailing spaces; reject empty or

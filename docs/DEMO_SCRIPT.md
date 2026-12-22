@@ -67,6 +67,19 @@ steps below always work in this order.
    hands their open tasks back."
 3. **Audit log**: every step of this demo is listed, including the denied action from part 4.
 
+## 8. Optional: the calculators (any user), about 3 more minutes
+1. **Calculator**: type `(2+3)*4`, **Calculate**: 20, and it appears under "Your history".
+   Type `1/0`: a message, and nothing is added to the history. Say: "This is my Python class
+   project rewritten in Java: a regex tokenizer, the shunting-yard algorithm, a stack. Errors
+   are exceptions, so a bad result can never be saved or reused."
+2. **Workshop torque calculators**, part 2: desired torque 100 N·m, L 300, E 50, mm:
+   **85.7 N·m**. Point at the formula and "With your numbers". Say: "Torque is safety-critical,
+   so every result shows how it was calculated, and the manufacturer's specification stays
+   the authority. The arithmetic is decimal, not floating point."
+3. **Graph**: `tan(x)`, **Draw**, then **Zoom in**. Say: "No JavaScript. The server
+   calculates 601 points and writes the picture as SVG; zoom is a link, and the server
+   samples again."
+
 ## If something goes wrong
 - Stop the app with Ctrl+C and start it again: the data resets.
 - If a page shows **500 - Something went wrong**, the details are in the terminal window.
